@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>우리 반 2026 결산</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: 학년 말 시상식, 반 전체가 TV 앞에서 소리 지르는 순위 발표
+IDEA: 방송국 연말 결산 쇼 — 집계가 실시간으로 올라가며 순위가 뒤바뀌는 전광판
+PICTURE: 화면 가득한 원색 판 위 순위 막대·글자 구름·시상대·과목 비교 막대
+COLOUR and TYPE: 학생 Recap과 같은 귤색·분홍·코발트·민트·레몬, 자두색 글자; Black Han Sans + Jua
+LAYOUT: TV 16:9 기준 가로 배치, 제목은 위 왼쪽, 그림은 화면 대부분
+*/
+:root{--plum:#1e1430;--tan:#ff6a1f;--sun:#ffe45c;--pink:#ff4f8b;--cob:#2e4bff;--mint:#2fd39a;--line:#e4ddef}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--plum);color:#fff;font:18px/1.5 'Jua',system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:'Black Han Sans','Jua',sans-serif;font-weight:400;margin:0;line-height:1.08}
+button,input{font:inherit;color:inherit}
+.btn{min-height:48px;padding:8px 22px;border-radius:999px;border:2px solid var(--plum);background:#fff;color:var(--plum);cursor:pointer;font-size:17px}
+.btn.go{background:var(--plum);color:var(--sun)}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+/* 준비 화면 */
+#setup{position:fixed;inset:0;overflow:auto;background:var(--tan);color:var(--plum);padding:clamp(20px,4vw,48px)}
+#setup h1{font-size:clamp(36px,6vw,64px)}
+#setup .sub{font-size:20px;margin:8px 0 22px}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px;max-width:1100px}
+.opts label{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:10px 14px;min-height:48px;cursor:pointer}
+.opts label.fr{background:#ffe8f0}
+.opts input{width:22px;height:22px;flex:none}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:22px}
+.note{font-size:15px;opacity:.75}
+/* 재생 */
+#show{position:fixed;inset:0;display:none;background:var(--sb,#1e1430);color:var(--si,#fff);transition:background-color .5s}
+#show.on{display:block}
+#bars{position:absolute;top:0;left:0;right:0;display:flex;gap:4px;padding:12px 170px 0 16px;z-index:5}
+#bars i{flex:1;height:6px;border-radius:3px;background:color-mix(in srgb,currentColor 25%,transparent);overflow:hidden}
+#bars b{display:block;height:100%;background:currentColor;transform-origin:left;transform:scaleX(0)}
+.pc{position:absolute;top:4px;right:8px;z-index:6;display:flex;gap:6px}
+.pc button{width:48px;height:48px;border-radius:50%;border:0;background:color-mix(in srgb,currentColor 16%,transparent);color:inherit;font-size:18px;cursor:pointer;font-family:'Black Han Sans'}
+#stage{position:absolute;inset:0;padding:64px 4vw 3vh;display:flex;flex-direction:column}
+.kick{font-size:clamp(16px,1.6vw,24px);opacity:.8;margin:0}
+.ttl{font-size:clamp(30px,4vw,64px);margin:2px 0 2vh;animation:rise .6s both}
+.cap{font-size:clamp(14px,1.2vw,18px);opacity:.75;margin:0 0 1vh}
+.fill{flex:1;position:relative;min-height:0}
+@keyframes rise{from{opacity:0;transform:translateY(30px)}}
+@keyframes pop{from{opacity:0;transform:scale(.4) rotate(-10deg)}}
+@keyframes fade{from{opacity:0}}
+/* 인트로 */
+.intro{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+.intro .yr{font-family:'Black Han Sans';font-size:clamp(90px,20vw,300px);line-height:.9;color:var(--sa)}
+.intro h2{font-size:clamp(34px,5vw,80px);margin-top:1vh;animation:rise .7s .8s both}
+.people{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;max-width:min(90vw,1100px);margin-top:3vh}
+.people i{width:clamp(26px,3vw,46px);height:clamp(36px,4.2vw,64px);position:relative;display:block;opacity:.2;transition:opacity .25s,transform .25s}
+.people i::before{content:'';position:absolute;left:22%;right:22%;top:0;aspect-ratio:1;border-radius:50%;background:currentColor}
+.people i::after{content:'';position:absolute;left:0;right:0;bottom:0;height:52%;border-radius:40% 40% 8px 8px;background:currentColor}
+.people i.on{opacity:1;transform:translateY(-6px);color:var(--sa)}
+.intro p{font-size:clamp(20px,2.4vw,34px);margin:2vh 0 0;animation:rise .6s 1.4s both}
+/* 숫자 */
+.nums{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;align-items:center}
+.num{text-align:center;animation:pop .6s cubic-bezier(.2,1.5,.4,1) both;animation-delay:calc(.4s + var(--k) * .5s)}
+.num b{display:block;font-family:'Black Han Sans';font-weight:400;font-size:clamp(70px,13vw,220px);line-height:1;color:var(--sa)}
+.num span{font-size:clamp(20px,2.4vw,38px)}
+.total{font-size:clamp(22px,2.6vw,40px);text-align:center;margin:0 0 2vh;animation:rise .6s 2s both}
+.total b{font-family:'Black Han Sans';font-weight:400;font-size:1.6em;color:var(--sa)}
+/* 순위 경쟁 */
+.race{position:absolute;inset:0}
+.rw{position:absolute;left:0;right:0;height:var(--h);display:flex;align-items:center;gap:1vw;transition:transform .45s cubic-bezier(.3,.9,.3,1),opacity .4s}
+.rw .rk{width:2.2em;font-family:'Black Han Sans';font-size:clamp(20px,2.4vw,40px);text-align:right;flex:none}
+.rw .tr{flex:1;height:78%;position:relative}
+.rw .bb{position:absolute;left:0;top:0;bottom:0;border-radius:0 18px 18px 0;background:var(--c);transition:width .45s cubic-bezier(.3,.9,.3,1);min-width:6px;box-shadow:inset 0 -6px 0 rgba(0,0,0,.15)}
+.rw .lb{position:absolute;left:14px;top:50%;translate:0 -50%;font-family:'Black Han Sans';font-size:clamp(20px,2.6vw,44px);color:var(--plum);white-space:nowrap;display:flex;align-items:center;gap:10px}
+.rw .lb img,.rw .lb .ph{width:clamp(30px,3.4vw,56px);height:clamp(30px,3.4vw,56px);border-radius:10px;object-fit:cover;border:3px solid #fff;flex:none}
+.rw .sc{position:absolute;top:50%;translate:0 -50%;font-family:'Black Han Sans';font-size:clamp(18px,2vw,34px);white-space:nowrap;transition:left .45s cubic-bezier(.3,.9,.3,1)}
+.rw.win .bb{animation:glow 1s ease-in-out infinite alternate}
+.crown{display:inline-block;width:1.1em;height:.8em;background:var(--sun);clip-path:polygon(0 100%,0 20%,25% 55%,50% 0,75% 55%,100% 20%,100% 100%);margin-right:4px}
+@keyframes glow{to{box-shadow:inset 0 -6px 0 rgba(0,0,0,.15),0 0 0 6px var(--sun)}}
+/* 글자 구름 */
+.cloud{position:absolute;inset:0;display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:.6vh 1.6vw;padding:1vh 2vw}
+.cloud span{font-family:'Black Han Sans';line-height:1.05;color:var(--c);rotate:var(--r);animation:pop .55s cubic-bezier(.2,1.5,.4,1) both;animation-delay:var(--d);white-space:nowrap}
+.cloud span.w1{text-shadow:0 6px 0 rgba(0,0,0,.18)}
+/* 시상대 */
+.pod{position:absolute;inset:0;display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:end;gap:2vw;padding:0 6vw}
+.pd{display:flex;flex-direction:column;align-items:center;text-align:center;animation:rise .7s both;animation-delay:var(--d)}
+.pd .im{height:var(--ih);max-width:100%;aspect-ratio:var(--ar,1);border-radius:16px;border:6px solid #fff;background:#fff center/cover;box-shadow:0 14px 0 rgba(0,0,0,.2);display:flex;align-items:center;justify-content:center;color:var(--plum);font-family:'Black Han Sans';overflow:hidden;font-size:clamp(28px,4vw,70px);text-align:center;line-height:1.05;padding:6px;word-break:keep-all}
+.pd .im.poster{color:#fff;align-items:flex-end;justify-content:flex-start;text-align:left;font-size:clamp(18px,2vw,32px);padding:10%}
+.pd .nm{font-family:'Black Han Sans';font-size:clamp(22px,2.6vw,46px);margin-top:1.4vh;line-height:1.1;word-break:keep-all}
+.pd .bk{width:100%;margin-top:1.2vh;background:var(--si);color:var(--sb);border-radius:14px 14px 0 0;display:flex;align-items:flex-start;justify-content:center;font-family:'Black Han Sans';font-size:clamp(36px,5vw,90px);padding-top:1vh;height:var(--bh)}
+.pd.p1 .nm{font-size:clamp(28px,3.4vw,60px)}
+.more{position:absolute;right:4vw;top:0;font-size:clamp(16px,1.6vw,24px);text-align:right;animation:fade .6s 3.4s both}
+/* 과목 */
+.bf{position:absolute;inset:0;display:grid;grid-auto-rows:1fr;gap:.6vh}
+.bfr{display:grid;grid-template-columns:minmax(0,1fr) clamp(110px,13vw,220px) minmax(0,1fr);align-items:center;gap:1vw}
+.bfr .l,.bfr .r{height:72%;position:relative}
+.bfr .l i,.bfr .r i{position:absolute;top:0;bottom:0;width:0;transition:width 1.2s cubic-bezier(.3,.9,.3,1);display:flex;align-items:center;font-family:'Black Han Sans';font-size:clamp(14px,1.5vw,24px);color:var(--plum);overflow:hidden;white-space:nowrap}
+.bfr .l i{right:0;background:var(--pink);border-radius:12px 0 0 12px;justify-content:flex-start;padding-left:10px}
+.bfr .r i{left:0;background:#7f95ff;border-radius:0 12px 12px 0;justify-content:flex-end;padding-right:10px}
+.bfr .m{display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Black Han Sans';font-size:clamp(18px,2.2vw,36px)}
+.bfr .m svg{width:1.5em;height:1.5em;flex:none;background:#fff;border-radius:10px;padding:3px}
+.leg{display:flex;justify-content:space-between;font-family:'Black Han Sans';font-size:clamp(18px,2vw,32px);margin-bottom:.6vh}
+.leg span:first-child{color:var(--pink)}.leg span:last-child{color:#a9b6ff}
+.pg{position:absolute;inset:0;display:grid;grid-auto-rows:minmax(0,1fr);gap:1vh}
+.pgr{display:flex;align-items:center;gap:1.4vw}
+.pgr .m{width:clamp(130px,14vw,240px);display:flex;align-items:center;gap:10px;font-family:'Black Han Sans';font-size:clamp(20px,2.4vw,40px);flex:none}
+.pgr .m svg{width:1.5em;height:1.5em;flex:none;background:#fff;border-radius:10px;padding:3px}
+.pgr .ds{display:flex;flex-wrap:wrap;gap:8px}
+.pgr .ds i{width:clamp(22px,2.4vw,40px);height:clamp(30px,3.2vw,54px);position:relative;display:block;color:var(--c);animation:pop .35s both;animation-delay:var(--d)}
+.pgr .ds i::before{content:'';position:absolute;left:22%;right:22%;top:0;aspect-ratio:1;border-radius:50%;background:currentColor}
+.pgr .ds i::after{content:'';position:absolute;left:0;right:0;bottom:0;height:52%;border-radius:40% 40% 6px 6px;background:currentColor}
+.pgr .n{font-family:'Black Han Sans';font-size:clamp(20px,2.2vw,36px);margin-left:6px;animation:fade .4s both;animation-delay:var(--d)}
+/* 포스터 벽 */
+.wall{position:absolute;inset:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(70px,8vw,130px),1fr));gap:8px;align-content:start;overflow:hidden;opacity:.3}
+.wall div{aspect-ratio:2/3;border-radius:8px;background:#333 center/cover;animation:pop .4s both;animation-delay:var(--d);display:flex;align-items:flex-end;padding:6px;font-family:'Black Han Sans';font-size:13px;color:#fff;overflow:hidden}
+/* 미니 TOP3 */
+.tri{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2vw;align-items:stretch}
+.tc{background:var(--si);color:var(--sb);border-radius:24px;padding:2.4vh 1.6vw;animation:pop .6s cubic-bezier(.2,1.4,.4,1) both;animation-delay:var(--d);rotate:var(--r);display:flex;flex-direction:column}
+.tc h3{font-size:clamp(20px,2.2vw,36px);margin-bottom:1.6vh}
+.tc ol{list-style:none;margin:0;padding:0;display:grid;gap:1.2vh}
+.tc li{display:flex;gap:12px;align-items:baseline;font-family:'Black Han Sans';font-size:clamp(20px,2.2vw,38px);line-height:1.1;word-break:keep-all}
+.tc li b{font-weight:400;opacity:.55;width:1.2em;flex:none}
+.tc li:first-child{font-size:clamp(30px,3.6vw,62px)}
+/* 흐르는 글자 */
+.tick{position:absolute;top:0;bottom:0;left:-4vw;right:-4vw;display:flex;flex-direction:column;justify-content:center;gap:2.4vh;overflow:hidden}
+.tl{display:flex;gap:1.4vw;width:max-content;animation:slide var(--s) linear infinite}
+.tl span{background:var(--c);color:var(--plum);border-radius:999px;padding:.4em 1em;font-family:'Black Han Sans';font-size:clamp(20px,2.4vw,40px);white-space:nowrap}
+@keyframes slide{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tl.rev{animation-direction:reverse}
+/* 엔딩 */
+.cred{position:absolute;inset:0;overflow:hidden;text-align:center;-webkit-mask:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask:linear-gradient(transparent,#000 12%,#000 88%,transparent)}
+.roll{position:absolute;left:0;right:0;top:100%;animation:roll var(--t) linear forwards}
+.roll h3{font-size:clamp(24px,2.6vw,42px);color:var(--sa);margin:4vh 0 1.4vh}
+.roll p{margin:.4vh 0;font-size:clamp(24px,2.8vw,46px);font-family:'Black Han Sans'}
+.roll .end{font-size:clamp(44px,7vw,120px);color:var(--sa);margin-top:16vh;line-height:1.1}
+@keyframes roll{to{transform:translateY(calc(-100% - 70vh))}}
+#fx{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden}
+#fx i{position:absolute;top:-4vh;width:14px;height:20px;border-radius:3px;animation:fall 3.6s linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(600deg)}}
+@media(prefers-reduced-motion:reduce){#show *{animation-duration:.01s!important;transition-duration:.01s!important}}
+@media(max-width:760px){.nums,.tri{grid-template-columns:minmax(0,1fr)}.pod{padding:0}}
+</style>
+</head>
+<body>
+<section id="setup"><p class="note" id="msg">불러오는 중…</p></section>
+<section id="show" role="dialog" aria-label="학급 결산">
+ <div id="bars"></div>
+ <div class="pc"><button type="button" id="pb" aria-label="이전">◀</button><button type="button" id="pz" aria-label="멈추기">II</button><button type="button" id="pn" aria-label="다음">▶</button></div>
+ <div id="stage"></div>
+ <div id="fx"></div>
+</section>
+<script>
+{
+const FB={apiKey:"AIzaSyCQatrGR51jgV-QmkPr-vq1Ppj9y2NMuBo",authDomain:"relay-writing-4415e.firebaseapp.com",databaseURL:"https://relay-writing-4415e-default-rtdb.firebaseio.com",projectId:"relay-writing-4415e",storageBucket:"relay-writing-4415e.firebasestorage.app",messagingSenderId:"686621546795",appId:"1:686621546795:web:99d59869acd2264a42cd6e"};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const STK={
+ga:['국어','<path d="M14 20h72v48H46L28 84V68H14z" fill="#fff"/><text x="50" y="58" text-anchor="middle" font-size="34" font-family="Black Han Sans,sans-serif" fill="#1e1430" stroke="none">가</text>'],
+prot:['수학','<path d="M12 74a38 38 0 0 1 76 0z" fill="#ffe45c"/><path d="M28 74a22 22 0 0 1 44 0M50 36v8M24 48l6 6M76 48l-6 6M14 62h8M86 62h-8"/>'],
+globe:['사회','<path d="M50 74v12M34 88h32"/><circle cx="50" cy="42" r="30" fill="#a9e6ee"/><path d="M30 26c10 4 12 14 6 20s4 14 14 12M64 18c-4 8 4 12 12 12M70 54c-6 0-10 6-8 12" stroke="#2fd39a" stroke-width="6"/>'],
+beaker:['실험','<path d="M36 12h28"/><path d="M42 12v28L22 80c-2 5 1 8 6 8h44c5 0 8-3 6-8L58 40V12z" fill="#fff"/><path d="M30 64h40l8 16c2 5-1 8-6 8H28c-5 0-8-3-6-8z" fill="#2fd39a"/><circle cx="56" cy="50" r="3"/>'],
+abc:['영어','<path d="M30 72l-6 14 16-14"/><rect x="10" y="22" width="80" height="50" rx="12" fill="#fff"/><text x="50" y="57" text-anchor="middle" font-size="26" font-family="Black Han Sans,sans-serif" fill="#1e1430" stroke="none">ABC</text>'],
+heart:['마음','<path d="M50 84C20 64 12 48 12 34a18 18 0 0 1 38-8 18 18 0 0 1 38 8c0 14-8 30-38 50z" fill="#ff4f8b"/>'],
+note:['음악','<path d="M38 72V22l40-8v48M38 32l40-8"/><ellipse cx="28" cy="72" rx="11" ry="9" fill="#ff4f8b"/><ellipse cx="68" cy="62" rx="11" ry="9" fill="#ff4f8b"/>'],
+palette:['그림','<path d="M50 12C26 12 12 30 12 48c0 22 16 38 36 38 8 0 10-6 6-12-4-6 0-12 8-12h10c10 0 16-6 16-16 0-20-18-34-38-34z" fill="#fff"/><circle cx="32" cy="44" r="6" fill="#ff4f8b"/><circle cx="42" cy="28" r="6" fill="#ffc21a"/><circle cx="60" cy="26" r="6" fill="#2fd39a"/><circle cx="74" cy="38" r="6" fill="#2e4bff"/>'],
+ball:['공','<circle cx="50" cy="50" r="36" fill="#fff"/><path d="M50 36l13 9-5 15H42l-5-15z" fill="#1e1430"/><path d="M50 14v22M63 45l20-6M58 60l12 18M42 60L30 78M37 45l-20-6"/>'],
+star:['별','<path d="M50 10l12 26 28 3-21 19 6 28-25-14-25 14 6-28-21-19 28-3z" fill="#ffe45c"/>'],
+};
+const svg=k=>STK[k]?`<svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="#1e1430" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${STK[k][1]}</g></svg>`:'';
+const SUBJ={국어:['#ff8a3d','ga'],수학:['#2e4bff','prot'],사회:['#ffc21a','globe'],과학:['#2fd39a','beaker'],영어:['#ff4f8b','abc'],도덕:['#7fd8e3','heart'],음악:['#14b8c9','note'],미술:['#ff6a1f','palette'],체육:['#e8344e','ball']};
+const PAL=['#ffe45c','#ff4f8b','#2fd39a','#7fd8e3','#ffb3cc','#ff8a3d','#c3ccff','#9cebc8','#ffc21a','#fff'];
+const DARK=['#2e4bff','#1e1430'];
+const ACC={'#ff6a1f':'#ffe45c','#ffc21a':'#ff4f8b','#ff4f8b':'#ffe45c','#2fd39a':'#2e4bff','#2e4bff':'#ffe45c','#14b8c9':'#ffe45c','#1e1430':'#ff4f8b','#ff8a3d':'#ffe45c','#ffe45c':'#ff4f8b'};
+const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))>>>0;return h};
+const SIM={'#ff6a1f':['#ff8a3d','#ffc21a'],'#ff8a3d':['#ff8a3d','#ffc21a'],'#ffc21a':['#ffc21a','#ffe45c'],'#ff4f8b':['#ff4f8b','#ffb3cc'],'#2fd39a':['#2fd39a','#9cebc8'],'#14b8c9':['#7fd8e3']};
+const INK=['#1e1430','#2e4bff','#d61f4f','#0f7a55','#a33a00','#14606b'];
+const curBg=()=>(L[cur]||{}).bg||'#1e1430';
+const colorOf=t=>{const bg=curBg(),P2=PAL.filter(c=>!(SIM[bg]||[]).includes(c));return P2[hue(t)%P2.length]};
+const inkOf=t=>DARK.includes(curBg())?colorOf(t):INK[hue(t)%INK.length];
+const HUES=[4,18,32,200,170,215,340,150];const posterBg=t=>{const h=HUES[hue(t)%HUES.length];return `linear-gradient(160deg,hsl(${h} 92% 60%),hsl(${h+28} 85% 38%))`};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+let CLASS={name:'우리 반'},SUBS=[];
+const P=new URLSearchParams(location.search),CID=P.get('c')||'',DEMO=P.has('demo');
+
+/* ---------- 집계 ---------- */
+const keyOf=t=>String(t).replace(/\s+/g,'').toLowerCase();
+function agg(id,weighted=true){
+ const M=new Map();
+ for(const s of SUBS){const it=(s.raw[id]||{}),r=it.r||[];
+  r.forEach((v,k)=>{v=String(v||'').trim();if(!v)return;const key=keyOf(v);if(!M.has(key))M.set(key,{key,label:v,score:0,first:0,art:'',votes:0});const e=M.get(key);e.score+=weighted?5-k:1;e.votes++;if(k===0){e.first++;if(it.art&&!e.art)e.art=it.art}})}
+ return [...M.values()].sort((a,b)=>b.score-a.score||b.first-a.first||a.label.localeCompare(b.label,'ko'));
+}
+const has=id=>agg(id).length>0;
+
+/* ---------- 슬라이드 정의 ---------- */
+const FRIEND={talk:'가장 많이 이야기한 친구',loud:'우리 반에서 가장 떠들썩했던 친구',help:'우리 반에서 남을 가장 잘 도와준 친구',rule:'규칙을 제일 잘 지킨 친구'};
+function defs(){return [
+ {id:'intro',name:'시작',bg:'#1e1430',dur:7000,r:sIntro},
+ {id:'nums',name:'숫자로 보는 우리 반',bg:'#2e4bff',dur:7500,r:sNums},
+ {id:'activity',name:'가장 재밌었던 활동 (순위 경쟁)',bg:'#ff6a1f',dur:12500,r:el=>sRace(el,'activity','학교생활','올해 가장 재밌었던 활동'),need:'activity'},
+ {id:'lesson',name:'기억에 남는 수업 (글자 구름)',bg:'#ffc21a',dur:9000,r:el=>sCloud(el,'lesson','학교생활','가장 기억에 남는 수업'),need:'lesson'},
+ {id:'event',name:'기억에 남는 학교 행사 (시상대)',bg:'#ff6a1f',dur:9500,r:el=>sPodium(el,'event','학교생활','가장 기억에 남는 학교 행사'),need:'event'},
+ {id:'studied',name:'많이 공부한 과목 (사람 그림)',bg:'#2fd39a',dur:9000,r:sStudied,need:'studied'},
+ {id:'subj',name:'좋았던 과목 vs 힘들었던 과목',bg:'#1e1430',dur:10000,r:sSubj,need:'liked'},
+ {id:'lunch',name:'가장 맛있었던 급식 (순위 경쟁)',bg:'#ff8a3d',dur:12500,r:el=>sRace(el,'lunch','학교생활','가장 맛있었던 급식'),need:'lunch'},
+ {id:'book',name:'재밌게 읽은 책 (시상대)',bg:'#ffc21a',dur:9500,r:el=>sPodium(el,'book','학교생활','가장 재밌게 읽은 책',true),need:'book'},
+ ...Object.keys(FRIEND).map((k,i)=>({id:k,name:FRIEND[k]+' (순위 경쟁)',fr:1,bg:['#ff4f8b','#2fd39a'][i%2],dur:12500,r:el=>sRace(el,k,'우리 반 친구',FRIEND[k],true),need:k})),
+ {id:'movie',name:'재밌게 본 영화 (포스터 시상대)',bg:'#2e4bff',dur:10000,r:el=>sPodium(el,'movie','나의 한 해','가장 재밌게 본 영화',true,true),need:'movie'},
+ {id:'song',name:'가장 많이 들은 노래 (순위 경쟁)',bg:'#14b8c9',dur:12500,r:el=>sRace(el,'song','나의 한 해','가장 많이 들은 노래'),need:'song'},
+ {id:'trip',name:'좋았던 여행지 (글자 구름)',bg:'#2e4bff',dur:9000,r:el=>sCloud(el,'trip','나의 한 해','가장 좋았던 여행지'),need:'trip'},
+ {id:'mix',name:'놀이·게임·음식 TOP 3',bg:'#2fd39a',dur:9000,r:sMix,need:'recess'},
+ {id:'thx',name:'웃게 해 준 친구·고마운 친구 (글자 구름)',fr:1,bg:'#ff4f8b',dur:9000,r:el=>sCloud(el,['laugh','thanks'],'우리 반 친구','웃게 해 주고, 고마웠던 친구들'),need:'thanks'},
+ {id:'word',name:'올해의 한 단어 (글자 구름)',bg:'#1e1430',dur:9500,r:el=>sCloud(el,'word','마무리','우리 반을 표현하는 단어들',false,true),need:'word'},
+ {id:'goal',name:'내년에 하고 싶은 일 (흐르는 글자)',bg:'#ff4f8b',dur:10000,r:sGoal,need:'goal'},
+ {id:'end',name:'엔딩 크레딧',bg:'#1e1430',dur:Infinity,r:sEnd}
+]}
+
+/* ---------- 슬라이드 그리기 ---------- */
+const head=(k,t,cap)=>`<p class="kick">${esc(k)}</p><h2 class="ttl">${esc(t)}</h2>${cap?`<p class="cap">${esc(cap)}</p>`:''}`;
+function countUp(el,to,ms=1400,delay=0){setTimeout(()=>{const st=performance.now();const f=n=>{const p=Math.min(1,(n-st)/ms);el.textContent=Math.round(to*(1-(1-p)**3));if(p<1&&document.body.contains(el))requestAnimationFrame(f)};requestAnimationFrame(f)},delay)}
+function confetti(n=40){const fx=$('#fx');for(let i=0;i<n;i++){const e=document.createElement('i');e.style.cssText=`left:${Math.random()*100}%;background:${PAL[i%PAL.length]};animation-delay:${(Math.random()*1.2).toFixed(2)}s`;fx.appendChild(e);setTimeout(()=>e.remove(),5200)}}
+
+function sIntro(el){
+ el.innerHTML=`<div class="intro"><div class="yr" id="yr">0</div><h2>${esc(CLASS.name)}의 한 해 결산</h2><div class="people">${SUBS.map(()=>'<i></i>').join('')}</div><p><b id="pn2">0</b>명의 한 해를 모았어요</p></div>`;
+ countUp($('#yr'),2026,1500);countUp($('#pn2'),SUBS.length,1600,1400);
+ [...el.querySelectorAll('.people i')].forEach((p,i)=>setTimeout(()=>p.classList.add('on'),1400+i*(1600/Math.max(1,SUBS.length))));
+}
+function sNums(el){
+ let total=0;for(const s of SUBS)for(const id in s.raw)for(const v of (s.raw[id].r||[]))if(String(v||'').trim())total++;
+ const n=[['movie','편의 영화'],['song','곡의 노래'],['book','권의 책']].map(([id,u])=>[agg(id).length,u]);
+ el.innerHTML=head('숫자로 보는 우리 반','우리 반이 고른 것들')+`<div class="nums">${n.map((x,k)=>`<div class="num" style="--k:${k}"><b data-n="${x[0]}">0</b><span>${x[1]}</span></div>`).join('')}</div><p class="total">모두 <b id="tot">0</b>개의 답을 적었어요</p>`;
+ el.querySelectorAll('[data-n]').forEach((b,k)=>countUp(b,+b.dataset.n,1200,400+k*500));countUp($('#tot'),total,1400,2000);
+}
+function sRace(el,id,k,t,friend){
+ const items=agg(id),N=Math.min(7,items.length);
+ el.innerHTML=head(k,t,'친구들의 답을 한 명씩 세는 중이에요 · 1위 5점, 2위 4점, 3위 3점, 4위 2점, 5위 1점')+'<div class="fill"><div class="race"></div></div>';
+ const box=el.querySelector('.race'),H=box.clientHeight/N||60;box.style.setProperty('--h',H+'px');
+ const rows=new Map(),score=new Map();
+ const final=new Map(items.map(e=>[e.key,e]));
+ const row=e=>{if(rows.has(e.key))return rows.get(e.key);const d=document.createElement('div');d.className='rw';d.style.opacity=0;d.style.transform=`translateY(${N*H}px)`;
+  const pic=e.art?`<img src="${esc(e.art)}" alt="" onerror="this.remove()">`:'';
+  d.innerHTML=`<span class="rk"></span><div class="tr"><div class="bb" style="--c:${colorOf(e.key)};width:0"></div><div class="lb">${pic}<span>${esc(e.label)}</span></div><span class="sc">0</span></div>`;box.appendChild(d);rows.set(e.key,d);return d};
+ const draw=()=>{const L=[...score.entries()].sort((a,b)=>b[1]-a[1]||final.get(b[0]).first-final.get(a[0]).first);const mx=Math.max(1,(L[0]||[0,1])[1]);
+  L.forEach(([key,v],i)=>{const d=row(final.get(key));const show=i<N;d.style.opacity=show?1:0;d.style.transform=`translateY(${(show?i:N)*H}px)`;d.querySelector('.rk').textContent=show?i+1:'';
+   const w=Math.max(4,v/mx*78);d.querySelector('.bb').style.width=w+'%';const sc=d.querySelector('.sc');sc.textContent=v+'점';sc.style.left=`calc(${w}% + 14px)`;d.classList.remove('win')})};
+ const order=[...SUBS].sort(()=>Math.random()-.5),step=Math.max(120,6500/Math.max(1,order.length));
+ let i=0;const tok=TOK;
+ const tick=()=>{if(tok!==TOK)return;if(i>=order.length){const L=[...score.entries()].sort((a,b)=>b[1]-a[1]);if(L[0]){const d=rows.get(L[0][0]);d.classList.add('win');d.querySelector('.rk').innerHTML='<span class="crown"></span>';confetti()}return}
+  const r=(order[i].raw[id]||{}).r||[];r.forEach((v,kk)=>{v=String(v||'').trim();if(!v)return;const key=keyOf(v);score.set(key,(score.get(key)||0)+5-kk)});i++;draw();setTimeout(tick,step)};
+ setTimeout(tick,900);
+}
+function sCloud(el,ids,k,t,weighted=true,bigger){
+ ids=[].concat(ids);const M=new Map();
+ for(const id of ids)for(const e of agg(id,weighted)){const m=M.get(e.key);if(m)m.score+=e.score;else M.set(e.key,{...e})}
+ const L=[...M.values()].sort((a,b)=>b.score-a.score).slice(0,bigger?36:30),mx=Math.max(1,(L[0]||{score:1}).score);
+ const W=Math.min(innerWidth,innerHeight*1.8);
+ const sp=L.map((e,i)=>{const f=(bigger?.026:.022)+(bigger?.085:.07)*Math.sqrt(e.score/mx);return {e,i,fs:Math.round(W*f)}});
+ const shuffled=[...sp].sort((a,b)=>(hue(a.e.key)%7)-(hue(b.e.key)%7));
+ el.innerHTML=head(k,t,weighted?'많이 뽑힐수록 글자가 커요':'')+`<div class="fill"><div class="cloud">${shuffled.map(({e,i,fs})=>`<span class="${i===0?'w1':''}" style="font-size:${fs}px;--c:${i===0?(DARK.includes(curBg())?'var(--sa)':'var(--si)'):inkOf(e.key)};--r:${i&&hue(e.key)%5===0?(hue(e.key)%2?-6:6):0}deg;--d:${(.3+(L.length-1-i)*.08).toFixed(2)}s">${esc(e.label)}</span>`).join('')}</div></div>`;
+ const cl=el.querySelector('.cloud');let g=0;while((cl.scrollHeight>cl.clientHeight+2||cl.scrollWidth>cl.clientWidth+2)&&g++<25)cl.querySelectorAll('span').forEach(s=>s.style.fontSize=(parseFloat(s.style.fontSize)*.9)+'px');
+ setTimeout(()=>{if(L.length)confetti(24)},300+L.length*80);
+}
+function sPodium(el,id,k,t,useArt,wall){
+ const L=agg(id),top=L.slice(0,3),rest=L.slice(3,6);
+ const card=(e,place,d)=>{if(!e)return '<div></div>';const h=hue(e.key)%360;const tall=useArt;
+  const im=e.art?`<div class="im" style="background-image:url('${esc(e.art)}');--ar:${tall?'2/3':'1'}"></div>`:(useArt?`<div class="im poster" style="--ar:2/3;background-image:${posterBg(e.label)}">${esc(e.label)}</div>`:`<div class="im" style="background:${colorOf(e.key)}">${esc([...e.label].slice(0,4).join(''))}</div>`);
+  return `<div class="pd p${place}" style="--d:${d}s;--ih:${place===1?'34vh':place===2?'26vh':'21vh'}">${im}<div class="nm">${esc(e.label)}</div><div class="bk" style="--bh:${place===1?'13vh':place===2?'9vh':'6vh'}">${place}</div></div>`};
+ const wl=wall?`<div class="wall">${SUBS.map((s,i)=>{const it=s.raw[id]||{},v=(it.r||[])[0]||'';if(!v)return '';const h=hue(v)%360;return `<div style="--d:${(i*.05).toFixed(2)}s;background-image:${it.art?`url('${esc(it.art)}')`:posterBg(v)}">${it.art?'':esc(v)}</div>`}).join('')}</div>`:'';
+ el.innerHTML=head(k,t)+`<div class="fill">${wl}<div class="pod">${card(top[1],2,1.2)}${card(top[0],1,2.6)}${card(top[2],3,.4)}</div>${rest.length?`<div class="more">${rest.map((e,i)=>`${i+4}위 ${esc(e.label)}`).join('<br>')}</div>`:''}</div>`;
+ setTimeout(()=>confetti(),3000);
+}
+function sStudied(el){
+ const by=new Map();SUBS.forEach(s=>{const v=((s.raw.studied||{}).r||[])[0];if(v)by.set(v,(by.get(v)||0)+1)});
+ const L=[...by.entries()].sort((a,b)=>b[1]-a[1]);let d=.6;
+ el.innerHTML=head('학교생활','가장 많이 공부한 과목','한 사람이 한 명씩, 1위로 고른 과목이에요')+`<div class="fill"><div class="pg">${L.map(([sj,n])=>{const c=SUBJ[sj]||['#fff','star'];const dc=c[0]===curBg()?'#1e1430':c[0];const ds=Array.from({length:n},()=>{d+=.06;return `<i style="--c:${dc};--d:${d.toFixed(2)}s"></i>`}).join('');return `<div class="pgr"><div class="m">${svg(c[1])}${esc(sj)}</div><div class="ds">${ds}</div><span class="n" style="--d:${d.toFixed(2)}s">${n}명</span></div>`}).join('')}</div></div>`;
+}
+function sSubj(el){
+ const a=new Map(agg('liked').map(e=>[e.label,e.score])),b=new Map(agg('hard').map(e=>[e.label,e.score]));
+ const S=Object.keys(SUBJ).filter(s=>a.get(s)||b.get(s)).sort((x,y)=>((a.get(y)||0)-(b.get(y)||0))-((a.get(x)||0)-(b.get(x)||0)));
+ const mx=Math.max(1,...S.map(s=>Math.max(a.get(s)||0,b.get(s)||0)));
+ el.innerHTML=head('학교생활','좋았던 과목 vs 힘들었던 과목')+`<div class="leg"><span>← 좋았어요</span><span>힘들었어요 →</span></div><div class="fill"><div class="bf">${S.map(s=>`<div class="bfr"><div class="l"><i data-w="${((a.get(s)||0)/mx*100).toFixed(1)}">${a.get(s)?a.get(s)+'점':''}</i></div><div class="m">${svg(SUBJ[s][1])}${s}</div><div class="r"><i data-w="${((b.get(s)||0)/mx*100).toFixed(1)}">${b.get(s)?b.get(s)+'점':''}</i></div></div>`).join('')}</div></div>`;
+ el.querySelectorAll('[data-w]').forEach((i,k)=>setTimeout(()=>i.style.width=i.dataset.w+'%',700+k*60));
+}
+function sMix(el){
+ const c=[['recess','쉬는 시간 놀이'],['game','가장 많이 한 게임·놀이'],['food','가장 좋아한 음식']].map(([id,t],k)=>{const L=agg(id,false).slice(0,3);return L.length?`<div class="tc" style="--d:${(.3+k*.5).toFixed(1)}s;--r:${[-1.5,1,-1][k]}deg"><h3>${t}</h3><ol>${L.map((e,i)=>`<li><b>${i+1}</b>${esc(e.label)}</li>`).join('')}</ol></div>`:''}).join('');
+ el.innerHTML=head('모아 보기','우리 반이 좋아한 것 TOP 3')+`<div class="fill"><div class="tri">${c}</div></div>`;
+}
+function sGoal(el){
+ const G=SUBS.map(s=>((s.raw.goal||{}).r||[])[0]).filter(Boolean).sort(()=>Math.random()-.5);
+ const rows=[[],[],[]];G.forEach((g,i)=>rows[i%3].push(g));
+ el.innerHTML=head('마무리','2027년, 우리 반이 꼭 하고 싶은 일')+`<div class="fill"><div class="tick">${rows.filter(r=>r.length).map((r,k)=>{const sp=r.map(g=>`<span style="--c:${colorOf(g)}">${esc(g)}</span>`).join('');return `<div class="tl${k%2?' rev':''}" style="--s:${18+k*5}s">${sp}${sp}${r.length<4?sp+sp:''}</div>`}).join('')}</div></div>`;
+}
+function sEnd(el){
+ const names=SUBS.map(s=>s.name).sort((a,b)=>a.localeCompare(b,'ko'));const t=Math.max(14,names.length*.9+10);
+ el.innerHTML=`<div class="fill"><div class="cred"><div class="roll" style="--t:${t}s"><h3>${esc(CLASS.name)} 2026 결산을 함께 만든 사람들</h3>${names.map(n=>`<p>${esc(n)}</p>`).join('')}<h3>그리고</h3><p>우리 반 선생님</p><div class="end">2027년에도<br>잘 부탁해!</div></div></div></div>`;
+ setTimeout(()=>confetti(60),(t-3)*1000);
+}
+
+/* ---------- 재생 ---------- */
+let L=[],cur=0,t0=0,acc=0,paused=false,raf=0,fill=null,TOK=0;
+function start(){
+ const off=new Set([...document.querySelectorAll('.opts input')].filter(i=>!i.checked).map(i=>i.value));
+ L=defs().filter(d=>!off.has(d.id)&&(!d.need||has(d.need)));
+ $('#bars').innerHTML=L.map(()=>'<i><b></b></i>').join('');
+ $('#setup').hidden=true;$('#show').classList.add('on');
+ try{document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}
+ setPause(false);go(0);
+}
+function stop(){cancelAnimationFrame(raf);TOK++;$('#show').classList.remove('on');$('#setup').hidden=false;try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+function go(i){
+ i=Math.max(0,Math.min(L.length-1,i));cur=i;acc=0;t0=performance.now();TOK++;const s=L[i];
+ const sh=$('#show');sh.style.setProperty('--sb',s.bg);sh.style.setProperty('--si',DARK.includes(s.bg)?'#fff':'#1e1430');sh.style.setProperty('--sa',ACC[s.bg]||'#ffe45c');
+ $('#fx').innerHTML='';const st=$('#stage');st.innerHTML='';s.r(st);
+ document.querySelectorAll('#bars i').forEach((e,j)=>e.firstChild.style.transform=j<i||(j===i&&s.dur===Infinity)?'scaleX(1)':'scaleX(0)');
+ fill=document.querySelectorAll('#bars i')[i].firstChild;cancelAnimationFrame(raf);raf=requestAnimationFrame(tick);
+}
+function tick(now){const s=L[cur];if(!paused&&s.dur!==Infinity){const p=Math.min(1,(acc+now-t0)/s.dur);fill.style.transform=`scaleX(${p})`;if(p>=1){go(cur+1);return}}raf=requestAnimationFrame(tick)}
+function setPause(v){const now=performance.now();if(v&&!paused)acc+=now-t0;if(!v&&paused)t0=now;paused=v;$('#pz').textContent=v?'▶':'II'}
+$('#pb').addEventListener('click',e=>{e.stopPropagation();go(cur-1)});
+$('#pn').addEventListener('click',e=>{e.stopPropagation();go(cur+1)});
+$('#pz').addEventListener('click',e=>{e.stopPropagation();setPause(!paused)});
+$('#stage').addEventListener('click',e=>{const x=e.clientX/innerWidth;go(x<.25?cur-1:cur+1)});
+document.addEventListener('keydown',e=>{if(!$('#show').classList.contains('on'))return;if(e.key==='ArrowRight'||e.key==='PageDown'){go(cur+1)}else if(e.key===' '){e.preventDefault();setPause(!paused)}else if(e.key==='ArrowLeft'||e.key==='PageUp')go(cur-1);else if(e.key==='Escape')stop()});
+
+/* ---------- 준비 화면 ---------- */
+function setup(){
+ const D=defs();
+ $('#setup').innerHTML=`<h1>${esc(CLASS.name)} 2026 결산</h1><p class="sub">${SUBS.length}명이 제출했어요. 보여 줄 장면을 고르고 시작해요.${DEMO?' (지금은 예시 데이터예요)':''}</p>
+ <div class="opts">${D.map(d=>{const ok=!d.need||has(d.need);return `<label class="${d.fr?'fr':''}"><input type="checkbox" value="${d.id}" ${ok?'checked':'disabled'}>${esc(d.name)}${ok?'':' (답 없음)'}</label>`}).join('')}</div>
+ <p class="note" style="margin-top:12px">분홍 칸은 친구 이름이 화면에 나오는 장면이에요. 필요 없으면 꺼 두세요.</p>
+ <div class="bar"><button class="btn go" type="button" id="go" ${SUBS.length?'':'disabled'}>결산 시작</button><span class="note">TV에서는 → 키나 화면 클릭으로 넘기고, 스페이스로 멈춰요. Esc를 누르면 이 화면으로 돌아와요.</span></div>`;
+ $('#go').addEventListener('click',start);
+}
+
+/* ---------- 예시 데이터 ---------- */
+function demo(){
+ const N=['김민준','이서연','박도윤','최하윤','정시우','강지아','조하준','윤서아','장은우','임지유','한주원','오채원','서건우','신수아','권우진','황다은','안선우','송예린','전유준','홍소윤','고이준','문하린','양지호','배나은'];
+ const pick=(arr,n)=>{const a=[...arr],o=[];while(o.length<n&&a.length){let i=Math.floor(Math.random()**1.7*a.length);o.push(a.splice(i,1)[0])}return o};
+ const B={activity:['운동회 이어달리기','전기 회로 실험','모둠 보드게임','현장체험학습','학급 마피아 게임','소마큐브 만들기','자리 경매','릴레이 그리기'],lesson:['화산 모형 실험','각도기로 각 재기','수수깡 조형물','우리 지역 지도 보기','연극 대본 쓰기','판본체 쓰기'],event:['운동회','현장체험학습','학예회','과학의 날','독서 골든벨','수련회'],
+  studied:Object.keys(SUBJ),liked:['체육','미술','과학','음악','수학','국어','영어'],hard:['수학','영어','사회','국어','도덕','과학'],lunch:['치킨마요덮밥','짜장면','돈가스','떡볶이','카레라이스','마라탕','스파게티'],book:['긴긴밤','고양이 해결사 깜냥','책 먹는 여우','마당을 나온 암탉','건방진 도도 군','수상한 아파트'],
+  movie:['주토피아 2','케이팝 데몬 헌터스','엘리오','인사이드 아웃 2','모아나 2','위키드'],song:['Golden','APT.','Soda Pop','Supernova','How It\'s Done','Whiplash'],trip:['제주도','강릉 바다','경주','속초','부산 해운대','에버랜드','롯데월드'],
+  recess:['얼음땡','공기놀이','보드게임','피구'],game:['마인크래프트','로블록스','브롤스타즈','카트라이더'],food:['마라탕','치킨','떡볶이','피자','탕후루'],challenge:['줄넘기 2단 뛰기','자전거','수영','피아노'],word:['도전','성장','웃음','우정','열정','행복','노력'],goal:['줄넘기 대회 나가기','책 50권 읽기','수학 100점','친구 많이 사귀기','수영 배우기','피아노 대회 나가기','키 10cm 크기']};
+ SUBS=N.map(name=>{const raw={};for(const id in B){const n=['recess','game','food','challenge','word','goal'].includes(id)?1:5;raw[id]={r:pick(B[id],n)}}
+  for(const id of ['talk','loud','help','rule'])raw[id]={r:pick(N.filter(x=>x!==name),5)};for(const id of ['laugh','thanks'])raw[id]={r:pick(N.filter(x=>x!==name),1)};return {name,raw}});
+ CLASS={name:'4학년 3반'};
+}
+
+/* ---------- 불러오기 ---------- */
+async function load(){
+ if(DEMO){demo();setup();return}
+ if(!CID){$('#msg').textContent='선생님 화면에서 "학급 결산 Recap"을 눌러 열어 주세요.';return}
+ firebase.initializeApp(FB);const auth=firebase.auth(),db=firebase.database();
+ auth.onAuthStateChanged(async u=>{
+  if(!u||u.isAnonymous){$('#setup').innerHTML=`<h1>학급 결산 Recap</h1><p class="sub">반을 만든 선생님 계정으로 로그인해야 제출 내용을 볼 수 있어요.</p><button class="btn go" id="gl" type="button">구글 계정으로 로그인</button>`;$('#gl').addEventListener('click',()=>auth.signInWithPopup(new firebase.auth.GoogleAuthProvider()).catch(()=>{}));return}
+  try{
+   const c=(await db.ref('recap/classes/'+CID).get()).val();if(c)CLASS=c;
+   const s=(await db.ref('recap/subs/'+CID).get()).val()||{};
+   SUBS=Object.values(s).map(x=>{let raw={};try{raw=JSON.parse(x.data||'{}')}catch(e){}return {name:x.name,raw}});
+   setup();
+  }catch(e){$('#setup').innerHTML=`<h1>학급 결산 Recap</h1><p class="sub">이 반의 제출 내용을 볼 수 없어요. 반을 만든 선생님 계정으로 로그인했는지 확인해 주세요.</p>`}
+ });
+}
+load();
+}
+</script>
+</body>
+</html>
