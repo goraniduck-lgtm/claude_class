@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Recap 선생님 화면</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+<style>
+:root{--plum:#1e1430;--tan:#ff6a1f;--sun:#ffe45c;--pink:#ff4f8b;--mint:#2fd39a;--line:#e4ddef;--soft:#f6f3fa}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--plum);font:17px/1.5 'Jua',system-ui,sans-serif}
+h1,h2,h3{font-family:'Black Han Sans','Jua',sans-serif;font-weight:400;margin:0;line-height:1.1}
+button,input,textarea{font:inherit;color:inherit}
+input,textarea{font-size:17px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%;background:#fff}
+textarea{min-height:120px;resize:vertical}
+:focus-visible{outline:3px solid #2e4bff;outline-offset:2px}
+.btn{min-height:46px;padding:8px 18px;border-radius:999px;border:2px solid var(--plum);background:#fff;color:var(--plum);cursor:pointer;font-size:16px}
+.btn.go{background:var(--plum);color:var(--sun)}
+.btn.sm{min-height:38px;padding:4px 12px;font-size:15px}
+.btn.del{border-color:#e8344e;color:#e8344e}
+.top{background:var(--tan);padding:22px max(4vw,16px);display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+.top h1{font-size:clamp(30px,5vw,44px)}
+.who{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}
+main{max-width:1180px;margin:0 auto;padding:20px max(4vw,16px) 60px}
+.login{max-width:520px;margin:40px auto;text-align:center}
+.login p{margin:12px 0 22px}
+.lay{display:grid;grid-template-columns:280px minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:820px){.lay{grid-template-columns:minmax(0,1fr)}}
+.panel{border:2px solid var(--line);border-radius:18px;padding:16px}
+.panel h2{font-size:24px;margin-bottom:12px}
+.clist{display:grid;gap:8px;margin-bottom:14px}
+.clist button{text-align:left;border:2px solid var(--line);border-radius:14px;background:var(--soft);padding:10px 14px;cursor:pointer;min-height:48px}
+.clist button[aria-current=true]{border-color:var(--plum);background:var(--sun)}
+.clist small{display:block;opacity:.6;font-size:14px}
+label.f{display:block;margin:10px 0 4px;font-size:15px}
+.hint{font-size:14px;opacity:.7;margin:4px 0 0}
+.head{display:flex;flex-wrap:wrap;gap:12px;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.head h2{font-size:34px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:16px;align-items:start}
+@media(max-width:620px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.link{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.link code{font-size:15px;background:var(--soft);padding:8px 10px;border-radius:10px;overflow-wrap:anywhere;flex:1 1 220px}
+.code{font-family:'Black Han Sans';font-size:40px;letter-spacing:.08em}
+#qr{background:#fff;padding:10px;border:2px solid var(--line);border-radius:14px;width:200px;cursor:zoom-in}
+#qr img,#qr canvas{width:100%!important;height:auto!important;display:block}
+.stat{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;margin:18px 0 8px}
+.stat .n{font-family:'Black Han Sans';font-size:48px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chips span{background:#ffe8f0;border-radius:999px;padding:2px 12px;font-size:15px}
+.tbl{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;white-space:nowrap}
+th{background:var(--soft);font-weight:400}
+td.ans{max-width:180px;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.empty{padding:30px;text-align:center;opacity:.7}
+#big{position:fixed;inset:0;z-index:50;background:var(--tan);display:none;place-items:center;text-align:center;padding:20px;cursor:zoom-out}
+#big.on{display:grid}
+#big .q{background:#fff;padding:18px;border-radius:22px;width:min(70vh,80vw)}
+#big .q img,#big .q canvas{width:100%!important;height:auto!important}
+#big h2{font-size:clamp(28px,5vw,56px);margin-top:16px}
+#big p{font-size:clamp(20px,3vw,30px);margin:6px 0 0}
+#modal{position:fixed;inset:0;z-index:60;display:none;place-items:center;background:rgba(30,20,48,.55);padding:12px}
+#modal.on{display:grid}
+.box{background:#fff;border-radius:20px;padding:20px;width:min(100%,560px);max-height:90vh;overflow:auto}
+.box h3{font-size:24px;margin-bottom:10px}
+.box dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.box dt{opacity:.65;font-size:14px}.box dd{margin:0}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;z-index:70;background:var(--plum);color:#fff;padding:12px 18px;border-radius:14px;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header class="top"><h1>Recap 선생님 화면</h1><div class="who" id="who"></div></header>
+<main id="app"><p class="empty">불러오는 중…</p></main>
+<div id="big" role="dialog" aria-label="QR 크게 보기"></div>
+<div id="modal" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const FB={apiKey:"AIzaSyCQatrGR51jgV-QmkPr-vq1Ppj9y2NMuBo",authDomain:"relay-writing-4415e.firebaseapp.com",databaseURL:"https://relay-writing-4415e-default-rtdb.firebaseio.com",projectId:"relay-writing-4415e",storageBucket:"relay-writing-4415e.firebasestorage.app",messagingSenderId:"686621546795",appId:"1:686621546795:web:99d59869acd2264a42cd6e"};
+firebase.initializeApp(FB);
+const db=firebase.database(),auth=firebase.auth();
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const COLS=[['activity','활동',5],['lesson','수업',5],['event','학교 행사',5],['studied','많이 공부한 과목',5],['liked','좋았던 과목',5],['hard','힘들었던 과목',5],['lunch','급식',5],['book','책',5],['talk','많이 이야기한 친구',5],['loud','떠들썩했던 친구',5],['help','도와준 친구',5],['rule','규칙 지킨 친구',5],['movie','영화',5],['song','노래',5],['trip','여행지',5],['recess','쉬는 시간 놀이',1],['laugh','웃게 해 준 친구',1],['thanks','고마운 친구',1],['game','게임·놀이',1],['food','좋아한 음식',1],['challenge','새로 도전한 것',1],['word','올해의 한 단어',1],['goal','내년에 할 일',1]];
+const CODECH='abcdefghjkmnpqrstuvwxyz23456789';
+let user=null,classes={},cur='',subs={},subRef=null;
+let tT;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tT);tT=setTimeout(()=>e.classList.remove('on'),3000)};
+const rosterOf=c=>String((c&&c.roster)||'').split(/[\n,]+/).map(x=>x.trim()).filter(Boolean);
+const linkOf=code=>new URL('./',location.href).href+'?c='+code;
+const fmt=ts=>ts?new Date(ts).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const parse=s=>{try{return JSON.parse(s.data||'{}')}catch(e){return {}}};
+const first=(raw,id)=>((raw[id]||{}).r||[])[0]||'';
+
+function showModal(h){$('#box').innerHTML=h;$('#modal').classList.add('on')}
+function hideModal(){$('#modal').classList.remove('on')}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal'||e.target.closest('[data-x]'))hideModal()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){hideModal();$('#big').classList.remove('on')}});
+
+function renderLogin(){
+ $('#who').innerHTML='';
+ $('#app').innerHTML=`<div class="login"><h2 style="font-size:34px">반을 만들고 제출을 모아 봐요</h2><p>구글 계정으로 로그인하면 우리 반 Recap 링크와 QR코드를 만들 수 있어요. 학생들이 제출한 내용은 로그인한 선생님만 볼 수 있어요.</p><button class="btn go" id="gl" type="button">구글 계정으로 로그인</button><p class="hint" id="lmsg"></p></div>`;
+ $('#gl').addEventListener('click',login);
+}
+async function login(){
+ const pv=new firebase.auth.GoogleAuthProvider();
+ try{await auth.signInWithPopup(pv)}
+ catch(e){
+  if(e.code==='auth/popup-blocked'||e.code==='auth/operation-not-supported-in-this-environment')return auth.signInWithRedirect(pv);
+  if(e.code==='auth/unauthorized-domain'){$('#lmsg').textContent='이 사이트 주소가 Firebase의 승인된 도메인에 아직 없어요. Firebase 콘솔 Authentication → 설정 → 승인된 도메인에 추가해 주세요.';return}
+  if(e.code!=='auth/popup-closed-by-user')$('#lmsg').textContent='로그인하지 못했어요. 다시 눌러 주세요. ('+e.code+')';
+ }
+}
+
+auth.onAuthStateChanged(u=>{
+ if(subRef){subRef.off();subRef=null}
+ if(!u||u.isAnonymous){user=null;renderLogin();return}
+ user=u;
+ $('#who').innerHTML=`<span>${esc(u.email||'')}</span><button class="btn sm" id="lo" type="button">로그아웃</button>`;
+ $('#lo').addEventListener('click',()=>auth.signOut());
+ db.ref('recap/classes').orderByChild('owner').equalTo(u.uid).on('value',sn=>{
+  classes=sn.val()||{};
+  if(!cur||!classes[cur])cur=Object.keys(classes).sort((a,b)=>(classes[b].ts||0)-(classes[a].ts||0))[0]||'';
+  render();watch();
+ },err=>{$('#app').innerHTML=`<p class="empty">반 목록을 불러오지 못했어요. Firebase 보안 규칙에 recap 부분이 들어갔는지 확인해 주세요.</p>`});
+});
+
+function watch(){
+ if(subRef&&subRef.key===cur)return;
+ if(subRef)subRef.off();subs={};
+ if(!cur){subRef=null;return}
+ subRef=db.ref('recap/subs/'+cur);
+ subRef.on('value',sn=>{subs=sn.val()||{};renderClass()},()=>{});
+}
+
+function render(){
+ const list=Object.keys(classes).sort((a,b)=>(classes[b].ts||0)-(classes[a].ts||0));
+ $('#app').innerHTML=`<div class="lay"><aside class="panel"><h2>내 반</h2><div class="clist">${list.length?list.map(k=>`<button type="button" data-c="${k}" aria-current="${k===cur}">${esc(classes[k].name)}<small>코드 ${k}</small></button>`).join(''):'<p class="hint">아직 만든 반이 없어요.</p>'}</div>
+ <form id="nf"><h3 style="font-size:20px">새 반 만들기</h3><label class="f" for="nn">반 이름</label><input id="nn" maxlength="30" placeholder="예: 4학년 3반" required><label class="f" for="nr">학생 명단 (선택)</label><textarea id="nr" placeholder="한 줄에 한 명씩"></textarea><p class="hint">명단을 넣으면 학생들이 친구 이름을 목록에서 골라요.</p><div class="row"><button class="btn go" type="submit">반 만들기</button></div></form></aside>
+ <section id="cv">${cur?'':'<div class="panel empty">왼쪽에서 새 반을 만들어 주세요.</div>'}</section></div>`;
+ document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>{cur=b.dataset.c;render();watch()}));
+ $('#nf').addEventListener('submit',createClass);
+ if(cur)renderClass();
+}
+
+async function createClass(e){
+ e.preventDefault();
+ const name=$('#nn').value.trim(),roster=rosterOf({roster:$('#nr').value}).join('\n');
+ if(!name)return;
+ for(let t=0;t<6;t++){
+  const code=Array.from({length:6},()=>CODECH[Math.floor(Math.random()*CODECH.length)]).join('');
+  if((await db.ref('recap/classes/'+code).get()).exists())continue;
+  try{await db.ref('recap/classes/'+code).set({name,owner:user.uid,email:(user.email||'').slice(0,120),roster:roster.slice(0,2000),ts:Date.now()});cur=code;toast('반을 만들었어요!');return}
+  catch(err){toast('반을 만들지 못했어요. 다시 눌러 주세요.');return}
+ }
+}
+
+function renderClass(){
+ const box=$('#cv');if(!box||!cur||!classes[cur])return;
+ const c=classes[cur],link=linkOf(cur),roster=rosterOf(c);
+ const ss=Object.entries(subs).sort((a,b)=>String(a[1].name).localeCompare(String(b[1].name),'ko'));
+ const names=new Set(ss.map(s=>String(s[1].name).trim()));
+ const missing=roster.filter(n=>!names.has(n));
+ box.innerHTML=`<div class="panel"><div class="head"><h2>${esc(c.name)}</h2><span>반 코드 <span class="code">${cur}</span></span></div>
+ <div class="grid2"><div><p style="margin:0 0 6px">학생용 링크</p><div class="link"><code>${esc(link)}</code><button class="btn sm" type="button" id="cp">복사</button></div>
+ <p class="hint">학생은 이 링크나 QR코드로 들어오면 바로 우리 반에 연결돼요. 링크 없이 들어왔다면 반 코드를 입력하면 돼요.</p>
+ <div class="row"><button class="btn" type="button" id="qb">QR 크게 보기 (TV용)</button></div></div>
+ <div id="qr" title="크게 보기"></div></div>
+ <div class="stat"><span><span class="n">${ss.length}</span>명 제출</span>${roster.length?`<span>명단 ${roster.length}명</span>`:''}</div>
+ ${roster.length?(missing.length?`<p class="hint">아직 안 낸 학생</p><div class="chips">${missing.map(n=>`<span>${esc(n)}</span>`).join('')}</div>`:'<p>명단의 학생이 모두 제출했어요!</p>'):''}
+ <div class="row"><button class="btn go" type="button" id="csv" ${ss.length?'':'disabled'}>엑셀로 내려받기 (CSV)</button><button class="btn" type="button" id="er">명단 고치기</button><button class="btn del" type="button" id="dc">반 지우기</button></div>
+ <div class="tbl">${ss.length?`<table><thead><tr><th>이름</th><th>제출 시각</th><th>활동 1위</th><th>좋았던 과목</th><th>영화</th><th>노래</th><th>한 단어</th><th></th></tr></thead><tbody>${ss.map(([k,s])=>{const r=parse(s);return `<tr><td>${esc(s.name)}</td><td>${fmt(s.ts)}</td><td class="ans">${esc(first(r,'activity'))}</td><td class="ans">${esc(first(r,'liked'))}</td><td class="ans">${esc(first(r,'movie'))}</td><td class="ans">${esc(first(r,'song'))}</td><td class="ans">${esc(first(r,'word'))}</td><td><button class="btn sm" type="button" data-v="${k}">전체 보기</button> <button class="btn sm del" type="button" data-d="${k}">삭제</button></td></tr>`}).join('')}</tbody></table>`:'<p class="empty">아직 제출한 학생이 없어요.</p>'}</div></div>`;
+ const q=$('#qr');if(window.QRCode){new QRCode(q,{text:link,width:400,height:400,correctLevel:QRCode.CorrectLevel.M})}else q.textContent='QR을 불러오지 못했어요';
+ q.addEventListener('click',bigQR);$('#qb').addEventListener('click',bigQR);
+ $('#cp').addEventListener('click',()=>{navigator.clipboard.writeText(link).then(()=>toast('링크를 복사했어요'),()=>toast('복사하지 못했어요. 링크를 길게 눌러 복사해 주세요.'))});
+ $('#csv').addEventListener('click',()=>csv(ss));
+ $('#er').addEventListener('click',()=>{showModal(`<h3>명단 고치기</h3><textarea id="rr" style="min-height:260px">${esc(roster.join('\n'))}</textarea><p class="hint">한 줄에 한 명씩 써 주세요.</p><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-x>취소</button><button class="btn go" type="button" id="rs">저장</button></div>`);
+  $('#rs').addEventListener('click',async()=>{const v=rosterOf({roster:$('#rr').value}).join('\n').slice(0,2000);try{await db.ref('recap/classes/'+cur+'/roster').set(v);hideModal();toast('명단을 저장했어요')}catch(e){toast('저장하지 못했어요')}})});
+ $('#dc').addEventListener('click',()=>{showModal(`<h3>${esc(c.name)} 반을 지울까요?</h3><p>반과 학생들이 제출한 내용이 모두 지워지고 되돌릴 수 없어요. 필요하면 먼저 엑셀로 내려받아 두세요.</p><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-x>취소</button><button class="btn del" type="button" id="dy">지우기</button></div>`);
+  $('#dy').addEventListener('click',async()=>{const k=cur;try{await db.ref('recap/subs/'+k).remove();await db.ref('recap/classes/'+k).remove();cur='';hideModal();toast('반을 지웠어요')}catch(e){toast('지우지 못했어요')}})});
+ box.querySelectorAll('[data-v]').forEach(b=>b.addEventListener('click',()=>{const s=subs[b.dataset.v],r=parse(s);
+  showModal(`<h3>${esc(s.name)}의 Recap</h3><dl>${COLS.map(([id,l,n])=>{const v=((r[id]||{}).r||[]).filter(Boolean);return v.length?`<dt>${l}</dt><dd>${v.map((x,i)=>n>1?`${i+1}위 ${esc(x)}`:esc(x)).join(', ')}</dd>`:''}).join('')}</dl><div class="row" style="justify-content:flex-end"><button class="btn go" type="button" data-x>닫기</button></div>`)}));
+ box.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>{const s=subs[b.dataset.d];showModal(`<h3>${esc(s.name)}의 제출을 지울까요?</h3><p>지운 뒤에도 학생이 다시 제출할 수 있어요.</p><div class="row" style="justify-content:flex-end"><button class="btn" type="button" data-x>취소</button><button class="btn del" type="button" id="sy">지우기</button></div>`);
+  $('#sy').addEventListener('click',async()=>{try{await db.ref('recap/subs/'+cur+'/'+b.dataset.d).remove();hideModal();toast('지웠어요')}catch(e){toast('지우지 못했어요')}})}));
+}
+
+function bigQR(){
+ const c=classes[cur],b=$('#big');
+ b.innerHTML=`<div><div class="q" id="bq"></div><h2>${esc(c.name)} Recap</h2><p>QR코드를 찍거나 반 코드 <b>${cur}</b>를 입력해요</p></div>`;
+ new QRCode($('#bq'),{text:linkOf(cur),width:600,height:600,correctLevel:QRCode.CorrectLevel.M});
+ b.classList.add('on');b.onclick=()=>b.classList.remove('on');
+}
+
+function csv(ss){
+ const head=['제출 시각','이름'];for(const [,l,n] of COLS){if(n>1)for(let i=1;i<=n;i++)head.push(`${l} ${i}위`);else head.push(l)}
+ const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+ const rows=ss.map(([,s])=>{const r=parse(s),row=[new Date(s.ts||0).toLocaleString('ko-KR'),s.name];for(const [id,,n] of COLS){const v=(r[id]||{}).r||[];for(let i=0;i<n;i++)row.push(v[i]||'')}return row});
+ const text='﻿'+[head,...rows].map(r=>r.map(q).join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=`${classes[cur].name} Recap.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);
+}
+auth.getRedirectResult().catch(()=>{});
+}
+</script>
+</body>
+</html>
