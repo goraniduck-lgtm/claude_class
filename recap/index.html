@@ -466,18 +466,20 @@ const RES={};
 function jsonp(url){return new Promise((res,rej)=>{const cb='rc'+Date.now()+Math.floor(Math.random()*1e4);const s=document.createElement('script');const clean=()=>{clearTimeout(tm);try{delete window[cb]}catch(e){}s.remove()};const tm=setTimeout(()=>{clean();rej()},4500);window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej()};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
 const wikiQ=async(q,n=8)=>{const r=await fetch(`https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=${n}&prop=pageimages|description&piprop=thumbnail&pithumbsize=600&pilicense=any`);if(!r.ok)throw 0;const d=await r.json();return Object.values((d.query&&d.query.pages)||{}).sort((x,y)=>x.index-y.index).filter(p=>p.thumbnail).map(p=>({t:p.title.replace(/\s*\([^)]*\)\s*$/,''),sub:p.description||'위키백과',art:p.thumbnail.source}))};
 const itunesQ=async(term,q,country,size)=>{const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&${q}&country=${country}&limit=6`);return (d.results||[]).filter(r=>r.artworkUrl100).map(r=>({t:r.trackName||r.collectionName,sub:r.artistName||'',art:r.artworkUrl100.replace(/\/\d+x\d+bb/,size)}))};
+const ALADIN_KEY='';
+const aladinQ=async term=>{if(!ALADIN_KEY)return [];const d=await jsonp(`https://www.aladin.co.kr/ttb/api/ItemSearch.aspx?ttbkey=${ALADIN_KEY}&Query=${encodeURIComponent(term)}&QueryType=Keyword&MaxResults=8&start=1&SearchTarget=Book&Cover=Big&output=js&Version=20131101`);return (d.item||[]).filter(x=>x.cover).map(x=>({t:String(x.title).replace(/\s+-\s+.*$/,''),sub:String(x.author||x.publisher||'').replace(/\s*\(지은이\).*$/,''),art:String(x.cover).replace(/^http:/,'https:')}))};
 const booksQ=async term=>{const r=await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(term)}&maxResults=10&printType=books`);if(!r.ok)throw 0;const d=await r.json();return (d.items||[]).filter(x=>x.volumeInfo&&x.volumeInfo.imageLinks).map(x=>{const v=x.volumeInfo,im=v.imageLinks;return {t:v.title,sub:(v.authors||[]).join(', ')||v.publisher||'',art:(im.thumbnail||im.smallThumbnail).replace(/^http:/,'https:').replace('&edge=curl','')}})};
 async function search(id){
  const it=ITEMS.find(x=>x.id===id),box=$('#cd-'+id),term=A(id).r[0].trim();
  if(!term){box.innerHTML='<p class="note">먼저 1위 칸에 제목을 써 주세요.</p>';return}
  box.innerHTML='<p class="note">찾는 중…</p>';
  const src={
-  movie:[wikiQ(term+' 영화'),wikiQ(term),itunesQ(term,'media=movie&entity=movie','US','/600x900bb')],
-  music:[itunesQ(term,'media=music&entity=song','KR','/600x600bb'),itunesQ(term,'media=music&entity=song','US','/600x600bb'),wikiQ(term+' 노래')],
-  ebook:[booksQ(term),wikiQ(term+' 책')],
-  place:[wikiQ(term,10)]
+  movie:()=>[wikiQ(term+' 영화'),wikiQ(term),itunesQ(term,'media=movie&entity=movie','US','/600x900bb')],
+  music:()=>[itunesQ(term,'media=music&entity=song','KR','/600x600bb'),itunesQ(term,'media=music&entity=song','US','/600x600bb'),wikiQ(term+' 노래')],
+  ebook:()=>[aladinQ(term),booksQ(term),wikiQ(term+' 책')],
+  place:()=>[wikiQ(term,10)]
  }[it.s];
- const res=await Promise.allSettled(src);
+ const res=await Promise.allSettled(src());
  const seen=new Set(),L=[];
  for(const r of res)if(r.status==='fulfilled')for(const x of r.value){if(!x.art||seen.has(x.art))continue;seen.add(x.art);L.push(x)}
  L.splice(8);RES[id]=L;
