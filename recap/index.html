@@ -464,24 +464,26 @@ function readPhoto(f){return new Promise((res,rej)=>{const fr=new FileReader();f
 /* 포스터·표지 검색 (iTunes 검색, 키 필요 없음) */
 const RES={};
 function jsonp(url){return new Promise((res,rej)=>{const cb='rc'+Date.now()+Math.floor(Math.random()*1e4);const s=document.createElement('script');const clean=()=>{clearTimeout(tm);try{delete window[cb]}catch(e){}s.remove()};const tm=setTimeout(()=>{clean();rej()},4500);window[cb]=d=>{clean();res(d)};s.onerror=()=>{clean();rej()};s.src=url+'&callback='+cb;document.head.appendChild(s)})}
+const wikiQ=async(q,n=8)=>{const r=await fetch(`https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=${n}&prop=pageimages|description&piprop=thumbnail&pithumbsize=600&pilicense=any`);if(!r.ok)throw 0;const d=await r.json();return Object.values((d.query&&d.query.pages)||{}).sort((x,y)=>x.index-y.index).filter(p=>p.thumbnail).map(p=>({t:p.title.replace(/\s*\([^)]*\)\s*$/,''),sub:p.description||'위키백과',art:p.thumbnail.source}))};
+const itunesQ=async(term,q,country,size)=>{const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&${q}&country=${country}&limit=6`);return (d.results||[]).filter(r=>r.artworkUrl100).map(r=>({t:r.trackName||r.collectionName,sub:r.artistName||'',art:r.artworkUrl100.replace(/\/\d+x\d+bb/,size)}))};
+const booksQ=async term=>{const r=await fetch(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(term)}&maxResults=10&printType=books`);if(!r.ok)throw 0;const d=await r.json();return (d.items||[]).filter(x=>x.volumeInfo&&x.volumeInfo.imageLinks).map(x=>{const v=x.volumeInfo,im=v.imageLinks;return {t:v.title,sub:(v.authors||[]).join(', ')||v.publisher||'',art:(im.thumbnail||im.smallThumbnail).replace(/^http:/,'https:').replace('&edge=curl','')}})};
 async function search(id){
  const it=ITEMS.find(x=>x.id===id),box=$('#cd-'+id),term=A(id).r[0].trim();
  if(!term){box.innerHTML='<p class="note">먼저 1위 칸에 제목을 써 주세요.</p>';return}
  box.innerHTML='<p class="note">찾는 중…</p>';
- const q={movie:'media=movie&entity=movie',music:'media=music&entity=song',ebook:'media=ebook'}[it.s];
- try{
-  let L;
-  if(it.s==='place'){
-   const r=await fetch(`https://ko.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(term)}&gsrlimit=10&prop=pageimages&piprop=thumbnail&pithumbsize=640`);
-   const d=await r.json();
-   L=Object.values((d.query&&d.query.pages)||{}).sort((x,y)=>x.index-y.index).filter(p=>p.thumbnail).slice(0,6).map(p=>({t:p.title,sub:'위키백과',art:p.thumbnail.source}));
-  }else{
-   const d=await jsonp(`https://itunes.apple.com/search?term=${encodeURIComponent(term)}&${q}&country=KR&lang=ko_kr&limit=6`);
-   L=(d.results||[]).filter(r=>r.artworkUrl100).map(r=>({t:r.trackName||r.collectionName,sub:r.artistName||'',art:r.artworkUrl100.replace(/\/\d+x\d+bb/,it.s==='music'?'/600x600bb':'/600x900bb')}));
-  }
-  RES[id]=L;
-  box.innerHTML=L.length?L.map((r,i)=>`<button class="cand" type="button" data-pick="${id}" data-i="${i}"><img src="${esc(r.art)}" data-fb="${esc(r.t)}" alt=""><span>${esc(r.t)}</span><span style="opacity:.6">${esc(r.sub)}</span></button>`).join(''):'<p class="note">찾는 결과가 없어요. 제목을 다르게 써 보거나 그대로 두면 제목으로 포스터를 만들어 줘요.</p>';
- }catch(e){box.innerHTML='<p class="note">지금 화면에서는 인터넷 검색을 할 수 없어요. 제목으로 만든 포스터가 대신 들어가요.</p>'}
+ const src={
+  movie:[wikiQ(term+' 영화'),wikiQ(term),itunesQ(term,'media=movie&entity=movie','US','/600x900bb')],
+  music:[itunesQ(term,'media=music&entity=song','KR','/600x600bb'),itunesQ(term,'media=music&entity=song','US','/600x600bb'),wikiQ(term+' 노래')],
+  ebook:[booksQ(term),wikiQ(term+' 책')],
+  place:[wikiQ(term,10)]
+ }[it.s];
+ const res=await Promise.allSettled(src);
+ const seen=new Set(),L=[];
+ for(const r of res)if(r.status==='fulfilled')for(const x of r.value){if(!x.art||seen.has(x.art))continue;seen.add(x.art);L.push(x)}
+ L.splice(8);RES[id]=L;
+ if(L.length)box.innerHTML=L.map((r,i)=>`<button class="cand" type="button" data-pick="${id}" data-i="${i}"><img src="${esc(r.art)}" data-fb="${esc(r.t)}" alt=""><span>${esc(r.t)}</span><span style="opacity:.6">${esc(r.sub)}</span></button>`).join('');
+ else if(res.every(r=>r.status==='rejected'))box.innerHTML='<p class="note">인터넷 검색이 되지 않았어요. 잠시 뒤 다시 눌러 보세요. 그대로 두면 제목으로 만든 포스터가 들어가요.</p>';
+ else box.innerHTML='<p class="note">찾는 결과가 없어요. 띄어쓰기를 바꾸거나 제목을 조금 다르게 써 보세요. 그대로 두면 제목으로 만든 포스터가 들어가요.</p>';
 }
 document.addEventListener('click',e=>{
  const s=e.target.closest('[data-search]');if(s){search(s.dataset.search);return}
