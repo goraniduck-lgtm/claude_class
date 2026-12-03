@@ -8,14 +8,13 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&display=swap" rel="stylesheet">
+
 <style>
+@font-face{font-family:'Maple';src:url('fonts/MaplestoryOTFBold.woff') format('woff');font-weight:normal;font-display:swap}
 :root{--plum:#1e1430;--tan:#ff6a1f;--sun:#ffe45c;--pink:#ff4f8b;--mint:#2fd39a;--line:#e4ddef;--soft:#f6f3fa}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:#fff;color:var(--plum);font:17px/1.5 'Jua',system-ui,sans-serif}
-h1,h2,h3{font-family:'Black Han Sans','Jua',sans-serif;font-weight:400;margin:0;line-height:1.1}
+body{margin:0;word-break:keep-all;background:#fff;color:var(--plum);font:17px/1.5 'Maple',system-ui,sans-serif}
+h1,h2,h3{font-family:'Maple',sans-serif;font-weight:400;margin:0;line-height:1.1}
 button,input,textarea{font:inherit;color:inherit}
 input,textarea{font-size:17px;border:2px solid var(--line);border-radius:12px;padding:8px 12px;width:100%;background:#fff}
 textarea{min-height:120px;resize:vertical}
@@ -46,11 +45,11 @@ label.f{display:block;margin:10px 0 4px;font-size:15px}
 @media(max-width:620px){.grid2{grid-template-columns:minmax(0,1fr)}}
 .link{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .link code{font-size:15px;background:var(--soft);padding:8px 10px;border-radius:10px;overflow-wrap:anywhere;flex:1 1 220px}
-.code{font-family:'Black Han Sans';font-size:40px;letter-spacing:.08em}
+.code{font-family:'Maple';font-size:40px;letter-spacing:.08em}
 #qr{background:#fff;padding:10px;border:2px solid var(--line);border-radius:14px;width:200px;cursor:zoom-in}
 #qr img,#qr canvas{width:100%!important;height:auto!important;display:block}
 .stat{display:flex;flex-wrap:wrap;gap:16px;align-items:baseline;margin:18px 0 8px}
-.stat .n{font-family:'Black Han Sans';font-size:48px;line-height:1}
+.stat .n{font-family:'Maple';font-size:48px;line-height:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
 .chips span{background:#ffe8f0;border-radius:999px;padding:2px 12px;font-size:15px}
 .tbl{overflow-x:auto;margin-top:12px}
