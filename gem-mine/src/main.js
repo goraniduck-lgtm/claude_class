@@ -45,6 +45,7 @@ let startPick = 0;
 let reading = 0;
 let lesson = CONFIG.defaultLesson;
 let targeting = null;     // 아이템 쓰기 중: { slot, kind, cell }
+let lastDigAt = -1e9;     // 마지막으로 타일을 친 때 (연타 중 감정 막기)
 let itemSig = '';
 
 async function boot(saved = {}) {
@@ -134,6 +135,8 @@ function onTap(i) {
     else if (reading) setHint('해설을 다 읽고 버튼을 누르면 다시 캘 수 있어요.');
     return;
   }
+  // 연타하다가 방금 부순 보석 칸을 또 눌러 감정이 열리지 않도록, 곡괭이질 직후 잠깐은 감정을 받지 않는다
+  if (game.board.tiles[i].broken && performance.now() - lastDigAt < CONFIG.appraiseReadyMs) return;
   const r = game.tapCell(i);
   if (r.action === 'noPick') {
     sfx.wrong();
@@ -143,7 +146,7 @@ function onTap(i) {
     return;
   }
   if (r.action === 'appraise') { startAppraisal(r.gem, r.mode); return; }
-  if (r.action === 'dig') handleDig(r);
+  if (r.action === 'dig') { lastDigAt = performance.now(); handleDig(r); }
   updateHud();
 }
 
@@ -239,6 +242,8 @@ async function confirmItem() {
       if (kind !== 'bomb') { sfx.break(b.type); await wait(55); }
     }
     appraising = false;
+    lastDigAt = performance.now();
+    for (const g of res.revealed) g.revealAt = lastDigAt;
     for (const ch of res.chests) { const p = boardView.cellCenterClient(ch.i); itemGainFx(ch, fx.toStage(p.x, p.y)); }
     for (const g of res.revealed) { void g; sfx.reveal(); }
     if (res.revealed.length) setHint('보석이 보여요! 모양을 알 것 같으면 돋보기가 있는 칸을 눌러 미리 감정해요.');
@@ -311,6 +316,7 @@ function handleDig(r) {
     }
   }
   for (const g of r.revealed) {
+    g.revealAt = lastDigAt; // 돋보기는 감정할 수 있게 될 때 나타난다
     boardView.sparkleAt(r.i);
     sfx.reveal();
     setHint(g.super ? '무지갯빛이 보여요! 슈퍼 보석이에요. 모양을 알면 그 칸을 눌러 감정해요.'
@@ -933,7 +939,8 @@ function loop(now) {
         for (const [k, a] of Object.entries(g.coverMap)) {
           if (game.board.tiles[k].broken && a > bestA) { best = Number(k); bestA = a; }
         }
-        if (best >= 0) mags.push({ cell: best, locked: !game.isFullyDug(g) && !game.canEarly(g) });
+        const since = now - (g.revealAt || -1e9) - CONFIG.appraiseReadyMs;
+        if (best >= 0 && since >= 0) mags.push({ cell: best, locked: !game.isFullyDug(g) && !game.canEarly(g), pop: Math.min(1, since / 260) });
       }
     }
     const preview = targeting && ITEMS[targeting.kind].target && state === 'play'

@@ -5,6 +5,7 @@ export const CONFIG = {
   board: { cols: 8, rows: 6, maxW: 576, maxH: 432, frame: 24 },
   coverThreshold: 0.25,      // 칸 넓이의 25% 이상 겹치면 보석 칸
   revealThreshold: 0.02,     // 부순 칸에 이만큼 보이면 '발견됨'
+  appraiseReadyMs: 800,      // 마지막 곡괭이질 뒤 이 시간이 지나야 보석 칸을 눌러 감정할 수 있다 (연타로 감정이 열리지 않게)
   gemGap: 0.3,               // 보석끼리 띄우는 거리(칸)
   gemsPerBoard: [3, 4],
   fakeChance: 0.6,

@@ -246,7 +246,7 @@ export class BoardView {
     // 돋보기
     for (const m of state.magnifiers || []) {
       const c = m.cell % board.cols, r = Math.floor(m.cell / board.cols);
-      drawMagnifier(g, (c + 0.78) * cs, (r + 0.24) * cs, cs * 0.17, m.locked, t);
+      drawMagnifier(g, (c + 0.78) * cs, (r + 0.24) * cs, cs * 0.17, m.locked, t, m.pop == null ? 1 : m.pop);
     }
     g.restore();
 
@@ -294,10 +294,13 @@ function star(g, x, y, s, color) {
   g.closePath(); g.fill();
 }
 
-function drawMagnifier(g, x, y, r, locked, t) {
+function drawMagnifier(g, x, y, r, locked, t, pop = 1) {
+  if (pop <= 0) return;
   const bob = locked ? 0 : Math.sin(t * 4) * r * 0.12;
+  const k = pop >= 1 ? 1 : 1 + 2.2 * Math.pow(pop - 1, 3) + 1.2 * Math.pow(pop - 1, 2); // 톡 튀어나오기
   g.save();
   g.translate(x, y + bob);
+  g.scale(k, k);
   g.globalAlpha = locked ? 0.55 : 1;
   g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.arc(1.5, 2.5, r * 1.25, 0, 7); g.fill();
   g.fillStyle = locked ? '#bba' : '#fff3c4'; g.strokeStyle = '#3a2210'; g.lineWidth = r * 0.28;
