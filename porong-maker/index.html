@@ -630,7 +630,8 @@ if('serviceWorker' in navigator && location.protocol==='https:'){navigator.servi
 #pm-host .abtn.skip{right:24px;top:92px;min-height:56px;min-width:150px;font-size:22px;border-radius:14px;z-index:40;background:rgba(0,0,0,.6)}
 #pm-host .abtn[disabled]{opacity:.55}
 #pm-host .abanner{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;min-width:420px;padding:22px 40px;text-align:center;
-  background:var(--win2);border:3px solid var(--gold);border-radius:20px;animation:pop .25s ease-out;pointer-events:none}
+  background:var(--win2);border:3px solid var(--gold);border-radius:20px;animation:abannerIn .25s ease-out;pointer-events:none}
+@keyframes abannerIn{0%{transform:translate(-50%,-50%) scale(.85);opacity:.3}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
 #pm-host .abanner b{display:block;font-size:54px;color:var(--gold2)}
 #pm-host .abanner span{display:block;font-size:24px;margin-top:6px;color:#fff}
 #pm-host .apop{position:absolute;z-index:30;font-size:34px;font-weight:700;color:#fff;pointer-events:none;transform:translate(-50%,-50%);
@@ -1055,7 +1056,7 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
       if (!d || [...s].filter(x => +x === d).length !== 1) continue;
       const v = d * 10 ** pos;
       const o = opts3(mixKo(v), [[mixKo(v * 10), `한 자리 높게 셌어. 숫자 ${d}는 ${PLACE_NAME[pos]}의 자리에 있어.`], [mixKo(v / 10), `한 자리 낮게 셌어. 숫자 ${d}는 ${PLACE_NAME[pos]}의 자리에 있어.`], [String(d), "숫자 자체가 아니라, 그 숫자가 나타내는 값을 물었어."]]);
-      if (o) return { unit: "큰 수", concept: "자리의 숫자가 나타내는 값", lead: `마을 금고 번호판: <b>${s}</b>`, q: `${s}에서 숫자 ${d}${iga(d)} 나타내는 값은?`, opts: toOpts(o), ex: `${groupStr(s)}: 숫자 ${d}는 ${PLACE_NAME[pos]}의 자리 → ${mixKo(v)}` };
+      if (o) return { unit: "큰 수", concept: "자리의 숫자가 나타내는 값", lead: `마을 금고 번호판: <b>${s}</b>.`, q: `${s}에서 숫자 ${d}${iga(d)} 나타내는 값은?`, opts: toOpts(o), ex: `${groupStr(s)}: 숫자 ${d}는 ${PLACE_NAME[pos]}의 자리 → ${mixKo(v)}` };
     }
   };
   G.bigCompare = () => {
@@ -1065,7 +1066,7 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
       const b = a.slice(0, k) + String(+a[k] - 1) + a.slice(k + 1);
       const c = "9" + bigDigits(L - 2, .2, false);
       const o = opts3(a, [[b, `${PLACE_NAME[L - 1 - k]}의 자리에서 처음으로 숫자가 달라져. 거기서 더 큰 쪽이 큰 수야.`], [c, "앞자리 숫자가 9로 커도 자리 수가 하나 적으면 더 작은 수야."]]);
-      if (o) return { unit: "큰 수", concept: "큰 수의 크기 비교", lead: `상인 세 명이 올해 번 코인: <b>${shuffle([a, b, c]).join(", ")}</b>`, q: "가장 많이 번 금액은?", opts: toOpts(o), ex: `먼저 자리 수를 세요. 자리 수가 같으면 가장 높은 자리부터 비교해요. 가장 큰 수는 ${a}` };
+      if (o) return { unit: "큰 수", concept: "큰 수의 크기 비교", lead: `상인 세 명이 올해 번 코인: <b>${shuffle([a, b, c]).join(", ")}</b>.`, q: "가장 많이 번 금액은?", opts: toOpts(o), ex: `먼저 자리 수를 세요. 자리 수가 같으면 가장 높은 자리부터 비교해요. 가장 큰 수는 ${a}` };
     }
   };
 
@@ -1123,7 +1124,7 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
   G.seq = () => {
     const a = R(3, 40), k = R(3, 25), s = [0, 1, 2, 3].map(i => a + i * k), v = a + 4 * k;
     const o = opts3(v, [[v + k, "한 번 더 더했어."], [v - 1, `${k}씩 커지는 규칙이야. 차이를 다시 확인해.`], [v + 1, `${k}씩 커지는 규칙이야. 차이를 다시 확인해.`]]);
-    return o && { unit: "규칙 찾기", concept: "수의 배열에서 규칙 찾기", lead: `가격표 숫자: <b>${s.join(", ")}, □</b>`, q: "□에 알맞은 수는?", opts: toOpts(o), ex: `${k}씩 커져요. ${s[3]}+${k}=${v}` };
+    return o && { unit: "규칙 찾기", concept: "수의 배열에서 규칙 찾기", lead: `가격표 숫자: <b>${s.join(", ")}, □</b>.`, q: "□에 알맞은 수는?", opts: toOpts(o), ex: `${k}씩 커져요. ${s[3]}+${k}=${v}` };
   };
 
   /* ===== 4-2 분수의 덧셈과 뺄셈 (같은 분모) ===== */
@@ -1187,7 +1188,7 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
   G.seqSkip = () => {   // 4-1 큰 수: 천·만·십만씩 뛰어 세기
     const k = pk([1000, 10000, 100000]), a = R(11, 89) * (k / 10) * 10, seq = [0, 1, 2, 3].map(i => a + i * k), v = a + 4 * k;
     const o = opts3(v, [[v + k, "한 번 더 뛰어 셌어."], [a + 4 * k / 10, `${k}씩 커지는 규칙이야. 바뀌는 자리를 다시 봐.`], [v - k, "한 번 덜 뛰어 셌어."]]);
-    return o && { unit: "큰 수", concept: "뛰어 세기", lead: `저금통 기록: <b>${seq.join(", ")}, □</b>`, q: "□에 알맞은 수는?", opts: toOpts(o), ex: `${k}씩 뛰어 세었어요. ${seq[3]} 다음은 ${v}` };
+    return o && { unit: "큰 수", concept: "뛰어 세기", lead: `저금통 기록: <b>${seq.join(", ")}, □</b>.`, q: "□에 알맞은 수는?", opts: toOpts(o), ex: `${k}씩 뛰어 세었어요. ${seq[3]} 다음은 ${v}` };
   };
   G.fracKind = () => {
     const kind = pk(["진분수", "가분수", "대분수"]), d = R(3, 9);
@@ -1205,19 +1206,19 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
   G.decCompare = () => {
     const w = R(0, 5), t = R(3, 8), a = `${w}.${t}`, b = `${w}.${t - 1}${R(5, 9)}`, c = `${w}.${t - 2}${R(1, 9)}${R(1, 9)}`;
     const why = "자릿수가 많다고 더 큰 수가 아니야. 소수 첫째 자리부터 비교해.";
-    return { unit: "소수의 덧셈과 뺄셈", concept: "소수의 크기 비교", lead: `세 친구가 마신 우유(L): <b>${shuffle([a, b, c]).join(", ")}</b>`, q: "가장 많이 마신 양은?", opts: toOpts([[a, "c"], [b, "w", null, why], [c, "w", null, why]]), ex: `일의 자리가 같으면 소수 첫째 자리를 비교해요. 가장 큰 수는 ${a}` };
+    return { unit: "소수의 덧셈과 뺄셈", concept: "소수의 크기 비교", lead: `세 친구가 마신 우유(L): <b>${shuffle([a, b, c]).join(", ")}</b>.`, q: "가장 많이 마신 양은?", opts: toOpts([[a, "c"], [b, "w", null, why], [c, "w", null, why]]), ex: `일의 자리가 같으면 소수 첫째 자리를 비교해요. 가장 큰 수는 ${a}` };
   };
   G.triKind = () => {
     const T = [["세 각이 모두 예각인 삼각형", "예각삼각형"], ["한 각이 둔각인 삼각형", "둔각삼각형"], ["한 각이 직각인 삼각형", "직각삼각형"], ["세 변의 길이가 모두 같은 삼각형", "정삼각형"]];
     const WHY = { 예각삼각형: "예각삼각형은 세 각이 모두 예각이야.", 둔각삼각형: "둔각삼각형은 한 각이 둔각이야.", 직각삼각형: "직각삼각형은 한 각이 직각이야.", 정삼각형: "정삼각형은 세 변의 길이가 모두 같아." };
     const [desc, ans] = pk(T), wrong = shuffle(T.map(x => x[1]).filter(x => x !== ans && !(ans === "정삼각형" && x === "예각삼각형"))).slice(0, 2);
-    return { unit: "삼각형", concept: "삼각형의 이름", lead: `공방 창문 모양: <b>${desc}</b>`, q: "이 삼각형의 이름은?", opts: shuffle([{ t: ans, ok: true, why: "" }, ...wrong.map(x => ({ t: x, ok: false, why: WHY[x] }))]), ex: WHY[ans] };
+    return { unit: "삼각형", concept: "삼각형의 이름", lead: `공방 창문 모양: <b>${desc}</b>.`, q: "이 삼각형의 이름은?", opts: shuffle([{ t: ans, ok: true, why: "" }, ...wrong.map(x => ({ t: x, ok: false, why: WHY[x] }))]), ex: WHY[ans] };
   };
   G.quadKind = () => {
     const T = [["네 변의 길이가 모두 같은 사각형", "마름모"], ["평행한 변이 한 쌍이라도 있는 사각형", "사다리꼴"], ["네 각이 모두 직각인 사각형", "직사각형"]];
     const WHY = { 마름모: "마름모는 네 변의 길이가 모두 같은 사각형이야.", 사다리꼴: "사다리꼴은 평행한 변이 한 쌍이라도 있는 사각형이야.", 직사각형: "직사각형은 네 각이 모두 직각인 사각형이야." };
     const [desc, ans] = pk(T);
-    return { unit: "사각형", concept: "사각형의 뜻", lead: `광장 타일 모양: <b>${desc}</b>`, q: "이런 사각형을 무엇이라고 할까요?", opts: shuffle(T.map(x => ({ t: x[1], ok: x[1] === ans, why: x[1] === ans ? "" : WHY[x[1]] }))), ex: WHY[ans] };
+    return { unit: "사각형", concept: "사각형의 뜻", lead: `광장 타일 모양: <b>${desc}</b>.`, q: "이런 사각형을 무엇이라고 할까요?", opts: shuffle(T.map(x => ({ t: x[1], ok: x[1] === ans, why: x[1] === ans ? "" : WHY[x[1]] }))), ex: WHY[ans] };
   };
 
   /* --- 공개 API --- */
