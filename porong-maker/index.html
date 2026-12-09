@@ -1065,7 +1065,7 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
       const b = a.slice(0, k) + String(+a[k] - 1) + a.slice(k + 1);
       const c = "9" + bigDigits(L - 2, .2, false);
       const o = opts3(a, [[b, `${PLACE_NAME[L - 1 - k]}의 자리에서 처음으로 숫자가 달라져. 거기서 더 큰 쪽이 큰 수야.`], [c, "앞자리 숫자가 9로 커도 자리 수가 하나 적으면 더 작은 수야."]]);
-      if (o) return { unit: "큰 수", concept: "큰 수의 크기 비교", lead: "상인 세 명이 올해 번 코인을 장부에 적었어요.", q: "가장 많이 번 금액은?", opts: toOpts(o), ex: `먼저 자리 수를 세요. 자리 수가 같으면 가장 높은 자리부터 비교해요. 가장 큰 수는 ${a}` };
+      if (o) return { unit: "큰 수", concept: "큰 수의 크기 비교", lead: `상인 세 명이 올해 번 코인: <b>${shuffle([a, b, c]).join(", ")}</b>`, q: "가장 많이 번 금액은?", opts: toOpts(o), ex: `먼저 자리 수를 세요. 자리 수가 같으면 가장 높은 자리부터 비교해요. 가장 큰 수는 ${a}` };
     }
   };
 
@@ -1182,10 +1182,50 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
     return o && { unit: "소수의 덧셈과 뺄셈", concept: "자릿수가 다른 소수의 뺄셈", lead: `우유가 <b>${aS} L</b> 있었는데 빵 반죽에 <b>${bS} L</b>를 썼어요.`, q: "남은 우유는 몇 L일까요?", opts: toOpts(o), ex: `${aS}를 ${fmt(a)}0처럼 생각하고 소수점을 맞춰 빼요. ${aS} − ${bS} = ${fmt(d)}` };
   };
 
+
+  /* ===== 시간 제한 게임용 '보고 아는' 문항 (계산 없음, 뛰어 세기까지) — OX 피하기·퀴즈 두더지·지식 계단 ===== */
+  G.seqSkip = () => {   // 4-1 큰 수: 천·만·십만씩 뛰어 세기
+    const k = pk([1000, 10000, 100000]), a = R(11, 89) * (k / 10) * 10, seq = [0, 1, 2, 3].map(i => a + i * k), v = a + 4 * k;
+    const o = opts3(v, [[v + k, "한 번 더 뛰어 셌어."], [a + 4 * k / 10, `${k}씩 커지는 규칙이야. 바뀌는 자리를 다시 봐.`], [v - k, "한 번 덜 뛰어 셌어."]]);
+    return o && { unit: "큰 수", concept: "뛰어 세기", lead: `저금통 기록: <b>${seq.join(", ")}, □</b>`, q: "□에 알맞은 수는?", opts: toOpts(o), ex: `${k}씩 뛰어 세었어요. ${seq[3]} 다음은 ${v}` };
+  };
+  G.fracKind = () => {
+    const kind = pk(["진분수", "가분수", "대분수"]), d = R(3, 9);
+    const txt = kind === "진분수" ? `${R(1, d - 1)}/${d}` : kind === "가분수" ? `${R(d, d + 6)}/${d}` : `${R(1, 4)}과 ${R(1, d - 1)}/${d}`;
+    const WHY = { 진분수: "분자가 분모보다 작은 분수가 진분수야.", 가분수: "분자가 분모와 같거나 큰 분수가 가분수야.", 대분수: "자연수와 진분수로 이루어진 분수가 대분수야." };
+    return { unit: "분수의 덧셈과 뺄셈", concept: "진분수·가분수·대분수 알아보기", lead: `공방 레시피에 <b>${txt}</b>컵이라고 적혀 있어요.`, q: `${txt}${"은은는은는는은은은는"[+txt.split("/")[0].slice(-1)]} 어떤 분수일까요?`,   // 3분의 2 → 분자로 끝남
+      opts: shuffle(["진분수", "가분수", "대분수"].map(k => ({ t: k, ok: k === kind, why: k === kind ? "" : WHY[k] }))), ex: WHY[kind] };
+  };
+  G.decPlace = () => {
+    const ds = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3), s = `${ds[0]}.${ds[1]}${ds[2]}`, pos = pk([1, 2]), d = ds[pos];
+    const val = pos === 1 ? `0.${d}` : `0.0${d}`, other = pos === 1 ? `0.0${d}` : `0.${d}`;
+    const o = [[val, "c"], [String(d), "w", null, `${d}는 소수점 아래에 있어서 ${d}보다 작은 수를 나타내.`], [other, "w", null, `숫자 ${d}는 소수 ${pos === 1 ? "첫째" : "둘째"} 자리에 있어.`]];
+    return { unit: "소수의 덧셈과 뺄셈", concept: "소수의 자릿값", lead: `빵집 저울에 <b>${s} kg</b>이 찍혔어요.`, q: `${s}에서 숫자 ${d}${iga(d)} 나타내는 수는?`, opts: toOpts(o), ex: `소수 ${pos === 1 ? "첫째" : "둘째"} 자리 숫자 ${d} → ${val}` };
+  };
+  G.decCompare = () => {
+    const w = R(0, 5), t = R(3, 8), a = `${w}.${t}`, b = `${w}.${t - 1}${R(5, 9)}`, c = `${w}.${t - 2}${R(1, 9)}${R(1, 9)}`;
+    const why = "자릿수가 많다고 더 큰 수가 아니야. 소수 첫째 자리부터 비교해.";
+    return { unit: "소수의 덧셈과 뺄셈", concept: "소수의 크기 비교", lead: `세 친구가 마신 우유(L): <b>${shuffle([a, b, c]).join(", ")}</b>`, q: "가장 많이 마신 양은?", opts: toOpts([[a, "c"], [b, "w", null, why], [c, "w", null, why]]), ex: `일의 자리가 같으면 소수 첫째 자리를 비교해요. 가장 큰 수는 ${a}` };
+  };
+  G.triKind = () => {
+    const T = [["세 각이 모두 예각인 삼각형", "예각삼각형"], ["한 각이 둔각인 삼각형", "둔각삼각형"], ["한 각이 직각인 삼각형", "직각삼각형"], ["세 변의 길이가 모두 같은 삼각형", "정삼각형"]];
+    const WHY = { 예각삼각형: "예각삼각형은 세 각이 모두 예각이야.", 둔각삼각형: "둔각삼각형은 한 각이 둔각이야.", 직각삼각형: "직각삼각형은 한 각이 직각이야.", 정삼각형: "정삼각형은 세 변의 길이가 모두 같아." };
+    const [desc, ans] = pk(T), wrong = shuffle(T.map(x => x[1]).filter(x => x !== ans && !(ans === "정삼각형" && x === "예각삼각형"))).slice(0, 2);
+    return { unit: "삼각형", concept: "삼각형의 이름", lead: `공방 창문 모양: <b>${desc}</b>`, q: "이 삼각형의 이름은?", opts: shuffle([{ t: ans, ok: true, why: "" }, ...wrong.map(x => ({ t: x, ok: false, why: WHY[x] }))]), ex: WHY[ans] };
+  };
+  G.quadKind = () => {
+    const T = [["네 변의 길이가 모두 같은 사각형", "마름모"], ["평행한 변이 한 쌍이라도 있는 사각형", "사다리꼴"], ["네 각이 모두 직각인 사각형", "직사각형"]];
+    const WHY = { 마름모: "마름모는 네 변의 길이가 모두 같은 사각형이야.", 사다리꼴: "사다리꼴은 평행한 변이 한 쌍이라도 있는 사각형이야.", 직사각형: "직사각형은 네 각이 모두 직각인 사각형이야." };
+    const [desc, ans] = pk(T);
+    return { unit: "사각형", concept: "사각형의 뜻", lead: `광장 타일 모양: <b>${desc}</b>`, q: "이런 사각형을 무엇이라고 할까요?", opts: shuffle(T.map(x => ({ t: x[1], ok: x[1] === ans, why: x[1] === ans ? "" : WHY[x[1]] }))), ex: WHY[ans] };
+  };
+
   /* --- 공개 API --- */
   const SETS = {
-    "4-1": { all: ["bigWrite", "bigPlace", "bigCompare", "mulWord", "mulExtra", "divShare", "divNeed", "clockKind", "clockDeg", "seq"], market: ["mulWord", "mulExtra", "divShare", "divNeed", "bigCompare", "bigWrite"] },
-    "4-2": { all: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"], market: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"] }
+    "4-1": { all: ["bigWrite", "bigPlace", "bigCompare", "mulWord", "mulExtra", "divShare", "divNeed", "clockKind", "clockDeg", "seq"], market: ["mulWord", "mulExtra", "divShare", "divNeed", "bigCompare", "bigWrite"],
+             quick: ["bigWrite", "bigPlace", "bigCompare", "clockKind", "seqSkip"] },
+    "4-2": { all: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"], market: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"],
+             quick: ["fracKind", "decPlace", "decCompare", "triKind", "quadKind"] }   // quick = 시간 제한 게임: 계산 없이 보고 아는 문제(뛰어 세기까지)
   };
   function make(key, seed, level) {
     for (let k = 0; k < 40; k++) {
@@ -1415,8 +1455,9 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
   };
 
   /* 공통 복습용: 교과 이름으로 문항 뽑기 */
-  PM.bank.pickAny = function (subject, sem, n, seed) {
-    if (subject === "math") return PM.bank.math.pick(sem, n, seed, "all");
+  /* opt.quick: 시간 제한이 있는 게임(OX 피하기·퀴즈 두더지·지식 계단) — 수학은 계산 없는 문항만 */
+  PM.bank.pickAny = function (subject, sem, n, seed, opt) {
+    if (subject === "math") return PM.bank.math.pick(sem, n, seed, opt && opt.quick ? "quick" : "all");
     const b = PM.bank[subject]; if (!b || !b.pick) return [];
     return b.pick(sem, n, seed);
   };
@@ -1981,6 +2022,8 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
    - 왼발·오른발을 번갈아 빠르게 누를수록 점점 빨라지고(가속), 같은 발을 두 번 누르면 비틀하며 느려진다.
    - 길에 통나무·바위·웅덩이가 다가오면 '점프'로 넘는다. 공중에 있는 동안은 발을 구를 수 없어 점프를 마구 누르면 느려진다.
    - 못 피하면 하트가 하나 깎이고 속도가 크게 준다. 하트 3개가 다 없어지면 그 판은 바로 끝.
+   - 장애물 사이 공중에 아이템이 떠 있다. 점프해야 먹는다.
+     방어막(부딪힘 1번 무효) · 꼬임 방지 신발(6초 동안 같은 발을 눌러도 안 꼬임) · 부스터(25m 동안 아주 빠르게, 장애물·입력 무시)
    판 점수 = 달린 거리(목표 거리 대비, 60점) + 피한 장애물 비율(40점) */
 (function () {
   "use strict";
@@ -1993,19 +2036,23 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
   ];
   const HZ = 130, PY = 540, ROADW = 380;            // 소실점 높이, 하루 발 위치, 길 반폭(하루 위치)
   const ACC = 1.0, DECAY = 0.8, VMAX = 12;          // 한 걸음 가속(m/s), 감속률(1/s), 최고 속도
-  const AIR = 620, COOL = 220;                      // 점프 체공(ms), 착지 뒤 다시 뛰기까지
+  const AIR = 900, COOL = 200;                      // 점프 체공(ms), 착지 뒤 다시 뛰기까지 (v2.1: 620→900, 넘기 쉽게)
+  const SHOE_MS = 6000, BOOST_M = 25, VBOOST = 16;  // 꼬임 방지 시간, 부스터 거리·속도
+  const ITEM_W = { shield: .4, shoe: .35, boost: .25 };
+  const ITEM_NAME = { shield: "방어막!", shoe: "꼬임 방지 6초!", boost: "부스터!" };
   const proj = z => 1 / (1 + z / 7);               // 앞쪽 z m 지점의 원근 배율(하루 위치 = 1)
   const yOf = z => HZ + (PY - HZ) * proj(z);
   A.define({
     id: "run", title: "달려라 하루", kind: "rep", activity: "훈련장", subjects: ["pe"], scene: "bg_temple", bg: "training",
-    verb: "달려!", howto: "왼발·오른발을 번갈아 빠르게! 장애물이 오면 점프!", questionAt: "start",
+    verb: "달려!", howto: "왼발·오른발을 번갈아 빠르게! 장애물은 점프! 공중의 아이템도 점프로 먹어요", questionAt: "start",
     question(G) {
       return { title: "달리기 전에 할 일", q: "순서대로 눌러 보세요.", steps: ["주변에 부딪힐 물건이 없는지 살피기", "팔·다리 관절 돌리기", "출발선에 서기"], concept: "운동 전 준비 순서", subject: "pe", unit: "운동과 건강" };
     },
     round(G, r) {
       const P = ROUNDS[r], HP0 = P.hp + (G.prot ? 1 : 0);
       const cx = G.canvas(1280, 640, 0, 0);
-      const S = { v: 0, dist: 0, hp: HP0, lastFoot: null, lastStep: -1e9, stumble: 0, air: -1e9, n: 0, done: false, held: false, flash: 0 };
+      const S = { v: 0, dist: 0, hp: HP0, lastFoot: null, lastStep: -1e9, stumble: 0, air: -1e9, n: 0, done: false, held: false, flash: 0,
+        shield: false, shoeUntil: 0, boostEnd: -1 };
       /* 장애물 배치(거리 m) */
       const obs = []; let d = 22;
       while (d < P.goal + 40) {
@@ -2013,9 +2060,23 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
         if (P.double && G.R.next() < .3) { d += 7; obs.push({ d, kind: "log", res: null }); }
         d += G.R.int(P.gap[0], P.gap[1]);
       }
-      const planned = obs.filter(o => o.d <= P.goal).length || 1; G.extra.run = { S, obs };
+      const planned = obs.filter(o => o.d <= P.goal).length || 1;
+      /* 아이템: 장애물 사이 빈 곳 공중에 (판마다 2개 이상) */
+      const items = [], gaps = [];
+      for (let k = 0; k + 1 < obs.length; k++) if (obs[k + 1].d - obs[k].d >= 14 && obs[k].d < P.goal) gaps.push((obs[k].d + obs[k + 1].d) / 2);
+      const wPick = () => { let x = G.R.next(), acc = 0; for (const k in ITEM_W) { acc += ITEM_W[k]; if (x < acc) return k; } return "shield"; };
+      gaps.forEach((d, k) => { if (k < 2 || G.R.next() < .5) items.push({ d, kind: wPick(), res: null }); });
+      const boosting = () => S.dist < S.boostEnd;
+      function give(kind, t) {
+        if (kind === "shield") S.shield = true;
+        else if (kind === "shoe") S.shoeUntil = t + SHOE_MS;
+        else if (kind === "boost") { S.boostEnd = S.dist + BOOST_M; S.v = VBOOST; S.stumble = 0; }
+      }
+      G.extra.run = { S, obs, items, AIR, api: { give: k => give(k, G.now()), step: f => step(f, G.now()), jump: () => jump(G.now()),
+        clear: () => { S.shield = false; S.shoeUntil = 0; S.boostEnd = -1; } } };
       const deco = []; for (let z = 0; z < 400; z += 9) deco.push({ z, side: (z / 9) % 2 ? 1 : -1, kind: G.R.pick(["deco_tree", "deco_tree", "deco_pillar"]) });
       const ic = { run: [A.icon("haru_back_run1", 200, "🏃"), A.icon("haru_back_run2", 200, "🏃")], jump: A.icon("haru_back_jump", 200, "🤸"), hit: A.icon("haru_back_hit", 200, "😵"),
+        shield: A.icon("item_shield", 140, "🛡️"), shoe: A.icon("item_shoe", 140, "👟"), boost: A.icon("item_boost", 140, "🚀"),
         log: A.icon("obst_log_front", 220, "🪵"), puddle: A.icon("obst_puddle_front", 220, "💧"), rock: A.icon("obst_rock", 220, "🪨"), deco_tree: A.icon("deco_tree", 260, "🌲"), deco_pillar: A.icon("deco_pillar", 260, "🌳") };
       const bg = A.src("bg_temple") ? Object.assign(new Image(), { src: A.src("bg_temple") }) : null;
       const tm = G.timer(P.time, () => finish());
@@ -2035,14 +2096,14 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
       G.tap(J, (e, t) => jump(t));
 
       function step(foot, t) {
-        if (S.done || t < S.stumble || t < S.air) return;          // 비틀거리거나 공중이면 못 구름
+        if (S.done || boosting() || t < S.stumble || t < S.air) return;   // 부스터 중·비틀거릴 때·공중이면 못 구름
         if (t - S.lastStep < 110) return;                            // 초당 9걸음까지
-        if (foot === S.lastFoot) { S.v *= .5; S.stumble = t + 300; S.lastFoot = null; G.pop("꼬였어! 느려짐", 640, 300, "miss"); return; }
+        if (foot === S.lastFoot && t >= S.shoeUntil) { S.v *= .5; S.stumble = t + 300; S.lastFoot = null; G.pop("꼬였어! 느려짐", 640, 300, "miss"); return; }
         S.lastFoot = foot; S.lastStep = t; S.n++;
         S.v = Math.min(VMAX, S.v + ACC);
       }
       function jump(t) {
-        if (S.done || t < S.air + COOL) return;
+        if (S.done || boosting() || t < S.air + COOL) return;
         S.air = t + AIR; S.lastFoot = null; G.sound("hop");   // 착지 뒤에는 어느 발로 시작해도 됨
       }
       function finish() {
@@ -2059,23 +2120,31 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
         if (!S.done) {
           if (B) {
             while (B.next <= n) { step(B.foot, B.next); B.foot = B.foot === "L" ? "R" : "L"; B.next += 1000 / B.rate; }
-            const o = obs.find(o => !o.res && o.d > S.dist);
+            const o = [...obs, ...items].filter(o => !o.res && o.d > S.dist).sort((a, b) => a.d - b.d)[0];
             if (o && !B.planned.has(o) && S.v > .5) {
               const eta = (o.d - S.dist) / S.v * 1000;
               if (eta < 450) { B.planned.add(o); const go = G.bot >= .9 || (G.bot >= .4 && G.BR.next() < .5); if (go) { const at = n + Math.max(0, eta - 300); G.after(at - n, () => jump(at)); } }
             }
           }
           if (S.held && n >= holdNext) { hFoot = hFoot === "L" ? "R" : "L"; step(hFoot, n); holdNext = n + 250; }
-          S.v *= Math.exp(-DECAY * dt / 1000);
+          if (boosting()) S.v = VBOOST;
+          else { if (S.v > VMAX) S.v = VMAX; S.v *= Math.exp(-DECAY * dt / 1000); }
           S.dist += S.v * dt / 1000;
+          for (const it of items) if (!it.res && it.d <= S.dist) {
+            if (n < S.air) { it.res = "got"; give(it.kind, n); G.pop(ITEM_NAME[it.kind], 640, 250, "perfect"); G.sound("ok"); }
+            else it.res = "miss";
+          }
           for (const o of obs) if (!o.res && o.d <= S.dist) {
-            if (n < S.air) { o.res = "ok"; const mid = Math.abs((S.air - AIR / 2) - n) < AIR * .25; G.pop(mid ? "완벽!" : "넘었다!", 640, 330, mid ? "perfect" : "good"); G.sound("ok"); }
+            if (boosting()) { o.res = "ok"; o.boost = true; G.pop("슝!", 640, 330, "good"); }
+            else if (n < S.air) { o.res = "ok"; const mid = Math.abs((S.air - AIR / 2) - n) < AIR * .25; G.pop(mid ? "완벽!" : "넘었다!", 640, 330, mid ? "perfect" : "good"); G.sound("ok"); }
+            else if (S.shield) { o.res = "ok"; o.shield = true; S.shield = false; S.flash = n + 300; G.pop("방어막이 막았다!", 640, 330, "good"); G.sound("ok"); }
             else { o.res = "hit"; S.hp--; S.v *= .3; S.stumble = n + 600; S.flash = n + 400; G.pop("아야! ♥ −1", 640, 330, "miss"); G.sound("bad"); if (S.hp <= 0) finish(); }
           }
         }
         draw(n);
       });
 
+      const itemsArr = () => G.extra.run.items;
       function draw(n) {
         if (bg && bg.complete && bg.naturalWidth) cx.drawImage(bg, 0, 0, 1280, 640);
         else { const g = cx.createLinearGradient(0, 0, 0, 640); g.addColorStop(0, "#7cc4c8"); g.addColorStop(.25, "#2f5a3c"); g.addColorStop(1, "#1d3a26"); cx.fillStyle = g; cx.fillRect(0, 0, 1280, 640); }
@@ -2092,6 +2161,8 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
         for (const dc of deco) { const z = ((dc.z - S.dist) % 400 + 400) % 400; if (z < 70) items.push({ z, draw: () => { const s = proj(z), x = 640 + dc.side * (ROADW * 1.25 + 90) * s, h = 300 * s; cx.drawImage(ic[dc.kind], x - h / 2, yOf(z) - h, h, h); } }); }
         for (const o of obs) { const z = o.d - S.dist; if (z > -1 && z < 70 && o.res !== "ok") items.push({ z, draw: () => { const s = proj(z), w = 230 * s; cx.globalAlpha = o.res === "hit" ? .45 : 1; cx.drawImage(ic[o.kind], 640 - w / 2, yOf(z) - w * .7, w, w); cx.globalAlpha = 1;
           if (z > 0 && z < 12 && !o.res) { cx.strokeStyle = `rgba(255,224,138,${1 - z / 12})`; cx.lineWidth = 4; cx.beginPath(); cx.ellipse(640, yOf(z) - 6, w * .55, 14 * s + 4, 0, 0, 7); cx.stroke(); } } }); }
+        for (const it of itemsArr()) { const z = it.d - S.dist; if (z > -1 && z < 70 && !it.res) items.push({ z, draw: () => { const s = proj(z), w = 130 * s, y = yOf(z) - 250 * s;
+          cx.fillStyle = "rgba(255,240,170,.35)"; cx.beginPath(); cx.arc(640, y + w / 2, w * .62, 0, 7); cx.fill(); cx.drawImage(ic[it.kind], 640 - w / 2, y, w, w); } }); }
         items.sort((a, b) => b.z - a.z).forEach(it => it.draw());
         if (S.v > 8) { cx.strokeStyle = "rgba(255,255,255,.35)"; cx.lineWidth = 3; for (let k = 0; k < 8; k++) { const a = (k * 47 + n * .3) % 360 * Math.PI / 180, r0 = 220 + (n * .8 + k * 60) % 180; cx.beginPath(); cx.moveTo(640 + Math.cos(a) * r0, 330 + Math.sin(a) * r0 * .6); cx.lineTo(640 + Math.cos(a) * (r0 + 60), 330 + Math.sin(a) * (r0 + 60) * .6); cx.stroke(); } }
         /* 하루(뒷모습) */
@@ -2101,6 +2172,16 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
         cx.fillStyle = "rgba(0,0,0,.3)"; cx.beginPath(); cx.ellipse(640, PY + 4, 60, 14, 0, 0, 7); cx.fill();
         if (n < S.flash && Math.floor(n / 80) % 2) cx.globalAlpha = .4;
         cx.drawImage(img, 540, y + bob, 200, 200); cx.globalAlpha = 1;
+        if (S.shield) { cx.strokeStyle = "rgba(120,200,255,.85)"; cx.lineWidth = 6; cx.beginPath(); cx.ellipse(640, y + bob + 105, 110, 120, 0, 0, 7); cx.stroke(); }
+        /* 아이템 상태 */
+        let hx = 24;
+        const badge = (k, frac, label) => { cx.fillStyle = "rgba(0,0,0,.55)"; cx.fillRect(hx, 58, 64, 64); cx.drawImage(ic[k], hx + 6, 62, 52, 52);
+          if (frac != null) { cx.fillStyle = "#ffd75e"; cx.fillRect(hx, 118, 64 * frac, 6); }
+          if (label) { cx.fillStyle = "#fff"; cx.font = "bold 16px sans-serif"; cx.textAlign = "center"; cx.fillText(label, hx + 32, 142); cx.textAlign = "left"; }
+          hx += 76; };
+        if (S.shield) badge("shield", null, "방어막");
+        if (n < S.shoeUntil) badge("shoe", (S.shoeUntil - n) / SHOE_MS, "꼬임 방지");
+        if (boosting()) { badge("boost", (S.boostEnd - S.dist) / BOOST_M, "부스터"); cx.fillStyle = "#ffd75e"; cx.font = "bold 40px sans-serif"; cx.textAlign = "center"; cx.fillText("부스터! 슝~", 640, 230); }
         /* 하트·거리·속도 */
         cx.font = "40px sans-serif"; cx.textAlign = "left"; cx.fillStyle = "#ff8a9a";
         cx.fillText("♥".repeat(Math.max(0, S.hp)) + "♡".repeat(Math.max(0, HP0 - S.hp)), 24, 44);
@@ -3833,7 +3914,7 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
   const strip = s => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   A.moleItems = function (subject, sem, seed, lim) {
     lim = lim || 12;
-    let all = []; for (let k = 0; k < 4; k++) all = all.concat(PM.bank.pickAny(subject, sem, 30, seed + ":m" + k) || []);
+    let all = []; for (let k = 0; k < 4; k++) all = all.concat(PM.bank.pickAny(subject, sem, 30, seed + ":m" + k, { quick: true }) || []);
     const seen = new Set(), out = [];
     for (const it of all) {
       const key = strip(it.q) + it.opts.map(o => o.t).join("|"); if (seen.has(key)) continue; seen.add(key);
@@ -3939,7 +4020,7 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
   const strip = s => String(s || "").replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();
   const ROUNDS = [{ n: 2, time: 7000 }, { n: 3, time: 6000 }, { n: 3, time: 5000 }, { n: 3, time: 4000 }];
   A.oxItems = function (subject, sem, seed, n) {
-    const R = PM.rng(seed + ":ox"), items = PM.bank.pickAny(subject, sem, n, seed + ":oxq") || [];
+    const R = PM.rng(seed + ":ox"), items = PM.bank.pickAny(subject, sem, n, seed + ":oxq", { quick: true }) || [];
     return items.map(it => {
       const ok = R.next() < .5, right = it.opts.find(o => o.ok), wrongs = it.opts.filter(o => !o.ok);
       const opt = ok || !wrongs.length ? right : R.pick(wrongs);
@@ -4029,7 +4110,7 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
   /* 갈림길 문항: 객관식에서 정답 + 오답 하나 (보기가 짧으면 그대로, 길면 O/X 문장으로) */
   A.forkItems = function (subject, sem, seed) {
     const R = PM.rng(seed + ":fork"), out = [];
-    for (const it of (PM.bank.pickAny(subject, sem, 30, seed + ":forkq") || [])) {
+    for (const it of (PM.bank.pickAny(subject, sem, 30, seed + ":forkq", { quick: true }) || [])) {
       const right = it.opts.find(o => o.ok), wrongs = it.opts.filter(o => !o.ok);
       if (!right || !wrongs.length) continue;
       const wrong = R.pick(wrongs), a = strip(right.t || ""), b = strip(wrong.t || "");
