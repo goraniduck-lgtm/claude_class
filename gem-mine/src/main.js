@@ -1,14 +1,14 @@
 // 다각형 보석 광산 — 화면과 흐름을 묶는 곳
 import { CONFIG } from './config.js';
 import { Game } from './core/game.js';
-import { makeRng, randomSeed } from './core/rng.js';
-import { makeQuizDeck, TYPE_INFO, NAMES } from './quiz/bank.js';
+import { makeRng, randomSeed } from './core/rng.js?v=resume1';
+import { makeQuizDeck, generate, TYPE_INFO, NAMES } from './quiz/bank.js?v=resume1';
 import { loadAssets } from './assets/loader.js';
 import { BoardView } from './render/board.js';
 import { MinerView } from './render/miner.js';
 import { RailView } from './render/rail.js';
 import { drawBackground, gemThumb, makeCanvas } from './render/textures.js';
-import { Panel, gemExplain, diagHint } from './ui/panel.js';
+import { Panel, gemExplain, diagHint } from './ui/panel.js?v=resume1';
 import { runPuzzle } from './ui/puzzle.js';
 import { diagonals } from './core/geometry.js';
 import * as fx from './ui/fx.js';
@@ -16,7 +16,8 @@ import { sfx, initAudio, setSound, soundOn } from './audio/sfx.js';
 import { centroid } from './core/geometry.js';
 import { ITEMS, itemCells } from './core/items.js';
 import { drawItemIcon } from './render/icons.js';
-import { loadProgress, saveProgress, clearProgress, loadMeta, saveMeta, codexAdd } from './core/save.js';
+import { loadProgress, saveProgress, clearProgress, loadMeta, saveMeta, codexAdd } from './core/save.js?v=resume1';
+import { openSession, readSession, captureGame, restoreGame } from './core/session.js';
 import { showMap, elevatorRide } from './ui/map.js';
 import { showCodex, codexCount } from './ui/codex.js';
 import { askNickname, runCredits } from './ui/ending.js';
@@ -47,6 +48,105 @@ let lesson = CONFIG.defaultLesson;
 let targeting = null;     // 아이템 쓰기 중: { slot, kind, cell }
 let lastDigAt = -1e9;     // 마지막으로 타일을 친 때 (연타 중 감정 막기)
 let itemSig = '';
+let session = null, runId, seq = 0, pending = null, receipt = null;
+let saveAt = 0, wakeLock = null, wakeRequest = false, leaving = false;
+
+function checkpoint(phase = state) {
+  if (!session || game.mode === 'battle' || !['intro', 'play', 'ending'].includes(phase)) return;
+  const q = panel.q && !panel.completed
+    ? { type: panel.q.type, seed: panel.q.seed, attempts: panel.attempts, disabled: [...panel.disabled] }
+    : null;
+  session.save({ game: captureGame(game), itemSeed: game.itemRng.state, deck: deck.snapshot(),
+    runId, seq, phase, pending, receipt, q, startPick });
+}
+
+function clearSession() {
+  session?.clear();
+  session = null;
+  syncWakeLock();
+}
+
+function beginSession() {
+  session = openSession(game.mode);
+  runId = globalThis.crypto?.randomUUID?.() || String(randomSeed()) + '-' + Date.now();
+  seq = 0;
+  pending = receipt = null;
+}
+
+const wakeWanted = () => state === 'play' && game.mode !== 'battle' && !paused && !document.hidden && !leaving;
+async function syncWakeLock() {
+  if (!wakeWanted()) {
+    const lock = wakeLock;
+    wakeLock = null;
+    if (lock) await lock.release().catch(() => {});
+    return;
+  }
+  if (wakeLock || wakeRequest || !navigator.wakeLock) return;
+  wakeRequest = true;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (!wakeWanted()) { await lock.release(); return; }
+    wakeLock = lock;
+    lock.addEventListener('release', () => { if (wakeLock === lock) wakeLock = null; }, { once: true });
+  } catch { /* Unsupported or denied. Checkpointing still works. */ }
+  finally { wakeRequest = false; }
+}
+
+function markAppraisal(gem, step, result) {
+  if (game.mode === 'battle') return;
+  pending = { index: game.board.gems.indexOf(gem), step, result };
+  checkpoint();
+}
+
+function flushReceipt() {
+  if (!receipt) return false;
+  const isNew = session?.current() && codexAdd(receipt.kind, receipt.material, receipt);
+  receipt = null;
+  return isNew;
+}
+
+function restoreSession(saved) {
+  const { data } = saved;
+  resetRun();
+  restoreGame(game, data.game);
+  lesson = game.lesson;
+  game.itemRng = makeRng(data.itemSeed);
+  deck = makeQuizDeck(makeRng(data.deck.seed), { lesson, saved: data.deck });
+  panel.deck = deck;
+  if (data.q && TYPE_INFO[data.q.type] && Number.isInteger(data.q.seed)) {
+    panel.q = { ...generate(data.q.type, makeRng(data.q.seed), lesson), seed: data.q.seed, type: data.q.type };
+    panel.attempts = data.q.attempts;
+    panel.disabled = new Set(data.q.disabled);
+    panel.completed = false;
+  }
+  session = openSession(game.mode, saved);
+  ({ runId, seq, pending, receipt, startPick } = data);
+  if (data.phase === 'ending') { showEnding(); return; }
+  if (data.phase === 'intro') { showIntro(); return; }
+  state = 'play';
+  paused = appraising = swapping = false;
+  timeUp = game.timeLeft <= 0;
+  lastT = performance.now();
+  boardView.setBoard(game.board);
+  for (const { gem, value, dim } of game.trayGems.slice(-6)) {
+    addTray(gem, value, dim);
+    railView.gems.push(gem.fake ? '#b9b0a3' : gem.material.base);
+  }
+  hideOverlay();
+  setHint('저장한 곳에서 이어서 캐요.');
+  overlay.style.background = '';
+  panel.resumeQuiz();
+  if (panel.attempts >= 2) panel.showExplain(panel.q.explain);
+  flushReceipt();
+  checkpoint();
+  syncWakeLock();
+  if (pending) {
+    const gem = game.board.gems[pending.index];
+    if (pending.step === 'early') startAppraisal(gem, 'early');
+    else finalFlow(gem, pending);
+  } else afterAppraisal(true);
+  updateHud();
+}
 
 async function boot(saved = {}) {
   const [gemData, stageData] = await Promise.all([
@@ -61,12 +161,22 @@ async function boot(saved = {}) {
   boardView = new BoardView($('board'));
   minerView = new MinerView($('miner'));
   railView = new RailView($('rail'));
-  panel = new Panel({ deck, sfx, onCorrect, onWrong, onSkip, onRead });
+  panel = new Panel({ deck, sfx, onCorrect, onWrong, onSkip, onRead, onQuiz: () => checkpoint() });
 
   drawBackground($('bg'));
   fit();
   addEventListener('resize', fit);
-  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') pause(true); });
+  document.addEventListener('visibilitychange', () => {
+    lastT = performance.now();
+    if (document.hidden && state === 'play' && !paused) pause(true);
+    else syncWakeLock();
+  });
+  addEventListener('pagehide', () => {
+    leaving = true;
+    if (state === 'play' && game.mode !== 'battle' && !paused) pause(true);
+    else { checkpoint(); syncWakeLock(); }
+  });
+  addEventListener('pageshow', () => { leaving = false; lastT = performance.now(); syncWakeLock(); });
 
   bindInput();
   game.startRun(0);
@@ -117,7 +227,7 @@ function bindInput() {
   $('swapBtn').addEventListener('click', onSwap);
 }
 
-function canPlay() { return state === 'play' && !paused && !appraising && !timeUp && !swapping && !reading; }
+function canPlay() { return state === 'play' && !document.hidden && !paused && !appraising && !timeUp && !swapping && !reading; }
 
 // 해설을 읽는 동안 시간이 멈춘다
 function onRead(on) {
@@ -146,7 +256,7 @@ function onTap(i) {
     return;
   }
   if (r.action === 'appraise') { startAppraisal(r.gem, r.mode); return; }
-  if (r.action === 'dig') { lastDigAt = performance.now(); handleDig(r); }
+  if (r.action === 'dig') { lastDigAt = performance.now(); handleDig(r); checkpoint(); }
   updateHud();
 }
 
@@ -225,6 +335,8 @@ async function confirmItem() {
   const res = game.useItem(slot, ITEMS[kind].target ? cell : -1);
   cancelTarget();
   if (!res) return;
+  if (res.completed.length) markAppraisal(res.completed[0], 'final');
+  else checkpoint();
   minerView.setMood('cheer');
   if (kind === 'row' || kind === 'col' || kind === 'bomb') {
     sfx.boom(kind === 'bomb');
@@ -334,6 +446,7 @@ const JUNK_LINES = {
 function onCorrect(q, firstTry, el) {
   if (firstTry) recordQuiz(q.type, true);
   const r = game.answer(true, { level: q.level, firstTry });
+  checkpoint();
   sfx.correct();
   const from = fx.centerOf(el);
   const to = fx.centerOf($('pickBox'));
@@ -363,11 +476,13 @@ function onWrong(q, attempts) {
     const r = game.answer(false, { level: q.level, firstTry: false });
     if (r.comboBroke) { sfx.comboBreak(); minerView.setMood('oops'); } else minerView.setMood('scratch');
   }
+  checkpoint();
   updateHud();
 }
 
 function onSkip() {
   const r = game.skip();
+  checkpoint();
   if (r.comboBroke) { sfx.comboBreak(); minerView.setMood('oops'); }
   updateHud();
 }
@@ -384,23 +499,30 @@ async function startAppraisal(gem, mode) {
     return;
   }
   appraising = true;
+  markAppraisal(gem, 'early');
   const sides = await panel.appraiseEarly(gem);
-  if (sides === null) { appraising = false; panel.resumeQuiz(); afterAppraisal(); return; }
+  if (sides === null) { pending = null; checkpoint(); appraising = false; panel.resumeQuiz(); afterAppraisal(); return; }
   const r = game.early(gem, sides);
   updateHud();
   if (r.ok) {
+    const solo = game.mode !== 'battle';
+    const hits = solo ? r.remaining.map((i) => game.dig(i, true)) : [];
+    if (solo) {
+      game.addValue(r.bonus);
+      markAppraisal(gem, 'final');
+    }
     sfx.appraiseOk();
     await panel.result({ stamp: '명감정사!', good: true, text: `${gem.fake ? '맞아요, 다각형이 아니에요.' : `맞아요, 변이 ${gem.sides}개인 ${NAMES[gem.sides]}!`} 남은 칸 ${r.remaining.length}개를 저절로 파요. 보너스 +${r.bonus}`, ms: 1300 });
     if (game.mode === 'battle') battleAttack(Math.min(CONFIG.battle.earlyRocksMax, r.remaining.length), '명감정!');
-    for (const i of r.remaining) {
-      const d = game.dig(i, true);
+    for (const [n, i] of r.remaining.entries()) {
+      const d = solo ? hits[n] : game.dig(i, true);
       boardView.onHit(i, d.type, true);
       sfx.break(d.type);
       minerView.swing();
       await wait(110);
     }
     if (r.bonus) {
-      game.addValue(r.bonus);
+      if (!solo) game.addValue(r.bonus);
       const c = centroid(gem.poly);
       const p = boardView.pointClient(c[0], c[1]);
       fx.floatText(`보너스 +${r.bonus}`, fx.toStage(p.x, p.y - 40), 'good');
@@ -410,6 +532,8 @@ async function startAppraisal(gem, mode) {
     await finalFlow(gem);
     return;
   }
+  pending = null;
+  checkpoint();
   sfx.appraiseBad();
   fx.floatText(`곡괭이 -${r.lost}`, fx.centerOf($('pickBox')), 'bad');
   await panel.result({ stamp: '감정 실패!', good: false, text: `곡괭이 ${r.lost}개를 잃었어요. 칸을 하나 더 파서 변과 꼭짓점을 더 살펴본 뒤 다시 감정해요.`, button: '계속 캐기' });
@@ -418,37 +542,45 @@ async function startAppraisal(gem, mode) {
   afterAppraisal();
 }
 
-async function finalFlow(gem) {
+async function finalFlow(gem, resume = null) {
   if (appraising) return;
   appraising = true;
   const L = game.lesson;
   const name = game.nameOf(gem);
   const needAsk = !gem.earlyOk || game.asksRegular(gem);
-  let ans = { sides: gem.earlyOk ? gem.sides : 0, regular: false };
-  if (needAsk) ans = await panel.appraiseFinal(gem, { askSides: !gem.earlyOk, askRegular: game.asksRegular(gem), name });
-  const res = game.final(gem, ans.sides, ans.regular);
+  let res = resume?.result;
+  if (!res) {
+    markAppraisal(gem, 'final');
+    let ans = { sides: gem.earlyOk ? gem.sides : 0, regular: false };
+    if (needAsk) ans = await panel.appraiseFinal(gem, { askSides: !gem.earlyOk, askRegular: game.asksRegular(gem), name });
+    res = game.final(gem, ans.sides, ans.regular);
+  }
   updateHud();
   if (res.retry) {
+    pending = null;
+    checkpoint();
     sfx.appraiseBad();
     await panel.result({ gem, stamp: '다시 감정해요', good: false, text: `슈퍼 보석은 정확히 맞혀야 가져갈 수 있어요. 곡괭이 ${res.lost}개를 썼어요. 보석 칸을 다시 누르면 또 감정할 수 있어요.`, button: '알겠어요' });
     appraising = false; panel.resumeQuiz(); afterAppraisal(); return;
   }
-  let dim = false;
-  const why = gemExplain(gem, L, name);
-  if (gem.fake) {
-    if (res.ok) { sfx.appraiseOk(); await panel.result({ gem, stamp: '가짜 원석 발견!', good: true, text: `${why} 감정 성공 +${res.value}`, ms: 1800 }); }
-    else { sfx.appraiseBad(); await panel.result({ gem, stamp: '앗, 가짜예요', good: false, text: why, button: '알겠어요' }); }
-  } else if (res.ok) {
-    sfx.gem();
-    await panel.result({ gem, stamp: `${gemLabel(gem)} 획득!`, good: true, text: `+${res.value} · ${why}`, ms: 2000 });
-  } else {
-    dim = true;
-    sfx.dimGem();
-    await panel.result({ gem, stamp: '흐린 보석…', good: false, text: `정답은 <b>${name}</b>이에요. ${why} 값의 절반 +${res.value}만 받아요.`, button: '알겠어요' });
+  const dim = !gem.fake && !res.ok;
+  if (!resume?.result) {
+    markAppraisal(gem, 'bonus', res);
+    const why = gemExplain(gem, L, name);
+    if (gem.fake) {
+      if (res.ok) { sfx.appraiseOk(); await panel.result({ gem, stamp: '가짜 원석 발견!', good: true, text: `${why} 감정 성공 +${res.value}`, ms: 1800 }); }
+      else { sfx.appraiseBad(); await panel.result({ gem, stamp: '앗, 가짜예요', good: false, text: why, button: '알겠어요' }); }
+    } else if (res.ok) {
+      sfx.gem();
+      await panel.result({ gem, stamp: `${gemLabel(gem)} 획득!`, good: true, text: `+${res.value} · ${why}`, ms: 2000 });
+    } else {
+      sfx.dimGem();
+      await panel.result({ gem, stamp: '흐린 보석…', good: false, text: `정답은 <b>${name}</b>이에요. ${why} 값의 절반 +${res.value}만 받아요.`, button: '알겠어요' });
+    }
   }
-  const bonus = await bonusFlow(gem, name);
-  collectGem(gem, res.value, dim, res.ok);
+  const bonus = resume?.step === 'collect' ? res.bonus : await bonusFlow(gem, name, res);
   if (bonus) game.addValue(bonus);
+  collectGem(gem, res.value, dim, res.ok);
   updateHud();
   appraising = false;
   panel.resumeQuiz();
@@ -456,15 +588,18 @@ async function finalFlow(gem) {
 }
 
 // 보석을 얻은 뒤 보너스 문제: 정다각형은 대각선 수, 마름모·직사각형은 정다각형이 아닌 이유, 다른 사각형은 대각선 성질
-async function bonusFlow(gem, name) {
+async function bonusFlow(gem, name, result) {
   const kind = game.bonusKind(gem);
   if (!kind) return 0;
+  markAppraisal(gem, 'bonus', result);
   for (;;) {
     let answer;
     if (kind === 'diag') answer = await panel.askDiag(gem);
     else if (kind === 'reason') answer = await panel.askReason(gem, name);
     else answer = await panel.askQuad(gem, gem._quad.prop);
     const d = game.bonus(gem, kind, answer);
+    if (d.retry) markAppraisal(gem, 'bonus', result);
+    else markAppraisal(gem, 'collect', { ...result, bonus: d.bonus || 0 });
     updateHud();
     if (d.ok) {
       sfx.correct();
@@ -490,8 +625,13 @@ async function bonusFlow(gem, name) {
 function collectGem(gem, value, dim, ok = true) {
   game.collect(gem, value, dim);
   // 도감: 가짜 원석은 가려냈을 때만 올라간다
+  pending = null;
+  const kind = gem.super ? 'super' : gem.kind;
+  const material = gem.material?.id;
+  if (session && (!gem.fake || ok)) receipt = { mode: game.mode, runId, seq: ++seq, kind, material };
+  checkpoint();
   if (!gem.fake || ok) {
-    const isNew = codexAdd(gem.super ? 'super' : gem.kind, gem.material && gem.material.id);
+    const isNew = session ? flushReceipt() : codexAdd(kind, material);
     if (isNew) setTimeout(() => { sfx.reveal(); fx.floatText('새 보석! 도감에 올렸어요', fx.centerOf($('trayGems')), 'good'); }, 900);
   }
   const c = centroid(gem.poly);
@@ -548,6 +688,7 @@ function afterAppraisal(collected = false) {
       swapping = false;
       setHint('새 타일판이에요. 보석을 찾아 캐요!');
       updateHud();
+      checkpoint();
     }, 1300);
   }
 }
@@ -563,6 +704,7 @@ function onSwap() {
   }
   swapArmed = 0;
   game.swap();
+  checkpoint();
   boardView.setBoard(game.board);
   sfx.board();
   fx.floatText(`곡괭이 -${CONFIG.swapCost}`, fx.centerOf($('pickBox')), 'bad');
@@ -580,6 +722,7 @@ function hideOverlay() { overlay.className = 'overlay hidden'; overlay.innerHTML
 // 이번 게임 기록을 새로 시작한다 (학습 기록 '이번 게임')
 function resetRun() {
   lesson = Number(($('lessonSel') && $('lessonSel').value) || lesson);
+  reading = 0;
   game.lesson = lesson;
   game.rec = { quiz: {}, appr: {} };
   savedRun = { quiz: {}, appr: {} };
@@ -595,7 +738,7 @@ const stageName = (st) => (st.final ? '최후 스테이지' : st.id);
 const fmtTime = (sec) => `${Math.floor(sec / 60)}분 ${Math.floor(sec % 60)}초`;
 
 function saveStory() {
-  if (game.mode !== 'story') return;
+  if (game.mode !== 'story' || (session && !session.current())) return;
   saveProgress({ ...game.progress(), lesson });
 }
 
@@ -603,10 +746,14 @@ function saveStory() {
 const TEACHER = (() => { try { return location.hash === '#teacher'; } catch (e) { return false; } })();
 
 function showTitle(preset = 0) {
+  session = null;
   state = 'title';
   cancelTarget();
   const meta = loadMeta();
+  const storySave = readSession('story', game.stageData.stages.length);
+  const endlessSave = readSession('endless', game.stageData.stages.length);
   const prog = loadProgress();
+  const canContinue = storySave || prog;
   if (prog && prog.lesson) lesson = prog.lesson;
   const st = prog ? game.stageData.stages[Math.min(prog.stageIndex, game.stageData.stages.length - 1)] : null;
   const floorOf = (s) => game.stageData.floors.find((f) => f.floor === s.floor).name;
@@ -618,10 +765,10 @@ function showTitle(preset = 0) {
     <h1>다각형 보석 광산</h1>
     <p class="sub">문제를 풀어 곡괭이를 모으고, 단서로 보석의 모양을 알아맞혀요!</p>
     <div class="title-main">
-      ${prog ? `<button class="big-btn" id="contBtn">이어 하기<small>${floorOf(st)} · ${stageName(st)}</small></button>` : ''}
-      <button class="big-btn ${prog ? 'alt' : ''}" id="newBtn">${prog ? '새로 하기' : '광산으로 출발'}</button>
+      ${canContinue ? `<button class="big-btn" id="contBtn">이어 하기<small>${storySave ? stageName(game.stageData.stages[storySave.data.game.stageIndex]) : floorOf(st) + ' · ' + stageName(st)}</small></button>` : ''}
+      <button class="big-btn ${canContinue ? 'alt' : ''}" id="newBtn">${canContinue ? '새로 하기' : '광산으로 출발'}</button>
     </div>
-    ${unlocked ? `<div class="title-modes"><button class="big-btn glow" id="endlessBtn">무한 도전${meta.endlessBest ? `<small>최고 ${meta.endlessBest.stages}스테이지</small>` : ''}</button><button class="big-btn glow alt" id="duelBtn">1대1 대결<small>친구와 겨루기</small></button></div>` : ''}
+    ${unlocked ? `<div class="title-modes"><button class="big-btn glow" id="endlessBtn">${endlessSave ? `무한 도전 이어 하기<small>무한 ${endlessSave.data.game.depth + 1}</small>` : `무한 도전${meta.endlessBest ? `<small>최고 ${meta.endlessBest.stages}스테이지</small>` : ''}`}</button>${endlessSave ? '<button class="ghost-btn" id="newEndless">무한 도전 처음부터</button>' : ''}<button class="big-btn glow alt" id="duelBtn">1대1 대결<small>친구와 겨루기</small></button></div>` : ''}
     <div class="title-sub"><button class="ghost-btn" id="codexBtn">보석 도감 ${cc.got}/${cc.total}</button><button class="ghost-btn" id="recBtn">학습 기록</button></div>
     <div class="dev"><label for="lessonSel">문제 범위</label><select id="lessonSel">${lopts}</select></div>
     ${TEACHER ? `<div class="dev"><label for="startSel">시험용: 바로 시작</label><select id="startSel">${opts}</select><button class="ghost-btn" id="devGo">시작</button>${unlocked ? '' : '<button class="ghost-btn" id="devUnlock">모드 열기</button>'}</div>` : ''}
@@ -630,23 +777,34 @@ function showTitle(preset = 0) {
   $('lessonSel').addEventListener('change', () => { lesson = Number($('lessonSel').value); game.lesson = lesson; });
   $('recBtn').addEventListener('click', () => { sfx.tap(); showRecord(() => showTitle(preset), 'all'); });
   $('codexBtn').addEventListener('click', () => { sfx.tap(); openCodex(() => showTitle(preset)); });
-  if (prog) $('contBtn').addEventListener('click', () => {
+  if (canContinue) $('contBtn').addEventListener('click', () => {
     initAudio(); sfx.tap();
+    if (storySave) {
+      const latest = readSession('story', game.stageData.stages.length);
+      if (latest) restoreSession(latest); else showTitle(preset);
+      return;
+    }
     resetRun();
     game.startRun(Math.min(prog.stageIndex, game.stageData.stages.length - 1), prog);
+    beginSession();
     showMapScreen();
   });
   $('newBtn').addEventListener('click', () => {
     initAudio(); sfx.tap();
-    const go = () => { clearProgress(); resetRun(); game.startRun(0); saveStory(); showMapScreen(); };
-    if (!prog) { go(); return; }
-    showOverlay(`<div class="card"><h2>처음부터 할까요?</h2><p>지금까지의 진행(${floorOf(st)} · ${stageName(st)})과 곡괭이·아이템이 지워져요.</p><p class="note">보석 도감, 학습 기록, 열린 모드는 그대로 남아요.</p>
+    const go = () => { openSession('story').clear(); clearProgress(); resetRun(); game.startRun(0); beginSession(); saveStory(); showMapScreen(); };
+    if (!canContinue) { go(); return; }
+    showOverlay(`<div class="card"><h2>처음부터 할까요?</h2><p>지금까지의 일반 모드 진행과 곡괭이·아이템이 지워져요.</p><p class="note">보석 도감, 학습 기록, 열린 모드는 그대로 남아요.</p>
       <div class="row"><button class="big-btn" id="yesNew">처음부터</button><button class="big-btn alt" id="noNew">취소</button></div></div>`);
     $('yesNew').addEventListener('click', () => { sfx.tap(); go(); });
     $('noNew').addEventListener('click', () => { sfx.tap(); showTitle(preset); });
   });
   if (unlocked) {
-    $('endlessBtn').addEventListener('click', () => { initAudio(); sfx.tap(); resetRun(); game.startEndless(); showIntro(); });
+    $('endlessBtn').addEventListener('click', () => {
+      initAudio(); sfx.tap();
+      const latest = readSession('endless', game.stageData.stages.length);
+      if (latest) restoreSession(latest); else startNewEndless();
+    });
+    $('newEndless')?.addEventListener('click', () => confirmEndlessRestart(() => showTitle(preset)));
     $('duelBtn').addEventListener('click', () => { initAudio(); sfx.tap(); openBattleLobby(); });
   }
   if ($('devUnlock')) $('devUnlock').addEventListener('click', () => { sfx.tap(); saveMeta({ unlocked: { endless: true, duel: true } }); showTitle(preset); });
@@ -654,8 +812,22 @@ function showTitle(preset = 0) {
     initAudio(); sfx.tap();
     resetRun();
     game.startRun(Number($('startSel').value));
+    beginSession();
     showIntro();
   });
+}
+
+function startNewEndless() {
+  resetRun();
+  game.startEndless();
+  beginSession();
+  showIntro();
+}
+
+function confirmEndlessRestart(back) {
+  showOverlay('<div class="card"><h2>무한 도전을 처음부터 할까요?</h2><p>저장된 무한 도전 진행이 지워져요.</p><div class="row"><button id="restartEndless" class="big-btn">처음부터</button><button id="cancelEndless" class="big-btn alt">취소</button></div></div>');
+  $('restartEndless').addEventListener('click', () => { initAudio(); sfx.tap(); openSession('endless').clear(); startNewEndless(); });
+  $('cancelEndless').addEventListener('click', back);
 }
 
 function openCodex(back) {
@@ -678,6 +850,7 @@ function showMapScreen() {
 
 function showIntro() {
   state = 'intro';
+  paused = false;
   timeUp = false;
   appraising = false;
   swapping = false;
@@ -687,6 +860,7 @@ function showIntro() {
   $('trayGems').innerHTML = '';
   railView.gems = [];
   saveStory();
+  checkpoint();
   const st = game.stage;
   const endless = game.mode === 'endless';
   const goal = st.final ? '<div><b>슈퍼 보석</b>찾아서 감정하기</div>' : `<div><b>${st.target}</b>목표 가치</div>`;
@@ -704,9 +878,13 @@ function showIntro() {
     sfx.tap();
     hideOverlay();
     state = 'play';
+    lastT = performance.now();
     startPick = game.pickaxes;
     setHint(st.final ? '무지갯빛 슈퍼 보석을 찾아요. 단단한 바위는 세 번 쳐야 부서져요.' : '문제를 풀어 곡괭이를 모으고, 타일을 눌러 부숴요.');
-    if (!panel.q) panel.nextQuiz(); else panel.resumeQuiz();
+    panel.resumeQuiz();
+    checkpoint();
+    syncWakeLock();
+    if (document.hidden) pause(true);
     updateHud();
   });
   updateHud();
@@ -715,14 +893,18 @@ function showIntro() {
 function stageClear() {
   if (state !== 'play' || game.mode === 'battle') return;
   state = 'clear';
+  paused = false;
+  syncWakeLock();
   cancelTarget();
   sfx.clear();
   fx.banner(game.mode === 'endless' ? `${game.floorDef.name} 돌파!` : '스테이지 클리어!', 1500);
   const valueNow = game.stageValue;
   const timeLeft = Math.floor(game.timeLeft);
   const adv = game.advance();
+  if (!adv.ending && !adv.endless && (!session || session.current())) saveProgress({ ...game.progress(), stageIndex: game.stageIndex, lesson, pickaxes: game.pickaxes, items: [...game.items], drill: game.drill, total: game.total });
+  if (adv.ending) checkpoint('ending');
+  else { game.startStage(); checkpoint('intro'); }
   saveRecord();
-  if (!adv.ending && !adv.endless) saveProgress({ ...game.progress(), stageIndex: game.stageIndex, lesson, pickaxes: game.pickaxes, items: [...game.items], drill: game.drill, total: game.total });
   const endless = !!adv.endless;
   const stageClearCard = () => {
     const next = endless ? `더 깊은 <b>지하 ${game.stage.floor}층</b>으로 내려가요. 목표 가치는 ${game.stage.target}!`
@@ -739,7 +921,7 @@ function stageClear() {
       <div class="row"><button class="big-btn" id="nextBtn">${adv.floorChange ? '승강기 타기' : '다음 스테이지'}</button>${endless ? '' : '<button class="big-btn alt" id="mapBtn">광산 지도</button>'}<button class="big-btn alt" id="recBtn">학습 기록</button></div>
     </div>`);
     $('recBtn').addEventListener('click', () => { sfx.tap(); saveRecord(); showRecord(() => stageClearCard(), 'run'); });
-    if (!endless) $('mapBtn').addEventListener('click', () => { sfx.tap(); game.startStage(); showMapScreen(); });
+    if (!endless) $('mapBtn').addEventListener('click', () => { sfx.tap(); showMapScreen(); });
     $('nextBtn').addEventListener('click', () => { sfx.tap(); nextAfterClear(adv); });
   };
   setTimeout(() => { if (adv.ending) showEnding(); else stageClearCard(); }, 1200);
@@ -750,20 +932,26 @@ async function nextAfterClear(adv) {
   if (adv.floorChange && !adv.endless && lesson >= 6 && PUZZLES[game.stage.floor]) {
     showOverlay('');
     const r = await runPuzzle(overlay, PUZZLES[game.stage.floor], { sfx, reward: PUZZLE_REWARD });
-    if (r.done) { game.pickaxes += PUZZLE_REWARD; game.recAppr('puzzleDone'); }
+    if (r.done) {
+      game.pickaxes += PUZZLE_REWARD;
+      game.snapshot.pickaxes = game.pickaxes;
+      game.recAppr('puzzleDone');
+      checkpoint('intro');
+    }
   }
   if (adv.floorChange) await elevatorRide(overlay, { toName: game.floorDef.name, sfx });
-  game.startStage();
   showIntro();
 }
 
 function stageFail() {
   if (state !== 'play' || game.mode === 'battle') return;
   state = 'fail';
+  paused = false;
   cancelTarget();
   sfx.fail();
   saveRecord();
-  if (game.mode === 'endless') { endlessOver(); return; }
+  if (game.mode === 'endless') { endlessOver(); clearSession(); return; }
+  clearSession();
   const card = () => {
     showOverlay(`<div class="card">
       <h2>광차가 출구에 도착했어요</h2>
@@ -771,8 +959,8 @@ function stageFail() {
       <p>다시 도전하면 이 스테이지를 시작할 때의 곡괭이(${game.snapshot.pickaxes}개)와 아이템으로 처음부터 해요.</p>
       <div class="row"><button class="big-btn" id="retryBtn">다시 도전</button><button class="big-btn alt" id="mapBtn">광산 지도</button><button class="big-btn alt" id="recBtn">학습 기록</button></div>
     </div>`);
-    $('retryBtn').addEventListener('click', () => { sfx.tap(); game.retryStage(); showIntro(); });
-    $('mapBtn').addEventListener('click', () => { sfx.tap(); game.retryStage(); showMapScreen(); });
+    $('retryBtn').addEventListener('click', () => { sfx.tap(); game.retryStage(); session = openSession('story'); showIntro(); });
+    $('mapBtn').addEventListener('click', () => { sfx.tap(); game.retryStage(); session = openSession('story'); showMapScreen(); });
     $('recBtn').addEventListener('click', () => { sfx.tap(); showRecord(card, 'run'); });
   };
   card();
@@ -784,7 +972,7 @@ function endlessOver() {
   const rec = { stages: game.depth, total: game.total, at: Date.now() };
   const best = meta.endlessBest;
   const isBest = !best || rec.stages > best.stages || (rec.stages === best.stages && rec.total > best.total);
-  if (isBest) saveMeta({ endlessBest: rec });
+  if (isBest && (!session || session.current())) saveMeta({ endlessBest: rec });
   const card = () => {
     showOverlay(`<div class="card">
       <h2>무한 도전 끝!</h2>
@@ -798,7 +986,7 @@ function endlessOver() {
       <p class="note">광산 게시판(순위판)은 다음 업데이트에서 열려요.</p>
       <div class="row"><button class="big-btn" id="againBtn">다시 도전</button><button class="big-btn alt" id="homeBtn">처음 화면</button><button class="big-btn alt" id="recBtn">학습 기록</button></div>
     </div>`);
-    $('againBtn').addEventListener('click', () => { sfx.tap(); resetRun(); game.startEndless(); showIntro(); });
+    $('againBtn').addEventListener('click', () => { sfx.tap(); startNewEndless(); });
     $('homeBtn').addEventListener('click', () => { sfx.tap(); game.mode = 'story'; showTitle(); });
     $('recBtn').addEventListener('click', () => { sfx.tap(); showRecord(card, 'run'); });
   };
@@ -833,8 +1021,11 @@ async function showEnding() {
   ];
   await runCredits(overlay, { lines, seen: meta.endingSeen, sfx });
   const firstTime = !meta.unlocked.endless;
-  saveMeta({ endingSeen: (meta.endingSeen || 0) + 1, unlocked: { endless: true, duel: true } });
-  saveProgress({ ...game.progress(), lesson, stageIndex: game.stageData.stages.length - 1, maxIndex: game.stageData.stages.length });
+  if (!session || session.current()) {
+    saveMeta({ endingSeen: (meta.endingSeen || 0) + 1, unlocked: { endless: true, duel: true } });
+    saveProgress({ ...game.progress(), lesson, stageIndex: game.stageData.stages.length - 1, maxIndex: game.stageData.stages.length });
+  }
+  clearSession();
   const card = () => {
     showOverlay(`<div class="card unlock-card">
       <h2>${firstTime ? '새로운 길이 열렸어요!' : '다시 한 번 정복!'}</h2>
@@ -842,7 +1033,11 @@ async function showEnding() {
       <div class="title-modes"><button class="big-btn glow" id="endlessBtn">무한 도전</button><button class="big-btn glow alt" id="duelBtn">1대1 대결<small>친구와 겨루기</small></button></div>
       <div class="row"><button class="big-btn alt" id="homeBtn">처음 화면</button><button class="big-btn alt" id="recBtn">학습 기록</button></div>
     </div>`);
-    $('endlessBtn').addEventListener('click', () => { sfx.tap(); resetRun(); game.startEndless(); showIntro(); });
+    $('endlessBtn').addEventListener('click', () => {
+      initAudio(); sfx.tap();
+      const saved = readSession('endless', game.stageData.stages.length);
+      if (saved) restoreSession(saved); else startNewEndless();
+    });
     $('duelBtn').addEventListener('click', () => { initAudio(); sfx.tap(); openBattleLobby(); });
     $('homeBtn').addEventListener('click', () => { sfx.tap(); showTitle(0); });
     $('recBtn').addEventListener('click', () => { sfx.tap(); showRecord(card, 'run'); });
@@ -853,13 +1048,16 @@ async function showEnding() {
 
 function pause(on) {
   paused = on;
+  lastT = performance.now();
   if (on) {
+    checkpoint();
+    syncWakeLock();
     cancelTarget();
     showOverlay(`<div class="card"><h2>잠깐 쉬어요</h2><p>문제와 타일판을 가렸어요.</p><div class="row"><button class="big-btn" id="resumeBtn">계속하기</button><button class="big-btn alt" id="codexBtn">보석 도감</button><button class="big-btn alt" id="recBtn">학습 기록</button></div></div>`);
     overlay.style.background = 'rgba(12,7,3,.96)';
     $('recBtn').addEventListener('click', () => { sfx.tap(); showRecord(() => pause(true), 'run'); });
     $('codexBtn').addEventListener('click', () => { sfx.tap(); openCodex(() => pause(true)); });
-    $('resumeBtn').addEventListener('click', () => { sfx.tap(); overlay.style.background = ''; hideOverlay(); paused = false; });
+    $('resumeBtn').addEventListener('click', () => { sfx.tap(); overlay.style.background = ''; hideOverlay(); pause(false); syncWakeLock(); });
   }
 }
 
@@ -914,9 +1112,9 @@ function loop(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   const t = now / 1000;
-  if (state === 'play' && !paused) game.playTime += dt;
+  if (state === 'play' && !paused && !document.hidden && !leaving) game.playTime += dt;
   if (game && game.mode === 'battle') battleTick();
-  else if (state === 'play' && !paused && !timeUp && !reading) {
+  else if (state === 'play' && !paused && !document.hidden && !leaving && !timeUp && !reading) {
     game.timeLeft = Math.max(0, game.timeLeft - dt);
     const sec = Math.ceil(game.timeLeft);
     if (sec !== lastSec) {
@@ -929,6 +1127,10 @@ function loop(now) {
       if (!appraising) stageFail();
       else setHint('시간이 다 됐어요! 감정을 마치면 결과가 나와요.');
     }
+  }
+  if (session && state === 'play' && !paused && !document.hidden && now - saveAt >= 1000) {
+    saveAt = now;
+    checkpoint();
   }
   if (game && game.board) {
     const mags = [];
@@ -1326,16 +1528,23 @@ function loadStore() {
 }
 let savedRun = { quiz: {}, appr: {} };
 function saveRecord() {
+  if (session && !session.current()) return;
   // 이번 게임 기록 중 아직 저장하지 않은 만큼만 누적에 더한다
   const store = loadStore();
+  const receiptMode = session && game.mode !== 'battle' ? game.mode : null;
+  const applied = receiptMode ? store.activeRuns?.[receiptMode] : null;
+  const prevRun = receiptMode ? (applied?.runId === runId ? applied.rec : { quiz: {}, appr: {} }) : savedRun;
   for (const [t, r] of Object.entries(game.rec.quiz)) {
-    const prev = savedRun.quiz[t] || { n: 0, ok: 0 };
+    const prev = prevRun.quiz[t] || { n: 0, ok: 0 };
     const s = store.quiz[t] || (store.quiz[t] = { n: 0, ok: 0 });
     s.n += r.n - prev.n; s.ok += r.ok - prev.ok;
   }
-  for (const [k, v] of Object.entries(game.rec.appr)) store.appr[k] = (store.appr[k] || 0) + v - (savedRun.appr[k] || 0);
-  savedRun = JSON.parse(JSON.stringify(game.rec));
-  try { localStorage.setItem(REC_KEY, JSON.stringify(store)); } catch { /* 저장이 안 되는 환경 */ }
+  for (const [k, v] of Object.entries(game.rec.appr)) store.appr[k] = (store.appr[k] || 0) + v - (prevRun.appr[k] || 0);
+  try {
+    if (receiptMode) (store.activeRuns ||= {})[receiptMode] = { runId, rec: game.rec };
+    localStorage.setItem(REC_KEY, JSON.stringify(store));
+    savedRun = JSON.parse(JSON.stringify(game.rec));
+  } catch { /* 저장이 안 되는 환경 */ }
 }
 
 const MISTAKES = [

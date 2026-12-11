@@ -406,12 +406,13 @@ export function typesFor(lesson) {
 }
 
 // 같은 유형이 3번 연속 나오지 않게, 틀린 유형은 몇 문제 뒤 다시
-export function makeQuizDeck(rng, { lesson = 8 } = {}) {
+export function makeQuizDeck(rng, { lesson = 8, saved } = {}) {
   const types = typesFor(lesson);
-  const history = [];
-  const retry = [];
+  const history = saved?.history || [];
+  const retry = saved?.retry || [];
   return {
     lesson,
+    snapshot: () => ({ seed: rng.state, history, retry }),
     next() {
       let type;
       const due = retry.findIndex((r) => r.after <= 0);
@@ -425,7 +426,9 @@ export function makeQuizDeck(rng, { lesson = 8 } = {}) {
       }
       retry.forEach((r) => r.after--);
       history.push(type);
-      return GEN[type](rng, lesson);
+      if (history.length > 2) history.shift();
+      const seed = rng.state;
+      return { ...GEN[type](rng, lesson), seed, type };
     },
     missed(type) { retry.push({ type, after: 3 }); },
   };

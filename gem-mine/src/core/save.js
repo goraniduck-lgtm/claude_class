@@ -42,8 +42,11 @@ export function saveMeta(patch) {
 // { kinds: { [kind]: { n, mats: [재질 id], at } } }
 export function loadCodex() { return read(KEYS.codex, { kinds: {} }); }
 // 보석을 얻으면 기록. 처음 얻은 종류면 true
-export function codexAdd(kind, materialId) {
+export function codexAdd(kind, materialId, receipt = null) {
   const c = loadCodex();
+  if (receipt && c.lastReceipt?.[receipt.mode]?.runId === receipt.runId &&
+      c.lastReceipt[receipt.mode].seq >= receipt.seq) return false;
+  if (receipt) (c.lastReceipt ||= {})[receipt.mode] = receipt;
   const k = c.kinds[kind] || (c.kinds[kind] = { n: 0, mats: [], at: Date.now() });
   const isNew = k.n === 0;
   k.n++;

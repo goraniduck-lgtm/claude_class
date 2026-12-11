@@ -9,13 +9,14 @@ const $ = (id) => document.getElementById(id);
 const sameSet = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
 
 export class Panel {
-  constructor({ deck, onCorrect, onWrong, onSkip, onRead, sfx }) {
+  constructor({ deck, onCorrect, onWrong, onSkip, onRead, onQuiz, sfx }) {
     this.deck = deck;
     this.onCorrect = onCorrect;
     this.onWrong = onWrong;
     this.onSkip = onSkip;
     this.onRead = onRead || (() => {});
     this.sfx = sfx;
+    this.onQuiz = onQuiz;
     this.body = $('pBody');
     this.title = $('pTitle');
     this.chip = $('pChip');
@@ -29,7 +30,9 @@ export class Panel {
     this.q = this.deck.next();
     this.attempts = 0;
     this.disabled = new Set();
+    this.completed = false;
     this.renderQuiz();
+    this.onQuiz?.();
   }
 
   renderQuiz() {
@@ -98,8 +101,9 @@ export class Panel {
     if (ok) {
       el.classList.add('ok');
       this.busy = true;
+      this.completed = true;
       this.onCorrect(q, this.attempts === 0, el);
-      setTimeout(() => { this.busy = false; if (this.mode === 'quiz') this.nextQuiz(); }, 500);
+      setTimeout(() => { if (this.mode === 'quiz' && this.q === q && this.completed) this.nextQuiz(); }, 500);
       return;
     }
     this.attempts++;
@@ -110,6 +114,7 @@ export class Panel {
       if (el.dataset) { if (el.dataset.i != null) this.disabled.add(el.dataset.i); if (el.dataset.v != null) this.disabled.add(el.dataset.v); }
     }
     el.classList.remove('shake-x'); void el.offsetWidth; el.classList.add('shake-x');
+    if (this.attempts > 1) this.deck.missed(q.type);
     this.onWrong(q, this.attempts);
     if (this.attempts === 1) {
       this.lock(CONFIG.wrongLock, '다시 생각해 봐요', () => {
@@ -117,7 +122,6 @@ export class Panel {
         if (q.format === 'multipick') { this.picked.clear(); this.body.querySelectorAll('.ans').forEach((b) => b.classList.remove('sel', 'no')); }
       });
     } else {
-      this.deck.missed(q.type);
       this.showExplain(q.explain);
     }
   }
@@ -160,13 +164,14 @@ export class Panel {
 
   skip() {
     if (this.busy || this.mode !== 'quiz') return;
+    this.completed = true;
     this.onSkip();
     this.skipBtn.disabled = true;
     this.lock(CONFIG.skipWait, '다음 문제를 준비해요', () => this.nextQuiz());
   }
 
   resumeQuiz() {
-    if (this.q) this.renderQuiz(); else this.nextQuiz();
+    if (this.q && !this.completed) this.renderQuiz(); else this.nextQuiz();
   }
 
   // ---------- 감정소 ----------
