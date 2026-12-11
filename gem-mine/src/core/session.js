@@ -1,5 +1,61 @@
 // A separate checkpoint per solo mode. Legacy progress and permanent records use their existing keys.
 const key = (mode) => `gemMine.session.v1.${mode}`;
+const storeName = 'checkpoints';
+const mirror = new Map();
+let db;
+let opening;
+
+function versionOf(raw) {
+  return raw?.startsWith('{"stamp":') ? Number(raw.slice(9, raw.indexOf(','))) || 0 : 0;
+}
+
+function ordered(mode) {
+  const local = rawSession(mode);
+  const backup = mirror.get(mode) || null;
+  return versionOf(backup) > versionOf(local) || (!local && backup)
+    ? [backup, local] : [local, backup];
+}
+
+function mirrorOperation(mode, raw) {
+  return new Promise((resolve) => {
+    if (!db) { resolve(raw ? false : null); return; }
+    try {
+      const tx = db.transaction(storeName, raw ? 'readwrite' : 'readonly');
+      const store = tx.objectStore(storeName);
+      const req = store.get(mode);
+      let applied = false;
+      if (raw) req.onsuccess = () => {
+        if (versionOf(req.result) < versionOf(raw)) {
+          store.put(raw, mode);
+          applied = true;
+        }
+      };
+      tx.oncomplete = () => resolve(raw ? applied : req.result || null);
+      tx.onabort = tx.onerror = () => resolve(raw ? false : null);
+    } catch { resolve(raw ? false : null); }
+  });
+}
+
+export function loadSessionBackup() {
+  opening ||= new Promise((resolve) => {
+    try {
+      const req = indexedDB.open('gemMine.sessions', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(storeName);
+      req.onerror = req.onblocked = () => resolve();
+      req.onsuccess = async () => {
+        db = req.result;
+        db.onversionchange = () => { db.close(); db = null; };
+        await Promise.all(['story', 'endless'].map(async (mode) => {
+          const raw = await mirrorOperation(mode);
+          if (raw && (!mirror.has(mode) || versionOf(raw) > versionOf(mirror.get(mode)))) mirror.set(mode, raw);
+        }));
+        resolve();
+      };
+    } catch { resolve(); }
+  });
+  return opening;
+}
+
 const fields = [
   'mode', 'stageIndex', 'depth', 'lesson', 'seed', 'boardCount', 'board',
   'pickaxes', 'items', 'drill', 'shield', 'total', 'stageValue', 'combo',
@@ -10,8 +66,7 @@ function rawSession(mode) {
   try { return localStorage.getItem(key(mode)); } catch { return null; }
 }
 
-export function readSession(mode, stageCount) {
-  const raw = rawSession(mode);
+function decode(raw, mode, stageCount) {
   try {
     const data = JSON.parse(raw);
     const g = data?.game;
@@ -36,31 +91,57 @@ export function readSession(mode, stageCount) {
         !Array.isArray(data.deck.history) || !Array.isArray(data.deck.retry) ||
         (data.pending && (!['early', 'final', 'bonus', 'collect'].includes(data.pending.step) ||
           !b.gems[data.pending.index] || b.gems[data.pending.index].collected))) return null;
-    return { data, raw };
+    return data;
   } catch { return null; }
 }
 
+export function readSession(mode, stageCount) {
+  const [latest, previous] = ordered(mode);
+  for (const raw of [latest, previous]) {
+    try { if (JSON.parse(raw)?.closed) return null; } catch { /* Try the backup. */ }
+    const data = decode(raw, mode, stageCount);
+    if (data) return { data, raw: latest };
+  }
+  return null;
+}
+
 export function openSession(mode, existing) {
-  let expected = existing?.raw ?? rawSession(mode);
+  let expected = existing?.raw ?? ordered(mode)[0];
   let owned = true;
-  const writer = String(Math.random());
-  let revision = 0;
-  const current = () => owned && rawSession(mode) === expected;
+  let status = '';
+  const current = () => owned && ordered(mode)[0] === expected;
+
+  function commit(data) {
+    if (!current()) {
+      owned = false;
+      status = 'other-tab';
+      return;
+    }
+    const stamp = Math.max(Date.now(), versionOf(expected) + 1);
+    const raw = JSON.stringify({ stamp, ...data, version: 1 });
+    let localSaved = false;
+    try {
+      localStorage.setItem(key(mode), raw);
+      localSaved = true;
+    } catch { /* The backup can still be written. */ }
+    mirror.set(mode, raw);
+    expected = raw;
+    status = localSaved || status === 'saved' ? 'saved' : 'saving';
+    const finish = (saved) => {
+      // Ignore a completion from an older write or from a closed session.
+      if (expected === raw && owned && !localSaved) status = saved ? 'saved' : 'unavailable';
+    };
+    if (db) mirrorOperation(mode, raw).then(finish);
+    else loadSessionBackup().then(() => mirrorOperation(mode, raw)).then(finish);
+  }
+
   return {
     current,
-    save(data) {
-      try {
-        if (!current()) { owned = false; return false; }
-        const raw = JSON.stringify({ ...data, version: 1, revision: writer + ':' + ++revision });
-        localStorage.setItem(key(mode), raw);
-        expected = raw;
-        return true;
-      } catch { return false; }
-    },
+    get status() { return status; },
+    save: commit,
     clear() {
-      try {
-        if (current()) localStorage.removeItem(key(mode));
-      } catch { /* storage unavailable */ }
+      // A marker prevents a delayed backup write from reviving a completed run.
+      commit({ closed: true });
       owned = false;
     },
   };

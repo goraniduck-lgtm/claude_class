@@ -17,7 +17,7 @@ import { centroid } from './core/geometry.js';
 import { ITEMS, itemCells } from './core/items.js';
 import { drawItemIcon } from './render/icons.js';
 import { loadProgress, saveProgress, clearProgress, loadMeta, saveMeta, codexAdd } from './core/save.js?v=resume1';
-import { openSession, readSession, captureGame, restoreGame } from './core/session.js';
+import { openSession, readSession, captureGame, restoreGame, loadSessionBackup } from './core/session.js?v=2';
 import { showMap, elevatorRide } from './ui/map.js';
 import { showCodex, codexCount } from './ui/codex.js';
 import { askNickname, runCredits } from './ui/ending.js';
@@ -33,6 +33,12 @@ const LESSONS = [[8, '단원 전체 (1~9차시)'], [2, '2차시까지: 다각형
 const PUZZLES = { 2: 'tri3', 3: 'para42', 4: 'hex2' };
 const PUZZLE_REWARD = 3;
 const REC_KEY = 'gemMine.record.v1';
+const SAVE_MESSAGES = {
+  saving: '저장 중…',
+  saved: '자동 저장됨',
+  unavailable: '이 브라우저에 진행을 저장할 수 없어요.',
+  'other-tab': '다른 탭의 저장이 더 최신이에요.',
+};
 
 let game, deck, panel, boardView, minerView, railView;
 let state = 'title';      // title | map | intro | play | clear | fail | ending
@@ -152,6 +158,7 @@ async function boot(saved = {}) {
   const [gemData, stageData] = await Promise.all([
     fetch('data/gems.json').then((r) => r.json()),
     fetch('data/stages.json').then((r) => r.json()),
+    loadSessionBackup(),
   ]);
   await loadAssets('assets/assets.json');
   if (document.fonts && document.fonts.ready) { try { await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]); } catch { /* 글꼴 없이 진행 */ } }
@@ -760,7 +767,8 @@ function showTitle(preset = 0) {
   const cc = codexCount(game.gemData);
   const opts = game.stageData.stages.map((s, i) => `<option value="${i}" ${i === preset ? 'selected' : ''}>${s.final ? '4-3 최후 스테이지' : s.id}</option>`).join('');
   const lopts = LESSONS.map(([v, t]) => `<option value="${v}" ${v === lesson ? 'selected' : ''}>${t}</option>`).join('');
-  const unlocked = meta.unlocked.endless;
+  const unlocked = meta.unlocked.endless || !!endlessSave;
+  if (endlessSave && !meta.unlocked.endless) saveMeta({ unlocked: { endless: true, duel: true } });
   showOverlay(`<div class="card title-card">
     <h1>다각형 보석 광산</h1>
     <p class="sub">문제를 풀어 곡괭이를 모으고, 단서로 보석의 모양을 알아맞혀요!</p>
@@ -1112,6 +1120,10 @@ function loop(now) {
   const dt = Math.min(0.1, (now - lastT) / 1000);
   lastT = now;
   const t = now / 1000;
+  const saveStatus = $('saveStatus');
+  const storageMessages = SAVE_MESSAGES[session?.status];
+  const label = state === 'play' && game.mode !== 'battle' ? storageMessages || '' : '';
+  if (saveStatus.textContent !== label) saveStatus.textContent = label;
   if (state === 'play' && !paused && !document.hidden && !leaving) game.playTime += dt;
   if (game && game.mode === 'battle') battleTick();
   else if (state === 'play' && !paused && !document.hidden && !leaving && !timeUp && !reading) {
