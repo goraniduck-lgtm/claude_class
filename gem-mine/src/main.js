@@ -22,6 +22,7 @@ import { showMap, elevatorRide } from './ui/map.js';
 import { showCodex, codexCount } from './ui/codex.js';
 import { askNickname, runCredits } from './ui/ending.js';
 import { createNet } from './net/net.js';
+import { showRanks } from './ui/ranks.js';
 import { Battle, judge } from './battle/battle.js';
 import { lobbyHome, createOptions, joinCode, renderWaiting, modeText } from './ui/lobby.js';
 
@@ -776,7 +777,7 @@ function showTitle(preset = 0) {
       ${canContinue ? `<button class="big-btn" id="contBtn">이어 하기<small>${storySave ? stageName(game.stageData.stages[storySave.data.game.stageIndex]) : floorOf(st) + ' · ' + stageName(st)}</small></button>` : ''}
       <button class="big-btn ${canContinue ? 'alt' : ''}" id="newBtn">${canContinue ? '새로 하기' : '광산으로 출발'}</button>
     </div>
-    ${unlocked ? `<div class="title-modes"><button class="big-btn glow" id="endlessBtn">${endlessSave ? `무한 도전 이어 하기<small>무한 ${endlessSave.data.game.depth + 1}</small>` : `무한 도전${meta.endlessBest ? `<small>최고 ${meta.endlessBest.stages}스테이지</small>` : ''}`}</button>${endlessSave ? '<button class="ghost-btn" id="newEndless">무한 도전 처음부터</button>' : ''}<button class="big-btn glow alt" id="duelBtn">1대1 대결<small>친구와 겨루기</small></button></div>` : ''}
+    ${unlocked ? `<div class="title-modes"><button class="big-btn glow" id="endlessBtn">${endlessSave ? `무한 도전 이어 하기<small>무한 ${endlessSave.data.game.depth + 1}</small>` : `무한 도전${meta.endlessBest ? `<small>최고 ${meta.endlessBest.stages}스테이지</small>` : ''}`}</button>${endlessSave ? '<button class="ghost-btn" id="newEndless">무한 도전 처음부터</button>' : ''}<button class="big-btn glow alt" id="duelBtn">1대1 대결<small>친구와 겨루기</small></button><button class="big-btn glow alt" id="rankBtn">광산 게시판<small>무한 도전 순위</small></button></div>` : ''}
     <div class="title-sub"><button class="ghost-btn" id="codexBtn">보석 도감 ${cc.got}/${cc.total}</button><button class="ghost-btn" id="recBtn">학습 기록</button></div>
     <div class="dev"><label for="lessonSel">문제 범위</label><select id="lessonSel">${lopts}</select></div>
     ${TEACHER ? `<div class="dev"><label for="startSel">시험용: 바로 시작</label><select id="startSel">${opts}</select><button class="ghost-btn" id="devGo">시작</button>${unlocked ? '' : '<button class="ghost-btn" id="devUnlock">모드 열기</button>'}</div>` : ''}
@@ -814,6 +815,7 @@ function showTitle(preset = 0) {
     });
     $('newEndless')?.addEventListener('click', () => confirmEndlessRestart(() => showTitle(preset)));
     $('duelBtn').addEventListener('click', () => { initAudio(); sfx.tap(); openBattleLobby(); });
+    $('rankBtn').addEventListener('click', () => { initAudio(); sfx.tap(); openRanks(() => showTitle(preset)); });
   }
   if ($('devUnlock')) $('devUnlock').addEventListener('click', () => { sfx.tap(); saveMeta({ unlocked: { endless: true, duel: true } }); showTitle(preset); });
   if ($('devGo')) $('devGo').addEventListener('click', () => {
@@ -975,12 +977,26 @@ function stageFail() {
 }
 
 // 무한 도전은 한 번 실패하면 끝
-function endlessOver() {
+async function endlessOver() {
   const meta = loadMeta();
   const rec = { stages: game.depth, total: game.total, at: Date.now() };
   const best = meta.endlessBest;
   const isBest = !best || rec.stages > best.stages || (rec.stages === best.stages && rec.total > best.total);
-  if (isBest && (!session || session.current())) saveMeta({ endlessBest: rec });
+  const current = !session || session.current();
+  if (isBest && current) saveMeta({ endlessBest: rec });
+  // 새 기록이면 광산 게시판에 올린다 (별명이 없으면 먼저 묻는다)
+  let posted = null;
+  if (isBest && current && rec.stages > 0) {
+    let nick = meta.nickname;
+    if (!nick) {
+      nick = await askNickname(overlay, { current: '', sfx, title: '새 기록!', text: '광산 게시판에 올릴 <b>광부 별명</b>을 지어 주세요.', skip: '안 올릴래요' });
+      if (nick) saveMeta({ nickname: nick });
+    }
+    if (nick) {
+      showOverlay('<div class="card"><h2>광산 게시판에 올리는 중…</h2></div>');
+      posted = await postBest();
+    }
+  }
   const card = () => {
     showOverlay(`<div class="card">
       <h2>무한 도전 끝!</h2>
@@ -991,14 +1007,52 @@ function endlessOver() {
         <div class="stat"><b>${game.floorDef.name}</b>도착한 곳</div>
       </div>
       <p>${best && !isBest ? `최고 기록은 ${best.stages}스테이지 · ${best.total}점이에요.` : '이 태블릿의 최고 기록이에요!'}</p>
-      <p class="note">광산 게시판(순위판)은 다음 업데이트에서 열려요.</p>
-      <div class="row"><button class="big-btn" id="againBtn">다시 도전</button><button class="big-btn alt" id="homeBtn">처음 화면</button><button class="big-btn alt" id="recBtn">학습 기록</button></div>
+      ${posted === true ? '<p class="note">광산 게시판에 내 기록을 올렸어요!</p>' : posted === false ? '<p class="note">게시판에 연결하지 못했어요. 다음에 게시판을 열면 다시 올려요.</p>' : ''}
+      <div class="row"><button class="big-btn" id="againBtn">다시 도전</button><button class="big-btn alt" id="rankBtn">광산 게시판</button><button class="big-btn alt" id="homeBtn">처음 화면</button><button class="big-btn alt" id="recBtn">학습 기록</button></div>
     </div>`);
     $('againBtn').addEventListener('click', () => { sfx.tap(); startNewEndless(); });
+    $('rankBtn').addEventListener('click', () => { sfx.tap(); openRanks(card); });
     $('homeBtn').addEventListener('click', () => { sfx.tap(); game.mode = 'story'; showTitle(); });
     $('recBtn').addEventListener('click', () => { sfx.tap(); showRecord(card, 'run'); });
   };
   card();
+}
+
+// ---------- 광산 게시판 (무한 도전 순위) ----------
+async function getNet() {
+  if (!net || (net.fallback && !battle)) net = await createNet();
+  return net;
+}
+function rankId() {
+  let { rankId: id } = loadMeta();
+  if (!id) {
+    id = Array.from({ length: 16 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]).join('');
+    saveMeta({ rankId: id });
+  }
+  return id;
+}
+// 이 태블릿의 최고 기록을 아직 안 올렸으면 올린다. true 올림 / false 실패 / null 올릴 것 없음
+async function postBest() {
+  const meta = loadMeta();
+  const b = meta.endlessBest;
+  if (!b || !b.stages || !meta.nickname || meta.rankSent === b.at) return null;
+  try {
+    const n = await getNet();
+    if (n.fallback) return false; // 서버에 못 붙었으면 '올림'으로 표시하지 않고 다음에 다시 올린다
+    await n.submitRank(rankId(), { name: meta.nickname.slice(0, 12), stages: b.stages, total: b.total, at: b.at });
+    saveMeta({ rankSent: b.at });
+    return true;
+  } catch (e) { console.warn('게시판 올리기 실패', e); return false; }
+}
+async function openRanks(back) {
+  showOverlay('<div class="card"><h2>광산 게시판으로 가는 중…</h2></div>');
+  const n = await getNet();
+  await postBest();
+  await showRanks(overlay, {
+    load: () => n.loadRanks(), myId: rankId(), teacher: TEACHER, remove: (id) => n.removeRank(id), sfx,
+    note: n.kind === 'local' ? (n.fallback ? '게시판 서버에 연결하지 못해서 이 기기 안의 시험 게시판을 보여 줘요.' : '이 기기 안에서만 보이는 시험 게시판이에요.') : '',
+  });
+  back();
 }
 
 async function showEnding() {

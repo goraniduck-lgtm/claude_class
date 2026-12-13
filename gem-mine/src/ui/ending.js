@@ -10,15 +10,15 @@ const BUBBLES = {
 const CAPTIONS = { home: '① 금의환향', fake: '② 감정 결과는…', again: '③ 다시 광산으로' };
 const SCENE_MS = 6500;
 
-export function askNickname(overlay, { current = '', sfx }) {
+export function askNickname(overlay, { current = '', sfx, title = '최심층 정복!', text = '엔딩 크레딧에 올릴 <b>광부 별명</b>을 지어 주세요.', skip = '그냥 볼래요' }) {
   return new Promise((resolve) => {
     overlay.className = 'overlay';
     overlay.innerHTML = `<div class="card">
-      <h2>최심층 정복!</h2>
-      <p>엔딩 크레딧에 올릴 <b>광부 별명</b>을 지어 주세요.</p>
+      <h2>${title}</h2>
+      <p>${text}</p>
       <p class="note">실명 말고 별명을 적어요. (8글자까지)</p>
       <input id="nickIn" class="nick-in" maxlength="8" value="${escapeHtml(current)}" placeholder="예: 반짝 광부" autocomplete="off">
-      <div class="row"><button class="big-btn" id="nickOk">좋아요</button><button class="big-btn alt" id="nickSkip">그냥 볼래요</button></div>
+      <div class="row"><button class="big-btn" id="nickOk">좋아요</button><button class="big-btn alt" id="nickSkip">${skip}</button></div>
     </div>`;
     const inp = overlay.querySelector('#nickIn');
     const done = (v) => { if (sfx) sfx.tap(); resolve(v); };

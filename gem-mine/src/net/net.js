@@ -28,6 +28,10 @@ class LocalNet {
   emit(key) { for (const l of this.listeners) l(key); }
   read(k, d = null) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } }
   write(k, v) { localStorage.setItem(k, JSON.stringify(v)); this.emit(k); }
+  // 광산 게시판(같은 기기 시험용)
+  async loadRanks() { return Object.entries(this.read('gmnet.ranks', {})).map(([id, e]) => ({ id, ...e })); }
+  async submitRank(id, e) { const all = this.read('gmnet.ranks', {}); all[id] = e; this.write('gmnet.ranks', all); }
+  async removeRank(id) { const all = this.read('gmnet.ranks', {}); delete all[id]; this.write('gmnet.ranks', all); }
   roomKey(code) { return `gmnet.room.${code}`; }
   playerKey(code, role) { return `gmnet.room.${code}.${role}`; }
   evKey(code) { return `gmnet.ev.${code}`; }
@@ -117,6 +121,14 @@ class FirebaseNet {
   }
   now() { return Date.now() + this.offset; }
   r(path) { return this.m.ref(this.db, `${DB_ROOT}/${path}`); }
+
+  // 광산 게시판: 태블릿마다 한 줄 { name, stages, total, at }
+  async loadRanks() {
+    const s = await this.m.get(this.r('ranks'));
+    return Object.entries(s.val() || {}).map(([id, e]) => ({ id, ...e }));
+  }
+  async submitRank(id, e) { await this.m.set(this.r(`ranks/${id}`), e); }
+  async removeRank(id) { await this.m.remove(this.r(`ranks/${id}`)); }
 
   async createRoom(opts, player) {
     const { runTransaction, set, onDisconnect, remove } = this.m;

@@ -409,3 +409,33 @@ body.battle .combo-tag { top: auto; bottom: 6px; }
 .quit-ask .row { display: flex; gap: 14px; justify-content: center; margin-top: 14px; }
 .quit-ask .big-btn { min-width: 170px; }
 .vs-table tr.crit th, .vs-table tr.crit td { background: #fff3cf; font-weight: 700; }
+
+/* ---------- 광산 게시판 (무한 도전 순위) ---------- */
+.title-card .title-modes .big-btn { min-width: 0; flex: 1 1 0; }
+.title-card .title-modes { flex-wrap: wrap; }
+.title-card .title-modes #rankBtn { animation: none; }
+.rank-card { width: 720px; padding: 18px 26px 22px; }
+.rank-sign { display: inline-block; position: relative; margin: 0 auto 10px; padding: 8px 34px 10px; background: linear-gradient(#a8703f, #7a4a22); color: #fff3d6; border: 4px solid #4a2a12; border-radius: 10px; font-family: 'Black Han Sans', sans-serif; font-size: 38px; line-height: 1.05; box-shadow: 0 5px 0 #2b1709; transform: rotate(-1.2deg); }
+.rank-sign small { display: block; font-family: inherit; font-size: 17px; color: #ffd98a; letter-spacing: .02em; }
+.rank-sign::before, .rank-sign::after { content: ''; position: absolute; top: 12px; width: 10px; height: 10px; border-radius: 50%; background: #d9c39a; box-shadow: inset -2px -2px 0 #6b4423; }
+.rank-sign::before { left: 10px; } .rank-sign::after { right: 10px; }
+.rank-note { margin: 0 0 6px; font-size: 15px; color: #8a5a2b; }
+.rank-me { margin: 0 0 8px; font-size: 19px; }
+.rank-me b { color: #b5391f; font-size: 24px; }
+.rank-body { min-height: 120px; }
+.rank-empty { padding: 34px 10px; font-size: 19px; color: #6b4423; }
+.rank-list { list-style: none; margin: 0 0 12px; padding: 4px; max-height: 410px; overflow-y: auto; display: grid; gap: 6px; }
+.rank-row { display: grid; grid-template-columns: 52px minmax(0, 1fr) 128px 96px auto; align-items: center; gap: 8px; padding: 7px 12px; background: #fff7e6; border: 2px solid #d8b88a; border-radius: 10px; font-size: 19px; text-align: left; }
+.rank-row .rk-no { font-family: 'Black Han Sans', sans-serif; font-size: 26px; color: #6b4423; text-align: center; }
+.rank-row .rk-name { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-row .rk-name em { font-style: normal; margin-left: 8px; font-size: 14px; color: #fff; background: #b5391f; border-radius: 6px; padding: 1px 7px; vertical-align: 2px; }
+.rank-row .rk-st { text-align: right; color: #6b4423; white-space: nowrap; }
+.rank-row .rk-st b { font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: 26px; color: #2b1a0d; margin-right: 3px; }
+.rank-row .rk-tot { text-align: right; color: #8a6a45; font-size: 16px; white-space: nowrap; }
+.rank-row.m1 { background: linear-gradient(90deg, #ffe27a, #fff3c0); border-color: #d4a017; }
+.rank-row.m2 { background: linear-gradient(90deg, #e3e7ec, #f6f7f9); border-color: #9aa5b1; }
+.rank-row.m3 { background: linear-gradient(90deg, #f2c39a, #fbe6d2); border-color: #b87333; }
+.rank-row.m1 .rk-no, .rank-row.m2 .rk-no, .rank-row.m3 .rk-no { color: #4a2a12; }
+.rank-row.me { outline: 3px solid #b5391f; outline-offset: 1px; }
+.rk-del { font: inherit; font-size: 14px; padding: 4px 10px; border-radius: 8px; border: 2px solid #b5391f; background: #fff; color: #b5391f; }
+.title-card .title-modes .ghost-btn { flex: 0 0 auto; align-self: center; font-size: 16px; padding: 8px 10px; max-width: 120px; line-height: 1.25; }
