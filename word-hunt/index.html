@@ -371,8 +371,8 @@ const W = {
 
 const UNITS = [
  {id:'u4', name:'4단원', title:'책 속의 길을 따라', icon:'📚', rounds:[
-  {id:'warm',  tag:'몸풀기', title:'교과서 208쪽 낱말 퍼즐', icon:'📖', color:'#FF5D8F',
-   words:['처방','개봉','터득','수거'], fixed:['처개봉로','방프수니','터득거해']},
+  {id:'warm2', tag:'몸풀기', title:'교과서 208쪽 낱말 퍼즐', plain:true, icon:'📖', color:'#FF5D8F', base:5,
+   words:['처방','개봉','터득','수거']},
   {id:'r1', tag:'1판', title:S_YAK, icon:'💊', color:'#FF7A45', base:8,
    words:['처방','개봉','터득','수거','항생제','내성','비치','소비기한','폐의약품','부작용']},
   {id:'r2', tag:'2판', title:S_NE+' · '+S_GI, icon:'💬', color:'#3D7BFF', base:8,
@@ -398,7 +398,7 @@ const UNITS = [
 let unitKey = load('wh-unit','u6'); if(!UNITS.some(u=>u.id===unitKey)) unitKey='u6';
 const unit = () => UNITS.find(u=>u.id===unitKey);
 const rounds = () => unit().rounds;
-const fmtTitle = R => (R.id==='warm'||R.random||R.plain) ? R.title : '「'+R.title.replace(' · ','」 · 「')+'」';
+const fmtTitle = R => (R.random||R.plain) ? R.title : '「'+R.title.replace(' · ','」 · 「')+'」';
 
 const LEVELS = {
   easy:  {name:'🌱 쉬움', desc:'낱말이 보여요 · 가로·세로',           show:true,  diag:false, add:0, per:7},
@@ -656,7 +656,7 @@ function renderHome(){
     const b=document.createElement('div'); b.className='rcard'; b.setAttribute('role','button'); b.tabIndex=0; b.style.setProperty('--c',R.color);
     b.innerHTML=`<div class="ic">${R.icon}</div><span class="rn">${R.tag}</span>
       <div class="rt">${fmtTitle(R)}</div>
-      <div class="rw">${preview}${R.fixed?' · 교과서 판 그대로':''}</div>
+      <div class="rw">${preview}</div>
       <div class="rb">${best?starHTML(best.stars):starHTML(0)}<span>${best?'최고 '+best.time.toFixed(1)+'초':'도전 전'}<button class="rkbtn" type="button">🏆 랭킹</button></span></div>
       <div class="top1" data-b="${boardKey(R.id,levelKey)}"></div>`;
     b.onclick=e=>{ if(e.target.closest('.rkbtn')){ sfx.tap(); openRank(R); return; } ac(); sfx.tap(); startRound(idx); };
@@ -684,7 +684,7 @@ const board=$('#board'), cellsEl=$('#cells'), marksEl=$('#marks'), selEl=$('#sel
 
 function startRound(idx){
   const R=rounds()[idx], L=LEVELS[levelKey];
-  let list = R.random ? shuffle(rounds().filter(r=>r.base&&!r.random).flatMap(r=>r.words).filter((w,i,a)=>a.indexOf(w)===i)).slice(0,R.random) : R.words.slice();
+  let list = R.random ? shuffle(rounds().filter(r=>r.base&&!r.random&&r.id!=='warm2').flatMap(r=>r.words).filter((w,i,a)=>a.indexOf(w)===i)).slice(0,R.random) : shuffle(R.words.slice());
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('#game').classList.add('active');
   $('#result').classList.remove('on');
   $('#gRound').textContent=`${R.icon} ${unit().name} ${R.tag} · ${L.name}`;
@@ -763,7 +763,7 @@ function gridShape(n,longest){
 function layout(){
   if(!G||!$('#game').classList.contains('active')) return;
   const m=measure(); applyMode(m);
-  const cap=G.R.fixed?130:110;
+  const cap=Math.max(G.rows,G.cols)<=6?130:110;
   const cell=Math.max(26,Math.floor(Math.min(m.bw/G.cols,m.bh/G.rows,cap)));
   G.cell=cell;
   board.style.width=(cell*G.cols+16)+'px'; board.style.height=(cell*G.rows+16)+'px';
