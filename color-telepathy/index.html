@@ -698,7 +698,7 @@ function lobbyHtml(){
   const seg = (k, opts) => `<div class="seg">${opts.map(([v,l]) => `<button class="${st[k]===v?'on':''}" data-act="set" data-k="${k}" data-v="${v}" ${host?'':'disabled'}>${l}</button>`).join('')}</div>`;
   const hostName = (P()[m.host]||{}).name || '방장';
   return `<div class="lobby"><div class="colL">
-    <div class="codecard"><div class="lbl">방 코드</div><div class="code">${esc(S.code)}</div><div class="hint">친구들은 같은 주소에 들어와 이 코드를 넣어요</div></div>
+    <div class="codecard"><div class="lbl">방 코드</div><div class="code">${esc(S.code)}</div></div>
     <div class="lobby-act">${host
       ? `<button class="btn big" data-act="start" ${nOn<2?'disabled':''}>게임 시작!</button><span class="why">${nOn<2?'2명 이상 모이면 시작할 수 있어요':`${nOn}명이 함께해요`}</span>`
       : `<div class="wait"><div class="dotsload"><i></i><i></i><i></i></div><div class="big-title" style="font-size:24px">${esc(hostName)} 님이 시작하기를 기다리는 중</div></div>`}</div></div><div class="colR">
@@ -706,8 +706,7 @@ function lobbyHtml(){
       <h4>${host ? '놀이 설정 (방장만 바꿀 수 있어요)' : `놀이 설정 · ${esc(hostName)} 님이 정해요`}</h4>
       <div class="setrow"><span class="k">⏱ 시간 제한</span>${seg('time', [[0,'없음'],[60,'60초'],[90,'90초'],[120,'120초']])}</div>
       <div class="setrow"><span class="k">🎤 설명 차례</span>${seg('laps', [[1,'한 사람 1번'],[2,'2번'],[3,'3번'],[0,'끝없이']])}</div>
-      <div class="setrow"><span class="k">👀 색약 배려</span>${seg('cvd', [[true,'켜기'],[false,'끄기']])}
-        <span class="note">켜면 적녹색약 친구도 서로 구별할 수 있는 색끼리만 보기로 나와요.</span></div>
+      <div class="setrow"><span class="k">👀 색약 배려</span>${seg('cvd', [[true,'켜기'],[false,'끄기']])}</div>
     </div>
     <div class="box rules"><h4>놀이 방법</h4><ol>
       <li>돌아가며 한 명씩 <b>설명하는 사람</b>이 돼요.</li>
