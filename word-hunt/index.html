@@ -145,6 +145,37 @@ button{font-family:'Jua',sans-serif;cursor:pointer;color:var(--ink)}
   .playarea{padding:10px;gap:10px}
 }
 
+/* ---------- 랭킹 ---------- */
+.mebar{margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:17px}
+.mebar b{font-family:'Jua',sans-serif;font-weight:normal;font-size:20px}
+.nm-in{font-family:'Jua',sans-serif;font-size:19px;border:3px solid var(--line);border-radius:12px;padding:6px 10px;width:min(200px,50vw);background:#fff;color:var(--ink)}
+.pill{font-family:'Jua',sans-serif;border:3px solid var(--line);border-radius:999px;padding:5px 14px;font-size:16px;background:#fff;box-shadow:0 3px 0 var(--line)}
+.pill.y{background:var(--yellow)}.pill.b{background:var(--blue);color:#fff}.pill.r{background:#FF6B6B;color:#fff}
+.pill:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.rcard{cursor:pointer}
+.rcard .top1{margin-top:6px;font-family:'Jua',sans-serif;font-size:15px;color:#8A5A00;min-height:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rcard .rkbtn{font-family:'Jua',sans-serif;font-size:15px;border:2px solid var(--line);border-radius:999px;padding:3px 12px;background:var(--yellow);margin-left:8px}
+.rk-wrap{display:flex;flex-direction:column;gap:8px}
+.rk-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.rk-head h3{font-family:'Jua',sans-serif;font-weight:normal;margin:0;font-size:20px}
+.rk-me{font-size:16px}.rk-me b{font-family:'Jua',sans-serif;font-weight:normal;color:var(--blue);font-size:20px}
+.rk-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.rk-row{display:flex;align-items:center;gap:10px;border:2px solid #E6E1D6;border-radius:12px;padding:6px 10px;background:#fff}
+.rk-row.me{border-color:var(--blue);background:#EEF4FF;border-width:3px}
+.rk-no{font-family:'Jua',sans-serif;min-width:36px;text-align:center;font-size:21px}
+.rk-name{flex:1;min-width:0;font-family:'Jua',sans-serif;font-size:19px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-name em{font-style:normal;font-size:13px;background:var(--blue);color:#fff;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.rk-time{font-family:'Jua',sans-serif;color:var(--orange);font-size:19px;white-space:nowrap}
+.rk-sc{color:var(--soft);font-size:13px;white-space:nowrap}
+.rk-del{font-family:'Jua',sans-serif;border:2px solid #FF6B6B;color:#FF6B6B;background:#fff;border-radius:999px;padding:2px 10px;font-size:14px}
+.rk-empty{color:var(--soft);font-size:16px;padding:10px 0;text-align:center}
+.rk-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;background:#FFF9EC;border:2px dashed #D9B57A;border-radius:14px;padding:10px}
+#resRank{margin-bottom:8px;padding-bottom:10px;border-bottom:3px dashed #E6E1D6}
+#rankModal{position:fixed;inset:0;z-index:75;display:none;align-items:center;justify-content:center;background:rgba(43,45,66,.55);padding:16px}
+#rankModal.on{display:flex}
+#rankModal .rbox{max-width:560px}
+#rankModal .rlist{padding:14px 16px}
+
 /* ---------- 효과 ---------- */
 #fx{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
 .pt{position:absolute;font-size:22px;will-change:transform,opacity}
@@ -197,6 +228,7 @@ button{font-family:'Jua',sans-serif;cursor:pointer;color:var(--ink)}
     <div class="bolt">⚡</div>
     <h1>번개 <span>낱말</span> 사냥</h1>
     <p id="heroSub">4학년 2학기 국어 · 어려운 낱말을 누가 누가 빨리 찾을까?</p>
+    <div class="mebar" id="meBar"></div>
   </header>
 
   <div class="sec-title">① 단원을 골라요</div>
@@ -239,6 +271,7 @@ button{font-family:'Jua',sans-serif;cursor:pointer;color:var(--ink)}
 <div id="fx"></div>
 <div id="countdown"><div id="cdNum">3</div></div>
 <div id="result"></div>
+<div id="rankModal"></div>
 
 <script>
 /* =========================================================
@@ -384,6 +417,150 @@ function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 let levelKey=load('wh4-level','normal'); if(!LEVELS[levelKey]) levelKey='normal';
 let soundOn=load('wh4-sound',true);
 
+/* =========================================================
+   랭킹 — Firebase 실시간 데이터베이스(quiz-bomool 프로젝트)의 wordHunt 칸에만 씀
+   wordHunt/ranks/{판id_난이도}/{기기id} = {name, time, score, stars, at}
+   태블릿마다 판·난이도별 최고 기록 한 줄. 선생님은 주소 끝에 #teacher → 지우기 버튼
+   ========================================================= */
+const FB_CONFIG = {
+  apiKey: 'AIzaSyBO7Leif6VpWudYEUSIR3RrTuu0_zb3W4w',
+  authDomain: 'quiz-bomool.firebaseapp.com',
+  databaseURL: 'https://quiz-bomool-default-rtdb.asia-southeast1.firebasedatabase.app',
+  projectId: 'quiz-bomool',
+  storageBucket: 'quiz-bomool.firebasestorage.app',
+  messagingSenderId: '945779894656',
+  appId: '1:945779894656:web:2c8b6628d247cfe4137965',
+};
+const FB_VER='10.12.2';
+const TEACHER = (()=>{try{return location.hash==='#teacher'}catch(e){return false}})();
+const FORCE_LOCAL = (()=>{try{return /localnet/.test(location.search)}catch(e){return false}})();
+let myId = load('wh-id',null);
+if(!myId){ myId='d'+Date.now().toString(36)+Math.random().toString(36).slice(2,8); save('wh-id',myId); }
+let myName = load('wh-name','');
+const cleanName = v => String(v||'').replace(/[<>&"'`\/\\.#$\[\]]/g,'').replace(/\s+/g,' ').trim().slice(0,10);
+const boardKey = (rid,lv) => `${rid}_${lv}`;
+const sortRk = o => Object.entries(o||{}).map(([id,e])=>Object.assign({id},e))
+  .filter(e=>e && typeof e.time==='number' && typeof e.name==='string' && e.name)
+  .sort((a,b)=>a.time-b.time || b.score-a.score || a.at-b.at);
+
+function localNet(fallback){
+  const K='wh-localranks', all=()=>load(K,{});
+  return {kind:'local', fallback,
+    async loadAll(){ return all(); },
+    async load(b){ return sortRk(all()[b]); },
+    async put(b,id,e){ const a=all(); (a[b]=a[b]||{})[id]=e; save(K,a); },
+    async remove(b,id){ const a=all(); if(a[b]) delete a[b][id]; save(K,a); },
+    async clear(b){ const a=all(); delete a[b]; save(K,a); }};
+}
+async function connectNet(){
+  if(FORCE_LOCAL) return localNet(false);
+  try{
+    const appMod = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-app.js`);
+    const m = await import(`https://www.gstatic.com/firebasejs/${FB_VER}/firebase-database.js`);
+    const app = appMod.getApps().find(a=>a.name==='wordHunt') || appMod.initializeApp(FB_CONFIG,'wordHunt');
+    const db = m.getDatabase(app);
+    await new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('timeout')),6000);
+      m.onValue(m.ref(db,'.info/connected'), s=>{ if(s.val()===true){ clearTimeout(t); res(); } }); });
+    const r = p => m.ref(db,'wordHunt/'+p);
+    return {kind:'firebase',
+      async loadAll(){ return (await m.get(r('ranks'))).val()||{}; },
+      async load(b){ return sortRk((await m.get(r('ranks/'+b))).val()); },
+      async put(b,id,e){ await m.set(r(`ranks/${b}/${id}`), e); },
+      async remove(b,id){ await m.remove(r(`ranks/${b}/${id}`)); },
+      async clear(b){ await m.remove(r('ranks/'+b)); }};
+  }catch(e){ console.warn('랭킹 서버 연결 실패',e); return localNet(true); }
+}
+let netP=null, netTriedAt=0;
+async function getNet(){
+  // 연결에 실패했으면 30초 동안은 다시 시도하지 않고 기기 기록만 씀
+  if(netP){ const n=await netP; if(!n.fallback || Date.now()-netTriedAt<30000) return n; }
+  netTriedAt=Date.now(); netP=connectNet(); const n=await netP; netTriedAt=Date.now(); return n;
+}
+/* 이 기기의 최고 기록을 아직 안 올렸으면 올림 */
+async function syncBoard(rid,lv){
+  const key=`wh4:${rid}:${lv}`, best=load(key,null);
+  if(!best || !myName) return;
+  if(best.sent===myName) return;
+  const n=await getNet(); if(n.fallback) return;
+  await n.put(boardKey(rid,lv), myId, {name:myName, time:Math.round(best.time*10)/10, score:best.score||0, stars:best.stars||1, at:Date.now()});
+  best.sent=myName; save(key,best);
+}
+const escH = v => String(v).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function rankRows(list, max=10){
+  if(!list.length) return '<p class="rk-empty">아직 올라온 기록이 없어요. 첫 번째 주인공이 되어 봐요! 🏁</p>';
+  const medal=['🥇','🥈','🥉'];
+  let shown=list.slice(0,max); const mi=list.findIndex(e=>e.id===myId);
+  const row=(e,k)=>`<li class="rk-row${e.id===myId?' me':''}"><span class="rk-no">${k<3?medal[k]:k+1}</span>
+      <span class="rk-name">${escH(e.name)}${e.id===myId?'<em>나</em>':''}</span>
+      <span class="rk-time">${e.time.toFixed(1)}초</span><span class="rk-sc">${'⭐'.repeat(e.stars||1)} ${e.score||0}점</span>
+      ${TEACHER?`<button class="rk-del" data-id="${escH(e.id)}">지우기</button>`:''}</li>`;
+  let html=shown.map(row).join('');
+  if(mi>=max) html+=`<li class="rk-empty">⋯</li>`+row(list[mi],mi);
+  return `<ol class="rk-list">${html}</ol>`;
+}
+/* 랭킹 영역 그리기: box 안에 이름 입력/목록 */
+async function fillRank(box, rid, lv, opt={}){
+  const L=LEVELS[lv];
+  const head=`<div class="rk-head"><h3>🏆 ${opt.title||'이 판 랭킹'} <small style="font-size:14px;color:var(--soft)">${L.name}</small></h3>
+    <button class="pill" data-act="reload">새로 보기</button></div>`;
+  if(!myName){
+    box.innerHTML=`<div class="rk-wrap">${head}<div class="rk-form"><span>랭킹에 쓸 이름</span>
+      <input class="nm-in" maxlength="10" placeholder="이름이나 별명"><button class="pill y" data-act="setname">이름 정하기</button></div>
+      <div class="rk-body"></div></div>`;
+  } else box.innerHTML=`<div class="rk-wrap">${head}<div class="rk-body"><p class="rk-empty">랭킹을 불러오는 중…</p></div></div>`;
+  box.querySelector('[data-act=reload]').onclick=()=>{sfx.tap(); fillRank(box,rid,lv,opt);};
+  const nb=box.querySelector('[data-act=setname]');
+  if(nb){ const inp=box.querySelector('.nm-in');
+    const go=()=>{ const v=cleanName(inp.value); if(!v){inp.focus();return;} myName=v; save('wh-name',v); sfx.tap(); renderMe(); fillRank(box,rid,lv,opt); };
+    nb.onclick=go; inp.onkeydown=e=>{ if(e.key==='Enter') go(); };
+  }
+  const body=box.querySelector('.rk-body');
+  let n, list;
+  try{
+    await syncBoard(rid,lv).catch(e=>console.warn('기록 올리기 실패',e));
+    n=await getNet(); list=await n.load(boardKey(rid,lv));
+  }catch(e){ console.warn(e); body.innerHTML='<p class="rk-empty">랭킹을 불러오지 못했어요. 인터넷이 되는지 확인하고 새로 보기를 눌러요.</p>'; return; }
+  if(!box.isConnected) return;
+  if(n.fallback){ body.innerHTML='<p class="rk-empty">랭킹 서버에 연결하지 못했어요. 인터넷이 되는지 확인하고 잠시 뒤 새로 보기를 눌러요. 내 기록은 기기에 남아 있다가 연결되면 올라가요.</p>'; return; }
+  const mi=list.findIndex(e=>e.id===myId);
+  body.innerHTML=
+    (mi>=0?`<p class="rk-me">내 순위 <b>${mi+1}위</b> / ${list.length}명</p>`:'')+rankRows(list, opt.max||10)+
+    (TEACHER&&list.length?`<div style="text-align:right;margin-top:6px"><button class="pill r" data-act="clear">이 판 랭킹 모두 지우기</button></div>`:'');
+  body.querySelectorAll('.rk-del').forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await n.remove(boardKey(rid,lv), b.dataset.id); }catch(e){console.warn(e)} rankCache=null; fillRank(box,rid,lv,opt); });
+  const cb=body.querySelector('[data-act=clear]');
+  if(cb) cb.onclick=async()=>{ if(cb.dataset.ok!=='1'){ cb.dataset.ok='1'; cb.textContent='한 번 더 누르면 모두 지워져요'; return; }
+    cb.disabled=true; try{ await n.clear(boardKey(rid,lv)); }catch(e){console.warn(e)} rankCache=null; fillRank(box,rid,lv,opt); };
+}
+function openRank(R){
+  const m=$('#rankModal');
+  m.innerHTML=`<div class="rbox"><div class="rtop"><h2>${R.icon} ${unit().name} ${R.tag}</h2><div class="rmsg">${fmtTitle(R)}</div></div>
+    <div class="rlist" id="rkBox"></div><div class="rbtns"><button class="bigbtn" id="rkClose">닫기</button><button class="bigbtn main" id="rkPlay">▶ 이 판 하기</button></div></div>`;
+  m.classList.add('on');
+  fillRank($('#rkBox'), R.id, levelKey, {max:30});
+  $('#rkClose').onclick=()=>{ sfx.tap(); m.classList.remove('on'); renderHome(); };
+  $('#rkPlay').onclick=()=>{ sfx.tap(); m.classList.remove('on'); ac(); startRound(rounds().indexOf(R)); };
+  m.onclick=e=>{ if(e.target===m){ m.classList.remove('on'); renderHome(); } };
+}
+/* 시작 화면 판 카드마다 1위 보여 주기 (한 번에 모두 불러와 20초 동안 다시 씀) */
+let rankCache=null, rankCacheAt=0;
+async function loadTop1(){
+  if(rankCache && Date.now()-rankCacheAt<20000) return rankCache;
+  const n=await getNet(); const all=await n.loadAll();
+  rankCache={}; for(const [b,o] of Object.entries(all||{})){ const l=sortRk(o); if(l.length) rankCache[b]={top:l[0], me:l.findIndex(e=>e.id===myId), n:l.length}; }
+  rankCacheAt=Date.now(); return rankCache;
+}
+function renderMe(){
+  const bar=$('#meBar'); if(!bar) return;
+  if(myName && !bar.dataset.edit){
+    bar.innerHTML=`🙋 랭킹 이름 <b>${escH(myName)}</b> <button class="pill" id="meEdit">바꾸기</button>${TEACHER?' <span class="pill r">선생님 모드</span>':''}`;
+    $('#meEdit').onclick=()=>{ sfx.tap(); bar.dataset.edit='1'; renderMe(); };
+  } else {
+    bar.innerHTML=`🙋 랭킹에 쓸 이름 <input class="nm-in" id="meIn" maxlength="10" placeholder="이름이나 별명" value="${escH(myName)}"> <button class="pill y" id="meSave">정하기</button>`;
+    const go=()=>{ const v=cleanName($('#meIn').value); if(!v){$('#meIn').focus();return;} myName=v; save('wh-name',v); delete bar.dataset.edit; sfx.tap(); rankCache=null; renderMe(); renderHome(); };
+    $('#meSave').onclick=go; $('#meIn').onkeydown=e=>{ if(e.key==='Enter') go(); };
+  }
+}
+
 /* ---------- 소리 (Web Audio) ---------- */
 let AC=null;
 function ac(){ if(!AC){try{AC=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}} if(AC&&AC.state==='suspended'){AC.resume().catch(()=>{})} return AC; }
@@ -475,14 +652,29 @@ function renderHome(){
   rounds().forEach((R,idx)=>{
     const best=load(`wh4:${R.id}:${levelKey}`,null);
     const preview=R.random?'1~4판 낱말 가운데 무작위':R.words.length+'개 낱말';
-    const b=document.createElement('button'); b.className='rcard'; b.style.setProperty('--c',R.color);
+    const b=document.createElement('div'); b.className='rcard'; b.setAttribute('role','button'); b.tabIndex=0; b.style.setProperty('--c',R.color);
     b.innerHTML=`<div class="ic">${R.icon}</div><span class="rn">${R.tag}</span>
       <div class="rt">${fmtTitle(R)}</div>
       <div class="rw">${preview}${R.fixed?' · 교과서 판 그대로':''}</div>
-      <div class="rb">${best?starHTML(best.stars):starHTML(0)}<span>${best?'최고 '+best.time.toFixed(1)+'초':'도전 전'}</span></div>`;
-    b.onclick=()=>{ac(); sfx.tap(); startRound(idx);};
+      <div class="rb">${best?starHTML(best.stars):starHTML(0)}<span>${best?'최고 '+best.time.toFixed(1)+'초':'도전 전'}<button class="rkbtn" type="button">🏆 랭킹</button></span></div>
+      <div class="top1" data-b="${boardKey(R.id,levelKey)}"></div>`;
+    b.onclick=e=>{ if(e.target.closest('.rkbtn')){ sfx.tap(); openRank(R); return; } ac(); sfx.tap(); startRound(idx); };
     rs.appendChild(b);
   });
+  renderMe();
+  const lvNow=levelKey;
+  // 아직 안 올린 내 기록을 올리고, 카드마다 1위 표시
+  (async()=>{
+    try{
+      for(const R of rounds()) await syncBoard(R.id,lvNow).catch(()=>{});
+      const top=await loadTop1();
+      if(lvNow!==levelKey) return;
+      document.querySelectorAll('.rcard .top1').forEach(el=>{
+        const t=top[el.dataset.b];
+        el.innerHTML = t ? `👑 1위 ${escH(t.top.name)} ${t.top.time.toFixed(1)}초${t.me>=0?` · 나 ${t.me+1}위/${t.n}명`:''}` : '<span style="color:var(--soft)">아직 랭킹 기록이 없어요</span>';
+      });
+    }catch(e){ console.warn(e); }
+  })();
 }
 
 /* ---------- 게임 ---------- */
@@ -768,7 +960,8 @@ function showResult(){
   const key=`wh4:${G.R.id}:${levelKey}`, best=load(key,null);
   const isNew=!best||t<best.time;
   if(isNew) save(key,{time:t,score:G.score,stars:Math.max(stars,best?best.stars:0)});
-  else if(stars>best.stars) save(key,Object.assign(best,{stars}));
+  else if(stars>best.stars) save(key,Object.assign(best,{stars,sent:''}));
+  rankCache=null;
   const msg=stars===3?'번개처럼 빨라요! ⚡ 낱말 사냥 대장!':stars===2?'아주 잘했어요! 한 번 더 하면 별 3개도 문제없어요.':'낱말을 모두 찾았어요! 다시 도전해서 기록을 줄여 봐요.';
   const hasNext=G.idx<rounds().length-1;
   const r=$('#result');
@@ -785,7 +978,7 @@ function showResult(){
       ${isNew&&best?'<div class="newrec">🏆 신기록!</div>':''}
       <div class="rmsg" style="font-size:13px;margin-top:6px">별 3개 기준: ${target}초 안에 모두 찾기</div>
     </div>
-    <div class="rlist"><h3>📒 오늘 찾은 낱말 다시 보기</h3>
+    <div class="rlist"><div id="resRank"></div><h3>📒 오늘 찾은 낱말 다시 보기</h3>
       ${G.words.map((w,i)=>`<div class="ritem" style="--c:${G.color[i]}"><b>${w.show}</b>${w.m}<div class="e">✏️ ${w.ex}</div></div>`).join('')}
     </div>
     <div class="rbtns">
@@ -797,10 +990,12 @@ function showResult(){
   $('#rHome').onclick=()=>{sfx.tap();goHome()};
   $('#rAgain').onclick=()=>{sfx.tap();startRound(G.idx)};
   if(hasNext) $('#rNext').onclick=()=>{sfx.tap();startRound(G.idx+1)};
+  fillRank($('#resRank'), G.R.id, levelKey, {max:10});
 }
 function goHome(){
   if(G){G.running=false;} cancelAnimationFrame(rafId); sel=null; anchor=null;
   $('#result').classList.remove('on'); $('#countdown').classList.remove('on');
+  fx.innerHTML='';
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('#home').classList.add('active');
   renderHome();
 }
