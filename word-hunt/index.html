@@ -278,7 +278,8 @@ button{font-family:'Jua',sans-serif;cursor:pointer;color:var(--ink)}
    낱말 데이터 (4학년 2학기 국어 4단원 「책 속의 길을 따라」)
    g: 판에 숨길 글자 / show: 화면에 보일 낱말 / m: 뜻 / ex: 예문 / page: 교과서 '낱말 알기' 쪽
    ========================================================= */
-const S_RR='랑랑별 때때롱', S_BS='방 씨 규수의 이야기', S_SV='당나귀 실베스터와 요술 조약돌', S_DH='당나귀, 황소 그리고 농부', S_U6='6단원 「상상의 날개」 공부 낱말';
+const S_DONG='동혁이의 경제 배우기', S_DUG='두근두근', S_LET='편지의 역사', S_U5='@5단원에서 배우는 낱말';
+const S_RR='랑랑별 때때롱', S_BS='방 씨 규수의 이야기', S_SV='당나귀 실베스터와 요술 조약돌', S_DH='당나귀, 황소 그리고 농부', S_U6='@6단원에서 배우는 낱말';
 const S_YAK='약, 잘 쓰고 잘 버리는 방법', S_NE='네 생각을 솔직히 말해', S_GI='기뻐의 비밀', S_HW='화살나무를 아시나요?', S_JJ='저작권을 왜 지켜야 하나요?';
 
 const W = {
@@ -366,7 +367,81 @@ const W = {
   뒷이야기:{m:'이야기의 뒤에 이어지는 이야기.',ex:'책을 다 읽고 주인공의 뒷이야기를 써 보았다.',src:S_U6},
   일화:{m:'세상에 널리 알려지지 않은 흥미 있는 이야기.',ex:'이순신 장군의 어린 시절 일화를 읽었다.',src:S_U6},
   성격:{m:'사람이 가진 고유한 성질이나 됨됨이.',ex:'인물의 말과 행동을 보면 성격을 알 수 있다.',src:S_U6},
-  흐름:{m:'어떤 일이 이어져 나아가는 줄기.',ex:'이야기의 흐름을 생각하며 다음 장면을 상상했다.',src:S_U6}
+  흐름:{m:'어떤 일이 이어져 나아가는 줄기.',ex:'이야기의 흐름을 생각하며 다음 장면을 상상했다.',src:S_U6},
+
+  /* ===== 4단원 국어활동 「동혁이의 경제 배우기」 ===== */
+  경제:{m:'사람들이 살아가는 데 필요한 물건과 서비스를 만들고 쓰는 모든 활동.',ex:'용돈을 계획을 세워 쓰는 것도 경제 활동이다.',src:S_DONG,act:1},
+  경쟁:{m:'같은 목적에 대하여 이기거나 앞서려고 서로 겨룸.',ex:'두 빵집이 경쟁하듯 빵값을 내렸다.',src:S_DONG,act:1},
+  비용:{m:'물건을 만들거나 어떤 일을 하는 데 드는 돈.',ex:'체험 학습에 드는 비용을 미리 알아보았다.',src:S_DONG,act:1},
+  원룟값:{m:'어떤 물건을 만드는 데 들어가는 재룟값.',ex:'밀가루 값이 올라서 빵의 원룟값도 올랐다.',src:S_DONG,act:1},
+  임금:{m:'근로자가 일한 대가로 사용자에게 받는 돈이나 물품.',ex:'일한 만큼 알맞은 임금을 받아야 한다.',src:S_DONG,act:1},
+  운반비:{m:'물건 따위를 옮겨 나르는 데 드는 비용.',ex:'무거운 짐을 택배로 보내느라 운반비가 많이 들었다.',src:S_DONG,act:1},
+  할인:{m:'일정한 값에서 얼마를 뺌.',ex:'문구점에서 공책을 할인해서 싸게 샀다.',src:S_DONG,act:1},
+  가뭄:{m:'오랫동안 계속하여 비가 내리지 않아 메마른 날씨.',ex:'가뭄이 오래 이어져 논바닥이 갈라졌다.',src:S_DONG,act:1},
+  소득:{m:'사람들이 일을 해서 번 돈.',ex:'삼촌은 과일 농사를 지어 소득을 얻는다.',src:S_DONG,act:1},
+  소비:{m:'필요한 물건을 돈을 내고 사는 것.',ex:'꼭 필요한 물건만 사는 똑똑한 소비를 하자.',src:S_DONG,act:1},
+  예금:{m:'돈을 은행에 맡겨 두는 것.',ex:'설날에 받은 세뱃돈을 은행에 예금했다.',src:S_DONG,act:1},
+  이자:{m:'남에게 돈을 빌려 쓴 대가로 치르는 일정한 비율의 돈.',ex:'은행에 맡겨 둔 돈에 이자가 붙었다.',src:S_DONG,act:1},
+
+  /* ===== 5단원 「오가는 마음」 ===== */
+  그림말:{m:'글자 대신 그림으로 생각이나 마음을 나타내는 말.',ex:'고맙다는 말 뒤에 웃는 얼굴 그림말을 붙여 보냈다.',src:S_U5},
+  줄임말:{m:'낱말의 일부를 줄여서 짧게 만든 말.',ex:'할머니께서는 내가 보낸 줄임말을 알아보지 못하셨다.',src:S_U5},
+  신조어:{m:'새로 생긴 말.',ex:'신조어는 모르는 사람이 많아서 뜻이 잘 전해지지 않을 때가 있다.',src:S_U5},
+  비속어:{m:'점잖지 못하고 거친 말.',ex:'대화방에서는 비속어 대신 바르고 고운 말을 써야 한다.',src:S_U5},
+  댓글:{m:'인터넷에 올린 글 아래에 짧게 덧붙이는 글.',ex:'친구가 올린 그림에 칭찬하는 댓글을 달았다.',src:S_U5},
+  누리소통망:{show:'누리 소통망',m:'인터넷에서 여러 사람이 소식을 나누고 소통하는 서비스.',ex:'누리 소통망에 사진을 올릴 때는 친구에게 먼저 허락을 받는다.',src:S_U5},
+  대화방:{m:'여러 사람이 온라인에서 함께 이야기를 나누는 곳.',ex:'모둠 친구들과 대화방에서 과제를 의논했다.',src:S_U5},
+  예절:{m:'예의를 갖추어 지켜야 하는 바른 행동.',ex:'온라인에서도 얼굴을 보고 말할 때처럼 예절을 지켜야 한다.',src:S_U5},
+  존중:{m:'높이어 귀중하게 대함.',ex:'서로의 생각을 존중하며 이야기를 나누었다.',src:S_U5},
+  배려:{m:'도와주거나 보살펴 주려고 마음을 씀.',ex:'늦은 밤에는 친구를 배려해서 메시지를 보내지 않았다.',src:S_U5},
+
+  첫인사:{m:'편지의 처음에 받는 사람에게 하는 인사.',ex:'편지의 첫인사로 할머니께 안부를 여쭈었다.',src:S_U5},
+  끝인사:{m:'편지를 마무리하며 하는 인사.',ex:'‘늘 건강하세요.’라는 끝인사로 편지를 마무리했다.',src:S_U5},
+  추신:{m:'편지를 다 쓴 뒤에 더 하고 싶은 말을 덧붙일 때 그 앞에 쓰는 말.',ex:'편지를 다 쓰고 나서 빠뜨린 말을 추신으로 덧붙였다.',src:S_U5},
+  안부:{m:'어떤 사람이 편안하게 잘 지내는지에 대한 소식.',ex:'멀리 사시는 삼촌께 전화로 안부를 여쭈었다.',src:S_U5},
+  높임표현:{show:'높임 표현',m:'듣는 사람이나 말하는 대상을 높여서 나타내는 표현.',ex:'선생님께 드리는 편지라서 높임 표현을 바르게 썼다.',src:S_U5},
+  정성:{m:'온갖 힘을 다하려는 참되고 성실한 마음.',ex:'정성을 다해 손 편지를 썼다.',src:S_U5},
+  생신:{m:'‘생일’을 높여 이르는 말.',ex:'할아버지 생신에 온 가족이 모였다.',src:S_U5},
+  편찮다:{m:'‘아프다’를 높여 이르는 말.',ex:'할머니께서 편찮으셔서 병원에 다녀오셨다.',src:S_U5},
+  독후감:{m:'책을 읽고 난 뒤의 느낌을 적은 글.',ex:'책을 읽고 독후감을 써서 냈다.',src:S_U5},
+  진심:{m:'거짓이 없는 참된 마음.',ex:'진심을 담아 친구에게 사과 편지를 썼다.',src:S_U5},
+
+  밟다:{m:'발을 들었다 놓으면서 어떤 것 위를 디디고 누르다.',ex:'실수로 친구의 발을 밟아서 사과했다.',src:S_U5,page:251},
+  넓다:{m:'면이나 바닥의 크기가 크다.',ex:'운동장이 넓어서 마음껏 뛰어놀 수 있다.',src:S_U5},
+  짧다:{m:'공간이나 시간의 양 끝 사이가 가깝다.',ex:'쉬는 시간이 너무 짧게 느껴졌다.',src:S_U5},
+  얇다:{m:'두께가 두껍지 않다.',ex:'날씨가 따뜻해서 얇은 옷을 입었다.',src:S_U5},
+  떫다:{m:'덜 익은 감의 맛처럼 거세고 텁텁한 맛이 있다.',ex:'덜 익은 감을 먹었더니 떫은맛이 났다.',src:S_U5,page:251},
+  엷다:{m:'빛깔이 진하지 않다.',ex:'엷은 분홍색으로 하늘을 칠했다.',src:S_U5,page:251},
+  여덟:{m:'일곱에 하나를 더한 수.',ex:'문어는 다리가 여덟 개이다.',src:S_U5},
+  넓이:{m:'평평한 면이 차지하는 크기.',ex:'우리 교실의 넓이를 재어 보았다.',src:S_U5,page:251},
+  밟히다:{m:'남의 발에 밟음을 당하다.',ex:'복잡한 버스 안에서 발이 밟혔다.',src:S_U5},
+  넓적하다:{m:'판판하고 얇으면서 꽤 넓다.',ex:'넓적한 돌 위에 앉아서 쉬었다.',src:S_U5},
+
+  /* ===== 5단원 국어활동 「편지의 역사」 ===== */
+  글월:{m:'글이나 문장. 편지를 이르는 순우리말로도 써요.',ex:'옛사람들은 편지를 글월이라고도 불렀다.',src:S_LET,act:1},
+  천리면목:{m:'천 리 밖에서도 얼굴을 보는 것과 같다는 뜻으로, 편지를 이르던 말.',ex:'멀리 있어도 얼굴을 보는 것 같아서 편지를 천리면목이라고 했다.',src:S_LET,act:1},
+  축적:{m:'지식, 경험 따위를 모아서 쌓음.',ex:'오랫동안 축적한 경험 덕분에 할아버지는 날씨를 잘 맞히신다.',src:S_LET,act:1},
+  점토판:{m:'부드럽고 차진 흙으로 만든 판.',ex:'옛날 사람들은 점토판에 글자를 새겨 기록했다.',src:S_LET,act:1},
+  파피루스:{m:'이집트에서 파피루스 풀 줄기의 섬유로 만든 종이.',ex:'고대 이집트 사람들은 파피루스에 글을 썼다.',src:S_LET,act:1},
+  양피지:{m:'양의 가죽을 얇게 펴서 말려 글을 쓰는 데 쓰던 재료.',ex:'박물관에서 양피지에 쓴 오래된 책을 보았다.',src:S_LET,act:1},
+  목간:{m:'글을 적은 나뭇조각. 종이가 없던 시대에 문서나 편지로 쓰였어요.',ex:'옛 궁터에서 글씨가 적힌 목간이 발견되었다.',src:S_LET,act:1},
+  죽간:{m:'종이가 발명되기 전에 글자를 기록하던 대나무 조각.',ex:'죽간에 적힌 글을 읽으려면 대나무 조각을 차례대로 펼쳐야 했다.',src:S_LET,act:1},
+  전성시대:{m:'형세나 세력 따위가 한창 왕성한 시대.',ex:'전화기가 널리 쓰이기 전까지는 편지의 전성시대였다.',src:S_LET,act:1},
+  집배원:{m:'우편물을 모아서 배달하는 사람.',ex:'집배원 아저씨께서 소포를 배달해 주셨다.',src:S_LET,act:1},
+  우정총국:{m:'1884년에 세운, 우리나라에서 처음으로 우편 업무를 맡은 관청.',ex:'우리나라 최초의 우체통은 우정총국이 세워질 때 함께 설치되었다.',src:S_LET,act:1},
+
+  /* ===== 6단원 국어활동 「두근두근」·「당나귀 실베스터와 요술 조약돌」 ===== */
+  부끄럼쟁이:{m:'부끄러움을 잘 타는 사람.',ex:'부끄럼쟁이 동생은 손님이 오시면 엄마 뒤에 숨는다.',src:S_DUG,act:1},
+  허둥지둥:{m:'정신을 차리지 못하고 이리저리 갈팡질팡하는 모양.',ex:'늦잠을 자서 허둥지둥 학교에 갔다.',src:S_DUG,act:1},
+  애간장:{m:'몹시 걱정하는 마음. ‘애간장을 태우다’는 몹시 걱정하며 마음을 졸인다는 뜻이에요.',ex:'잃어버린 강아지를 찾느라 온 가족이 애간장을 태웠다.',src:S_SV,act:1},
+  막막하다:{m:'어떻게 해야 할지 몰라 답답하다.',ex:'숙제가 너무 많아서 어디서부터 해야 할지 막막했다.',src:S_SV,act:1},
+  서글프다:{m:'쓸쓸하고 외로워서 슬프다.',ex:'친한 친구가 이사를 가서 마음이 서글펐다.',src:S_SV,act:1},
+  구슬프다:{m:'처량하고 슬프다.',ex:'밤에 들려오는 부엉이 소리가 구슬펐다.',src:S_SV,act:1},
+  앙상하다:{m:'나뭇잎이 다 떨어져 가지만 남아 쓸쓸하다.',ex:'겨울이 되자 나무에 앙상한 가지만 남았다.',src:S_SV,act:1},
+  뜬금없다:{m:'갑작스럽고도 엉뚱하다.',ex:'친구가 뜬금없이 노래를 불러서 모두 웃었다.',src:S_SV,act:1},
+  물끄러미:{m:'우두커니 한곳만 바라보는 모양.',ex:'고양이가 창밖을 물끄러미 바라보았다.',src:S_SV,act:1},
+  가까스로:{m:'애를 써서 겨우.',ex:'출발하려는 버스를 가까스로 잡아탔다.',src:S_SV,act:1},
+  흥분:{m:'어떤 자극을 받아 감정이 북받쳐 일어남.',ex:'우리 팀이 골을 넣자 모두 흥분해서 소리를 질렀다.',src:S_SV,act:1}
 };
 
 const UNITS = [
@@ -381,7 +456,20 @@ const UNITS = [
    words:['새순','채취','고약','약재','원료','재질','떨기나무','황록색']},
   {id:'r4', tag:'4판', title:S_JJ, icon:'🎨', color:'#A66CFF', base:8,
    words:['저작권','창작','발전','침해','허락','기여','산업','수출','원칙']},
+  {id:'r5-act', tag:'국어활동', title:S_DONG, icon:'💰', color:'#14B8A6', base:8,
+   words:['경제','경쟁','비용','원룟값','임금','운반비','할인','가뭄','소득','소비','예금','이자']},
   {id:'final', tag:'왕중왕전', title:'4단원 낱말 총정리 (무작위 12개)', icon:'👑', color:'#FFB703', base:9, random:12}
+ ]},
+ {id:'u5', name:'5단원', title:'오가는 마음', icon:'💌', rounds:[
+  {id:'u5-r1', tag:'1판', title:'온라인 대화 예절', plain:true, icon:'💬', color:'#FF7A45', base:8,
+   words:['그림말','줄임말','신조어','비속어','댓글','누리소통망','대화방','예절','존중','배려']},
+  {id:'u5-r2', tag:'2판', title:'마음을 전하는 편지 쓰기', plain:true, icon:'✉️', color:'#3D7BFF', base:8,
+   words:['첫인사','끝인사','추신','안부','높임표현','정성','생신','편찮다','독후감','진심']},
+  {id:'u5-r3', tag:'3판', title:'겹받침 ㄼ이 들어간 낱말 (251쪽)', plain:true, icon:'✍️', color:'#2FBF71', base:8,
+   words:['밟다','넓다','짧다','얇다','떫다','엷다','여덟','넓이','밟히다','넓적하다']},
+  {id:'u5-act', tag:'국어활동', title:S_LET, icon:'📮', color:'#14B8A6', base:8,
+   words:['글월','천리면목','축적','점토판','파피루스','양피지','목간','죽간','전성시대','집배원','우정총국']},
+  {id:'u5-final', tag:'왕중왕전', title:'5단원 낱말 총정리 (무작위 12개)', icon:'👑', color:'#FFB703', base:9, random:12}
  ]},
  {id:'u6', name:'6단원', title:'상상의 날개', icon:'🕊️', rounds:[
   {id:'u6-r1', tag:'1판', title:S_RR, icon:'🎃', color:'#FF7A45', base:8,
@@ -392,6 +480,8 @@ const UNITS = [
    words:['조약돌','요술','억수','자지러지다','어리둥절','제정신','굶주리다','당황','잔꾀','꾀병','마구간']},
   {id:'u6-r4', tag:'4판', title:'원인·결과·상상 — 6단원 공부 낱말', plain:true, icon:'🔗', color:'#A66CFF', base:8,
    words:['원인','결과','인과관계','예상','짐작','상상','뒷이야기','일화','성격','흐름']},
+  {id:'u6-act', tag:'국어활동', title:S_DUG+' · '+S_SV, icon:'🍞', color:'#14B8A6', base:8,
+   words:['부끄럼쟁이','허둥지둥','애간장','막막하다','서글프다','구슬프다','앙상하다','뜬금없다','물끄러미','가까스로','흥분']},
   {id:'u6-final', tag:'왕중왕전', title:'6단원 낱말 총정리 (무작위 12개)', icon:'👑', color:'#FFB703', base:9, random:12}
  ]}
 ];
@@ -586,14 +676,15 @@ const sfx={
 const rand=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rand(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
 
-function countOcc(g,w){
-  const ch=[...w], R=g.length, C=g[0].length; let n=0;
+/* 판에서 낱말이 나오는 자리를 모두 찾음 (같은 칸 묶음은 한 번만: '상상'처럼 앞뒤가 같은 낱말 대비) */
+const cellKey = cells => cells.map(p=>p.r*100+p.c).sort((a,b)=>a-b).join(',');
+function occs(g,w){
+  const ch=[...w], R=g.length, C=g[0].length, out=[], seen=new Set();
   for(let r=0;r<R;r++)for(let c=0;c<C;c++){ if(g[r][c]!==ch[0]) continue;
-    for(const [dr,dc] of DIR8){ let ok=true;
-      for(let k=1;k<ch.length;k++){const rr=r+dr*k,cc=c+dc*k; if(rr<0||rr>=R||cc<0||cc>=C||g[rr][cc]!==ch[k]){ok=false;break}}
-      if(ok) n++; } }
-  // '상상'처럼 앞뒤가 같은 낱말은 한 자리를 두 방향으로 두 번 세므로 반으로 나눔
-  return ch.join('')===ch.slice().reverse().join('') ? n/2 : n;
+    for(const [dr,dc] of DIR8){ const cells=[{r,c}]; let ok=true;
+      for(let k=1;k<ch.length;k++){const rr=r+dr*k,cc=c+dc*k; if(rr<0||rr>=R||cc<0||cc>=C||g[rr][cc]!==ch[k]){ok=false;break} cells.push({r:rr,c:cc});}
+      if(!ok) continue; const key=cellKey(cells); if(!seen.has(key)){ seen.add(key); out.push(cells); } } }
+  return out;
 }
 function findPlace(g,w){
   const ch=[...w], R=g.length, C=g[0].length;
@@ -622,9 +713,20 @@ function generate(words,R,C,dirs){
       if(!placed){ok=false;break}
     }
     if(!ok) continue;
-    for(let f=0;f<80;f++){
+    const placedKey=places.map(pl=>cellKey(Array.from({length:pl.len},(_,k)=>({r:pl.r+pl.dr*k,c:pl.c+pl.dc*k}))));
+    for(let f=0;f<40;f++){
       const gg=g.map(row=>row.map(x=>x===null?pool[rand(pool.length)]:x));
-      if(words.every(w=>countOcc(gg,w)===1)) return {grid:gg,places};
+      // 우연히 한 번 더 생긴 낱말이 있으면 그 자리의 채움 글자 하나를 바꾸기를 되풀이
+      let clean=false;
+      for(let fix=0;fix<400;fix++){
+        let bad=null;
+        for(let i=0;i<words.length&&!bad;i++){ for(const o of occs(gg,words[i])) if(cellKey(o)!==placedKey[i]){ bad=o; break; } }
+        if(!bad){ clean=true; break; }
+        const free=bad.filter(p=>g[p.r][p.c]===null);
+        if(!free.length) break;   // 숨긴 낱말끼리 겹쳐 생긴 것 → 배치부터 다시
+        const q=free[rand(free.length)]; gg[q.r][q.c]=FILL[rand(FILL.length)];
+      }
+      if(clean) return {grid:gg,places};
     }
   }
   return null;
@@ -652,7 +754,7 @@ function renderHome(){
   const rs=$('#rounds'); rs.innerHTML='';
   rounds().forEach((R,idx)=>{
     const best=load(`wh4:${R.id}:${levelKey}`,null);
-    const preview=R.random?'1~4판 낱말 가운데 무작위':R.words.length+'개 낱말';
+    const preview=R.random?'이 단원 낱말 가운데 무작위':R.words.length+'개 낱말';
     const b=document.createElement('div'); b.className='rcard'; b.setAttribute('role','button'); b.tabIndex=0; b.style.setProperty('--c',R.color);
     b.innerHTML=`<div class="ic">${R.icon}</div><span class="rn">${R.tag}</span>
       <div class="rt">${fmtTitle(R)}</div>
@@ -684,7 +786,12 @@ const board=$('#board'), cellsEl=$('#cells'), marksEl=$('#marks'), selEl=$('#sel
 
 function startRound(idx){
   const R=rounds()[idx], L=LEVELS[levelKey];
-  let list = R.random ? shuffle(rounds().filter(r=>r.base&&!r.random&&r.id!=='warm2').flatMap(r=>r.words).filter((w,i,a)=>a.indexOf(w)===i)).slice(0,R.random) : shuffle(R.words.slice());
+  let list;
+  if(R.random){
+    const pool=shuffle(rounds().filter(r=>r.base&&!r.random&&r.id!=='warm2').flatMap(r=>r.words).filter((w,i,a)=>a.indexOf(w)===i));
+    list=[];
+    for(const w of pool){ if(list.length>=R.random) break; if(list.some(x=>x.includes(w)||w.includes(x))) continue; list.push(w); }
+  } else list=shuffle(R.words.slice());
   document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active')); $('#game').classList.add('active');
   $('#result').classList.remove('on');
   $('#gRound').textContent=`${R.icon} ${unit().name} ${R.tag} · ${L.name}`;
@@ -726,7 +833,7 @@ function renderClues(){
     const boxes=[...w.g].map(ch=>`<span class="bx">${ch}</span>`).join('');
     d.innerHTML=`<div class="num"><span>${i+1}</span></div>
       <div class="cb"><div class="wd ${G.L.show?'show':''}">${boxes}</div><div class="mn">${w.m}</div>
-      <div class="ex">✏️ ${w.ex}<small>📚 ${w.src===S_U6?'6단원에서 배우는 낱말':'「'+w.src+'」에 나온 낱말'}${w.show!==w.g?' · ‘'+w.show+'’':''}</small></div></div>
+      <div class="ex">✏️ ${w.ex}<small>📚 ${w.src[0]==='@'?w.src.slice(1):'「'+w.src+'」에 나온 낱말'}${w.act?' (국어활동)':''}${w.show!==w.g?' · ‘'+w.show+'’':''}</small></div></div>
       ${w.page?`<div class="pg">교과서<br>${w.page}쪽</div>`:''}`;
     d.onclick=()=>{ if(G.found[i]) return; G.focus=i; document.querySelectorAll('.clue').forEach(x=>x.classList.toggle('focus',x===d)); sfx.tap(); };
     list.appendChild(d);
