@@ -467,7 +467,8 @@ async function connectNet(){
       async load(b){ return sortRk((await m.get(r('ranks/'+b))).val()); },
       async put(b,id,e){ await m.set(r(`ranks/${b}/${id}`), e); },
       async remove(b,id){ await m.remove(r(`ranks/${b}/${id}`)); },
-      async clear(b){ await m.remove(r('ranks/'+b)); }};
+      // 규칙상 기록 한 줄씩만 지울 수 있어서, 판 안의 기록을 한꺼번에 null로 바꿈
+      async clear(b){ const v=(await m.get(r('ranks/'+b))).val()||{}; const u={}; for(const id of Object.keys(v)) u[id]=null; if(Object.keys(u).length) await m.update(r('ranks/'+b), u); }};
   }catch(e){ console.warn('랭킹 서버 연결 실패',e); return localNet(true); }
 }
 let netP=null, netTriedAt=0;
