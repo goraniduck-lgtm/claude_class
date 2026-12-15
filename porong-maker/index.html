@@ -724,6 +724,18 @@ if('serviceWorker' in navigator && location.protocol==='https:'){navigator.servi
 .st-medal{display:block;margin:6px auto;width:72px;height:72px;font-size:56px;text-align:center}
 .st-endalbum{max-height:18vh;overflow:auto;margin:4px 0 12px;padding-left:22px;font-size:16px}
 .st-skip{position:absolute;right:20px;top:16px;min-height:48px;padding:8px 18px;background:#1d1a2b;color:#fff;border:2px solid #e8c88c;border-radius:999px;font:inherit;font-size:20px;cursor:pointer}
+/* 터치 다듬기: 누를 때 파란 강조·길게 눌러 글자 선택 없음(입력 칸은 그대로) */
+html,body,body *{-webkit-tap-highlight-color:transparent}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text}
+/* 전체화면 켜기/끄기 단추(오른쪽 위) — 그 자리에 있던 것들은 단추만큼 비켜 줌 */
+#pm-fs{position:fixed;top:8px;right:8px;z-index:9600;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;border-radius:12px;border:2px solid #e8c88c;background:#1d1a2b;color:#fff;cursor:pointer;opacity:.85;touch-action:manipulation}
+#pm-fs svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#pm-fs:active{opacity:1;transform:scale(.94)}
+.lf-hud .lf-money{margin-right:52px}
+.storyHUD{padding-right:64px!important}
+#pm-host .ahud{right:64px}
+.st-skip{right:68px}
 
 </style>
 <script id="porong-mini">
@@ -3673,9 +3685,9 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
         G.area.querySelectorAll("div").forEach(d => { if (d.textContent === "잘 기억해요!" || d === ring) d.remove(); });
         const placed = {};       // cell → index
         let sel = null, done = false;
-        const legend = G.el("apanel", `<div style="font-size:22px;color:var(--gold2);margin-bottom:6px">범례 ${P.names ? "(기호를 떠올려요)" : ""}</div>`, null, "left:760px;top:40px;width:490px;height:470px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start");
+        const legend = G.el("apanel", `<div style="width:100%;font-size:22px;color:var(--gold2);margin-bottom:6px">범례 ${P.names ? "(기호를 떠올려요)" : ""}</div>`, null, "left:760px;top:40px;width:490px;height:470px;display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start");
         const items = ans.map((a, i) => {
-          const it = G.el("", `<span class="sym">${P.names ? `<span style="display:inline-flex;width:64px;height:64px;border:3px dashed #d8b25a;border-radius:10px;align-items:center;justify-content:center;font-size:30px">?</span>` : A.html(a.k, 64)}</span><span style="font-size:22px">${a.name}</span>`, legend, "display:flex;align-items:center;gap:8px;width:228px;padding:6px 8px;border:2px solid rgba(216,178,90,.6);border-radius:12px;cursor:pointer;background:rgba(255,255,255,.06)");
+          const it = G.el("", `<span class="sym">${P.names ? `<span style="display:inline-flex;width:64px;height:64px;border:3px dashed #d8b25a;border-radius:10px;align-items:center;justify-content:center;font-size:30px">?</span>` : A.html(a.k, 64)}</span><span style="font-size:22px">${a.name}</span>`, legend, "display:flex;align-items:center;gap:8px;width:calc(50% - 4px);padding:6px 8px;border:2px solid rgba(216,178,90,.6);border-radius:12px;cursor:pointer;background:rgba(255,255,255,.06)");
           it.idx = i;
           it.addEventListener("pointerdown", e => { if (done || G.lock) return; e.preventDefault(); select(i); startDrag(i, e); });
           return it;
@@ -6061,6 +6073,46 @@ window.PMA_HAVE = ["ani_body_arctic_fox", "ani_body_bear", "ani_body_boar", "ani
   };
 
   if (s.page === "hub" && !wk().morning) story.cont.hub(); else draw();
+})();
+
+/* ---- js/story/ui.js ---- */
+/* 화면 공통 단추: 오른쪽 위 전체화면 켜기/끄기 (시작·이야기·하루의 방·미니게임 어디서나)
+   body에 한 번 붙여 두므로 본체가 화면을 다시 그려도 남아 있고, 누른 것이 뒤 화면으로 전달되지 않는다. */
+(function () {
+  "use strict";
+  const de = document.documentElement;
+  const req = de.requestFullscreen ? "requestFullscreen" : de.webkitRequestFullscreen ? "webkitRequestFullscreen" : null;
+  if (!req) return;   // 전체화면을 지원하지 않는 기기는 단추를 두지 않음
+  const ON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg>';
+  const OFF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg>';
+  const isFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  let btn = null;
+  function paint() {
+    if (!btn) return;
+    const f = isFull();
+    btn.innerHTML = f ? OFF : ON;
+    btn.setAttribute("aria-label", f ? "전체화면 끄기" : "전체화면 켜기");
+    btn.title = f ? "전체화면 끄기" : "전체화면 켜기";
+  }
+  function toggle() {
+    try {
+      if (isFull()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+      else { const r = de[req](); if (r && r.catch) r.catch(() => {}); }
+    } catch (e) { /* 막힌 경우는 그대로 둠 */ }
+  }
+  function mount() {
+    if (btn && document.body.contains(btn)) return;
+    btn = document.createElement("button");
+    btn.id = "pm-fs"; btn.type = "button";
+    const stop = e => e.stopPropagation();
+    ["pointerdown", "pointerup", "touchstart", "touchend", "mousedown", "mouseup"].forEach(t => btn.addEventListener(t, stop));
+    btn.addEventListener("click", e => { e.stopPropagation(); e.preventDefault(); toggle(); });
+    document.body.appendChild(btn);
+    paint();
+  }
+  document.addEventListener("fullscreenchange", paint);
+  document.addEventListener("webkitfullscreenchange", paint);
+  if (document.body) mount(); else document.addEventListener("DOMContentLoaded", mount);
 })();
 
 </script>
