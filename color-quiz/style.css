@@ -1,0 +1,54 @@
+/* 폰트: SUIT (SIL Open Font License) — '이 색 뭐게?'와 같은 파일을 씀 */
+@font-face{font-family:'CT Head';src:url(../color-telepathy/fonts/SUIT-ExtraBold.woff2) format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'CT Body';src:url(../color-telepathy/fonts/SUIT-Medium.woff2) format('woff2');font-weight:100 600;font-display:swap}
+@font-face{font-family:'CT Body';src:url(../color-telepathy/fonts/SUIT-Bold.woff2) format('woff2');font-weight:700 900;font-display:swap}
+:root{
+  --paper:#f2efe9; --card:#fffdf8; --ink:#22201c; --ink2:#5f594f; --soft:#e6e1d7;
+  --stage:#dededc; --yellow:#ffcf3a; --blue:#2b6de0; --blue-bg:#dbe7fb; --orange:#e8741a; --orange-bg:#fbe5d2;
+  --hd:'CT Head','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  --bd:'CT Body','Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--bd);overscroll-behavior:none}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button:disabled{cursor:default}
+.hd{font-family:var(--hd)}
+
+.btn{font-family:var(--hd);font-size:20px;line-height:1.1;padding:12px 22px;border:3px solid var(--ink);border-radius:14px;background:var(--yellow);box-shadow:0 4px 0 var(--ink)}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn:disabled{opacity:.4;box-shadow:0 2px 0 var(--ink)}
+.btn.ghost{background:var(--card)}
+.btn.blue{background:var(--blue);color:#fff}
+.btn.big{font-size:24px;padding:15px 28px}
+.btn.small{font-size:16px;padding:8px 14px;border-width:2px;box-shadow:0 3px 0 var(--ink)}
+.pill{font-family:var(--hd);font-size:17px;padding:5px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--paper);white-space:nowrap;display:inline-block}
+.pill.y{background:var(--yellow)}
+
+/* 보드 */
+.board{display:grid;gap:14px;width:100%}
+.board.row5{grid-template-columns:repeat(5,1fr);gap:24px}
+.board.grid4{grid-template-columns:repeat(4,1fr)}
+.board.sq{gap:8px;aspect-ratio:1}
+.tile{position:relative;border:3px solid rgba(0,0,0,.16);border-radius:16px;display:block;width:100%}
+.row5 .tile{aspect-ratio:3/4}
+.grid4 .tile{aspect-ratio:1}
+.sq .tile{border-radius:10px;border-width:2px;aspect-ratio:1}
+.tile.on{outline:5px solid var(--ink);outline-offset:3px;transform:translateY(-6px)}
+.tile.ans{outline:6px solid var(--ink);outline-offset:3px}
+.tile.wrong{opacity:.9}
+button.tile:active{transform:scale(.96)}
+.badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--hd);font-size:26px;min-width:46px;height:46px;line-height:42px;text-align:center;border-radius:999px;background:var(--card);border:3px solid var(--ink)}
+.badge.ans{background:var(--blue);color:#fff}
+.badge.mine{top:auto;bottom:-14px;transform:translateX(-50%);font-size:16px;min-width:30px;height:30px;line-height:26px;background:var(--orange);color:#fff}
+.sq .badge{font-size:18px;min-width:34px;height:34px;line-height:30px}
+
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-size:17px;opacity:0;pointer-events:none;transition:.2s;z-index:50;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+#modal{position:fixed;inset:0;background:rgba(20,18,15,.5);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+#modal.show{display:flex}
+.mbox{background:var(--card);border:3px solid var(--ink);border-radius:20px;padding:22px;max-width:420px;width:100%;box-shadow:0 6px 0 var(--ink);text-align:center}
+.mbox h3{font-family:var(--hd);font-weight:400;font-size:24px;margin-bottom:8px}
+.mbox p{font-size:17px;color:var(--ink2);line-height:1.5}
+.mbtns{display:flex;gap:10px;justify-content:center;margin-top:18px}
+#conn{position:fixed;top:0;left:0;right:0;background:var(--orange);color:#fff;text-align:center;font-family:var(--hd);font-size:17px;padding:6px;z-index:40;display:none}
+#conn.show{display:block}

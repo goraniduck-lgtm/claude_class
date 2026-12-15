@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>색깔 눈썰미 퀴즈 · TV</title>
+<link rel="preload" href="../color-telepathy/fonts/SUIT-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<script src="qrcode.min.js"></script>
+<style>
+html,body{overflow:hidden}
+#app{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.top{display:flex;align-items:center;gap:14px;padding:14px 24px;background:var(--card);border-bottom:4px solid var(--ink)}
+.top .brand{font-family:var(--hd);font-size:30px}
+.top .right{margin-left:auto;display:flex;gap:10px}
+.top .pill{font-size:22px;padding:6px 16px}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:0}
+.stage{background:var(--stage);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 34px;min-height:0;text-align:center}
+.side{background:var(--card);border-left:4px solid var(--ink);padding:20px;display:flex;flex-direction:column;gap:14px;min-height:0;overflow:hidden}
+.side h3{font-family:var(--hd);font-weight:400;font-size:26px}
+.title{font-family:var(--hd);font-size:46px;line-height:1.2}
+.sub{font-size:24px;color:var(--ink2)}
+.wrapb{width:min(100%,1100px)}
+.wrapb.sqw{width:min(100%,58vh)}
+.prog{width:min(100%,800px);height:26px;border:3px solid var(--ink);border-radius:999px;background:var(--card);overflow:hidden}
+.prog i{display:block;height:100%;background:var(--yellow);transition:width .3s}
+.stat{font-family:var(--hd);font-size:30px}
+.rk{list-style:none;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.rk li{display:grid;grid-template-columns:44px 1fr auto;align-items:center;gap:8px;font-size:22px;padding:8px 12px;border:2px solid var(--ink);border-radius:12px;background:var(--paper)}
+.rk li b{font-family:var(--hd);font-weight:400}
+.rk li .r{font-family:var(--hd);text-align:center}
+.rk li:nth-child(1){background:var(--yellow)}
+.qrbox{background:#fff;border:4px solid var(--ink);border-radius:22px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:10px}
+#qr{width:300px;height:300px}
+#qr img,#qr canvas{width:300px!important;height:300px!important}
+.url{font-size:20px;word-break:break-all;max-width:420px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;overflow:hidden}
+.chips span{font-size:18px;padding:5px 12px;border:2px solid var(--ink);border-radius:999px;background:var(--paper)}
+.chips span.off{opacity:.45}
+.lobby{display:flex;gap:40px;align-items:center}
+.lobby .left{display:flex;flex-direction:column;gap:18px;align-items:flex-start;text-align:left;max-width:560px}
+.lobby .left .title{font-size:64px}
+.podium{display:flex;align-items:flex-end;gap:18px;justify-content:center}
+.pod{width:240px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.pod .nm{font-family:var(--hd);font-size:30px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.pod .blk{width:100%;border:4px solid var(--ink);border-radius:18px 18px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:14px;font-family:var(--hd)}
+.pod .blk b{font-size:50px;font-weight:400}.pod .blk span{font-size:26px}
+.pod.p1 .blk{height:240px;background:var(--yellow)}.pod.p2 .blk{height:180px;background:#e9e7e2}.pod.p3 .blk{height:140px;background:#f1d6bd}
+.board.row5{gap:20px}.badge{font-size:32px;min-width:58px;height:58px;line-height:52px}
+</style>
+</head>
+<body>
+<div id="conn">연결이 끊겼어요. 다시 연결하는 중…</div>
+<div id="app"></div>
+<div id="toast"></div>
+<script src="common.js?v=1"></script>
+<script>
+'use strict';
+const { $, esc, getNet, SETS, qText, boardHtml, board, curQ, keyOf, studentUrl, BASE } = CQ;
+let net = null, room = {}, lastKey = '';
+const st = () => room.state || { phase: 'lobby' };
+function answersNow() { const s = st(); return (room.answers && room.answers[keyOf(s.set, s.qi)]) || {}; }
+function render() {
+  const s = st(), q = curQ(room), b = board(room), ans = answersNow();
+  const studs = Object.entries(room.students || {}).filter(([, x]) => x && x.nick);
+  const key = JSON.stringify([s, Object.keys(ans).length, studs.map(([n, x]) => [n, x.nick, x.online]), b.rows.map(r => [r.num, r.score]), !!q]);
+  if (key === lastKey) return; lastKey = key;
+  const total = q ? (room.quiz[s.set] || []).length : 0, t = qText(q);
+  const topbar = `<header class="top"><div class="brand">🎨 색깔 눈썰미 퀴즈</div><div class="right">
+    ${s.phase === 'question' || s.phase === 'reveal' ? `<span class="pill">${SETS[s.set].short} · ${s.qi + 1} / ${total}</span><span class="pill y">${t.title}</span>` : `<span class="pill">${studs.length}명 참여</span>`}</div></header>`;
+  let stage = '', side = '';
+  const rk = (n) => `<h3>🏆 순위</h3><ol class="rk">${b.rows.slice(0, n).map(r => `<li><span class="r">${r.rank}</span><b>${esc(r.nick)}</b><span>${r.score}점</span></li>`).join('') || '<li><span></span><b>아직 없어요</b><span></span></li>'}</ol>`;
+  const on = studs.filter(([, x]) => x.online).length;
+  if (s.phase === 'question' && q) {
+    const n = Object.keys(ans).length, all = Math.max(on, n);
+    stage = `<div class="title">${t.prompt}</div><div class="${q.t === 'odd' ? 'wrapb sqw' : 'wrapb'}">${boardHtml(q, 'view')}</div>
+      <div class="prog"><i style="width:${all ? Math.round(n / all * 100) : 0}%"></i></div><div class="stat">제출 ${n} / ${all}명 · <span id="clock"></span></div>`;
+    side = rk(8);
+  } else if (s.phase === 'reveal' && q) {
+    const list = Object.entries(ans), okList = list.filter(([, a]) => a.ok), fast = okList.sort((x, y) => x[1].ms - y[1].ms)[0];
+    const fastNick = fast && room.students[fast[0]] ? room.students[fast[0]].nick : null;
+    stage = `<div class="title">정답!</div><div class="${q.t === 'odd' ? 'wrapb sqw' : 'wrapb'}">${boardHtml(q, 'reveal')}</div>
+      <div class="stat">정답률 ${list.length ? Math.round(okList.length / list.length * 100) : 0}% (${okList.length} / ${list.length}명)${fastNick ? ` · ⚡ 가장 빨리 맞힌 친구: ${esc(fastNick)} (${(fast[1].ms / 1000).toFixed(1)}초)` : ''}</div>`;
+    side = rk(8);
+  } else if (s.phase === 'rank') {
+    const r = b.rows, pod = (p, c, m) => p ? `<div class="pod ${c}"><div class="nm">${esc(p.nick)}</div><div class="blk"><b>${m}</b><span>${p.score}점</span></div></div>` : '';
+    stage = `<div class="title">🏆 순위 발표</div><div class="podium">${pod(r[1], 'p2', '🥈')}${pod(r[0], 'p1', '🥇')}${pod(r[2], 'p3', '🥉')}</div>`;
+    side = `<h3>4위부터</h3><ol class="rk">${r.slice(3, 13).map(x => `<li><span class="r">${x.rank}</span><b>${esc(x.nick)}</b><span>${x.score}점</span></li>`).join('')}</ol>`;
+  } else {
+    stage = `<div class="lobby"><div class="left"><div class="title">색깔<br>눈썰미 퀴즈</div>
+        <div class="sub">태블릿으로 QR을 찍고<br>내 번호를 골라요.</div></div>
+      <div class="qrbox"><div id="qr"></div><div class="url">${esc(studentUrl())}</div></div></div>`;
+    side = `<h3>들어온 친구 ${studs.length}명</h3><div class="chips">${studs.map(([, x]) => `<span class="${x.online ? '' : 'off'}">${esc(x.nick)}</span>`).join('')}</div>`;
+  }
+  $('#app').innerHTML = topbar + `<div class="body"><main class="stage">${stage}</main><aside class="side">${side}</aside></div>`;
+  const qr = $('#qr'); if (qr && window.QRCode) new QRCode(qr, { text: studentUrl(), width: 300, height: 300, correctLevel: QRCode.CorrectLevel.M });
+  tick();
+}
+function tick() { const c = $('#clock'), s = st(); if (c && s.phase === 'question' && net) c.textContent = `${Math.max(0, Math.floor((net.now() - (s.startAt || net.now())) / 1000))}초`; }
+setInterval(tick, 500);
+(async function () {
+  try { net = await getNet(); } catch (e) { $('#app').innerHTML = '<div class="stage"><div class="title">서버에 연결하지 못했어요</div></div>'; return; }
+  net.on(BASE, v => { room = CQ.norm(v); render(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>색깔 눈썰미 퀴즈</title>
+<link rel="preload" href="../color-telepathy/fonts/SUIT-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+#app{min-height:100dvh;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--card);border-bottom:3px solid var(--ink);flex-wrap:wrap}
+.top .brand{font-family:var(--hd);font-size:20px}
+.top .me{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.main{flex:1;background:var(--stage);display:flex;flex-direction:column;align-items:center;padding:18px;gap:16px;text-align:center}
+.main>:first-child{margin-top:auto}.main>:last-child{margin-bottom:auto}
+.title{font-family:var(--hd);font-size:clamp(26px,4vw,36px);line-height:1.25}
+.sub{font-size:18px;color:var(--ink2);line-height:1.5}
+.nums{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;width:min(100%,720px)}
+.num{background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:10px 4px;box-shadow:0 3px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:78px;justify-content:center}
+.num b{font-family:var(--hd);font-size:28px;font-weight:400}
+.num small{font-size:12px;color:var(--ink2);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.num.taken{background:#ecebe7}
+.num.taken.on{background:#d7d5cf}
+.num:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:22px;padding:22px 28px;box-shadow:0 6px 0 var(--ink);display:flex;flex-direction:column;align-items:center;gap:10px;min-width:min(100%,380px)}
+.card .n{font-family:var(--hd);font-size:20px;color:var(--ink2)}
+.card .nick{font-family:var(--hd);font-size:clamp(34px,6vw,50px);line-height:1.1}
+.qhead{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.wrapb{width:min(100%,900px)}
+.wrapb.sqw{width:min(100%,62dvh,620px)}
+.acts{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.done{font-family:var(--hd);font-size:22px;background:var(--card);border:3px solid var(--ink);border-radius:14px;padding:10px 20px}
+.banner{font-family:var(--hd);font-size:clamp(26px,4vw,36px);padding:10px 26px;border-radius:16px;border:3px solid var(--ink)}
+.banner.good{background:var(--blue-bg)}.banner.bad{background:var(--orange-bg)}
+.banner small{display:block;font-family:var(--bd);font-size:17px;margin-top:2px}
+.big-rank{font-family:var(--hd);font-size:clamp(60px,12vw,110px);line-height:1}
+.toplist{list-style:none;display:flex;flex-direction:column;gap:6px;width:min(100%,420px)}
+.toplist li{display:flex;justify-content:space-between;background:var(--card);border:2px solid var(--ink);border-radius:12px;padding:8px 14px;font-size:18px}
+.toplist li.me{background:#fff6d6}
+@media (max-width:700px){ .nums{grid-template-columns:repeat(4,1fr)} .board.row5{gap:8px} .badge{font-size:20px;min-width:36px;height:36px;line-height:32px} }
+</style>
+</head>
+<body>
+<div id="conn">연결이 끊겼어요. 다시 연결하는 중…</div>
+<div id="app"><div class="main"><div class="sub">연결하는 중…</div></div></div>
+<div id="toast"></div>
+<div id="modal"></div>
+<script src="common.js?v=1"></script>
+<script>
+'use strict';
+const { $, esc, ls, toast, ask, getNet, SETS, qText, isCorrect, points, boardHtml, board, curQ, keyOf, makeNick, devId, BASE, NS, ROOM } = CQ;
+const MEKEY = 'cq-me' + NS;
+let net = null;
+const S = { room: null, num: null, unpres: null, sel: null, selKey: null, last: '', sending: false };
+const st = () => (S.room && S.room.state) || { phase: 'lobby' };
+const studs = () => (S.room && S.room.students) || {};
+const me = () => S.num != null ? studs()[S.num] : null;
+const count = () => Math.max(1, Math.min(40, Number(S.room && S.room.settings && S.room.settings.count) || 24));
+const myAns = () => { const s = st(); const k = keyOf(s.set, s.qi); return S.room && S.room.answers && S.room.answers[k] && S.num != null ? S.room.answers[k][S.num] : null; };
+
+function topBar() {
+  const m = me(), b = m ? board(S.room).rows.find(r => r.num === S.num) : null;
+  return `<header class="top"><div class="brand">🎨 색깔 눈썰미 퀴즈</div>
+    <div class="me">${m ? `<span class="pill">${S.num}번 · ${esc(m.nick)}</span><span class="pill y">★ ${b ? b.score : 0}점</span>` : ''}</div></header>`;
+}
+function render() {
+  if (!S.room && S.num == null) { /* 첫 연결 전 */ }
+  const s = st(), m = me(), q = curQ(S.room), k = keyOf(s.set, s.qi), a = myAns();
+  const key = JSON.stringify([S.num, m && m.nick, m && m.dev, s, a, S.sel, S.num == null ? Object.entries(studs()).map(([n, x]) => [n, x.nick, x.online]) : 0, count(), s.phase === 'reveal' || s.phase === 'rank' ? board(S.room).rows.map(r => [r.num, r.score]) : 0]);
+  if (key === S.last) return; S.last = key;
+  let body;
+  if (S.num == null) body = pickHtml();
+  else if (s.phase === 'question' && q) body = a ? waitHtml(q, a) : qHtml(q);
+  else if (s.phase === 'reveal' && q) body = revealHtml(q, a);
+  else if (s.phase === 'rank') body = rankHtml();
+  else body = lobbyHtml();
+  $("#app").innerHTML = topBar() + `<main class="main">${body}</main>`;
+}
+function pickHtml() {
+  const ss = studs();
+  return `<div class="title">내 번호를 골라요</div>
+    <div class="nums">${Array.from({ length: count() }, (_, i) => i + 1).map(n => {
+      const x = ss[n], taken = x && x.nick;
+      return `<button class="num${taken ? ' taken' : ''}${taken && x.online ? ' on' : ''}" data-act="num" data-n="${n}"><b>${n}</b>${taken ? `<small>${x.online ? '들어와 있음' : '비어 있음'}</small>` : ''}</button>`;
+    }).join('')}</div>
+    <div class="sub">닉네임은 자동으로 만들어져요</div>`;
+}
+function lobbyHtml() {
+  const m = me(), started = !!(S.room && S.room.answers);
+  return `<div class="card"><div class="n">${S.num}번</div><div class="nick">${esc(m.nick)}</div><div class="sub">오늘 나의 닉네임이에요</div>
+      ${started ? '' : `<button class="btn ghost small" data-act="reroll">🎲 다른 이름 뽑기</button>`}</div>
+    <div class="title" style="font-size:24px">선생님이 시작할 때까지 기다려요</div>
+    <button class="btn ghost small" data-act="change">번호 다시 고르기</button>`;
+}
+function head(q) {
+  const s = st(), t = qText(q), total = (S.room.quiz[s.set] || []).length;
+  return `<div class="qhead"><span class="pill">${SETS[s.set].short} · ${s.qi + 1} / ${total}</span><span class="pill y">${t.title}</span></div>
+    <div class="title">${t.prompt}</div>`;
+}
+function qHtml(q) {
+  const wrap = q.t === 'odd' ? 'wrapb sqw' : 'wrapb';
+  let acts = '';
+  if (q.t === 'light' || q.t === 'chroma') { const n = (S.sel || []).length; acts = `<div class="acts"><button class="btn ghost" data-act="clear" ${n ? '' : 'disabled'}>다시 고르기</button><button class="btn big" data-act="submit" ${n === 5 ? '' : 'disabled'}>제출!</button></div>`; }
+  if (q.t === 'same') { const n = (S.sel || []).length; acts = `<div class="acts"><button class="btn big" data-act="submit" ${n === 2 ? '' : 'disabled'}>제출!</button></div>`; }
+  return head(q) + `<div class="${wrap}">${boardHtml(q, 'answer', S.sel)}</div>` + acts;
+}
+function waitHtml(q, a) {
+  return head(q) + `<div class="${q.t === 'odd' ? 'wrapb sqw' : 'wrapb'}">${boardHtml(q, 'view', a.a)}</div><div class="done">✓ 제출했어요! 정답 공개를 기다려요</div>`;
+}
+function revealHtml(q, a) {
+  const b = board(S.room), r = b.rows.find(x => x.num === S.num);
+  const ban = !a ? `<div class="banner bad">이번 문제는 제출하지 못했어요</div>`
+    : a.ok ? `<div class="banner good">✓ 정답! +${a.pts}점<small>${r && r.streak >= 2 ? `🔥 ${r.streak}연속 정답 · ` : ''}지금 ${r ? r.rank : '-'}위</small></div>`
+      : `<div class="banner bad">✗ 아쉬워요!<small>정답을 확인해 봐요 · 지금 ${r ? r.rank : '-'}위</small></div>`;
+  return head(q) + `<div class="${q.t === 'odd' ? 'wrapb sqw' : 'wrapb'}">${boardHtml(q, 'reveal', a ? a.a : null)}</div>` + ban;
+}
+function rankHtml() {
+  const b = board(S.room), r = b.rows.find(x => x.num === S.num);
+  return `<div class="title">🏆 순위 발표</div>
+    <div class="card"><div class="n">${esc(me().nick)}</div><div class="big-rank">${r ? r.rank : '-'}위</div><div class="sub">★ ${r ? r.score : 0}점 · 맞힌 문제 ${r ? r.correct : 0}개 · 최고 연속 ${r ? r.best : 0}</div></div>
+    <ol class="toplist">${b.rows.slice(0, 5).map(x => `<li class="${x.num === S.num ? 'me' : ''}"><span>${x.rank}위 ${esc(x.nick)}</span><b>${x.score}점</b></li>`).join('')}</ol>`;
+}
+
+/* ---------- 동작 ---------- */
+async function enter(num) {
+  S.num = num; ls.set(MEKEY, { room: ROOM, num });
+  if (S.unpres) S.unpres();
+  S.unpres = net.presence(`${BASE}/students/${num}`);
+  S.last = ''; render();
+}
+function leave(msg) {
+  if (S.unpres) { S.unpres(); S.unpres = null; }
+  S.num = null; S.sel = null; ls.del(MEKEY); S.last = ''; render(); if (msg) toast(msg);
+}
+const ACT = {
+  async num(d) {
+    const n = Number(d.n), x = studs()[n], dev = devId();
+    if (x && x.nick && x.dev !== dev) {
+      const ok = await ask(`${n}번이 맞나요?`, x.online ? `이 번호로 이미 '${x.nick}'(이)가 들어와 있어요. 내 번호가 맞을 때만 들어가요.` : `'${x.nick}' 자리가 남아 있어요. 내 번호가 맞으면 이어서 해요.`, '내 번호예요', '취소');
+      if (!ok) return;
+    }
+    if (x && x.nick) await net.update(`${BASE}/students/${n}`, { dev, online: true, offAt: null });
+    else await net.set(`${BASE}/students/${n}`, { nick: makeNick(Object.values(studs()).map(s => s.nick)), dev, online: true, joinedAt: net.now() });
+    enter(n);
+  },
+  async reroll() { if (S.num == null) return; await net.update(`${BASE}/students/${S.num}`, { nick: makeNick(Object.values(studs()).map(s => s.nick)) }); },
+  async change() { if (S.unpres) S.unpres(); await net.update(`${BASE}/students/${S.num}`, { online: false }); leave(); },
+  tap(d) {
+    const q = curQ(S.room), s = st(); if (!q || s.phase !== 'question' || myAns()) return;
+    const i = Number(d.i), k = keyOf(s.set, s.qi);
+    if (S.selKey !== k) { S.sel = null; S.selKey = k; }
+    if (q.t === 'odd') { S.sel = i; return ACT.submit(); }
+    let a = Array.isArray(S.sel) ? S.sel.slice() : [];
+    if (q.t === 'same') { if (a.includes(i)) a = a.filter(x => x !== i); else { a.push(i); if (a.length > 2) a.shift(); } }
+    else { if (a.includes(i)) a = a.slice(0, a.indexOf(i)); else if (a.length < 5) a.push(i); }
+    S.sel = a; render();
+  },
+  clear() { S.sel = []; render(); },
+  async submit() {
+    const q = curQ(S.room), s = st(); if (!q || s.phase !== 'question' || myAns() || S.sending) return;
+    const a = S.sel; if (a == null) return;
+    S.sending = true;
+    try {
+      const ms = Math.max(0, net.now() - (s.startAt || net.now())), ok = isCorrect(q, a);
+      await net.set(`${BASE}/answers/${keyOf(s.set, s.qi)}/${S.num}`, { a, ok, pts: points(ok, ms), ms });
+    } finally { S.sending = false; }
+  },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b.dataset); });
+
+(async function boot() {
+  try { net = await getNet(); } catch (e) { $('#app').innerHTML = `<div class="main"><div class="title">서버에 연결하지 못했어요</div><div class="sub">인터넷을 확인하고 새로고침해 주세요.</div></div>`; return; }
+  const saved = ls.get(MEKEY), dev = devId();
+  net.on(BASE, v => {
+    S.room = CQ.norm(v);
+    const s = st(), k = keyOf(s.set, s.qi);
+    if (S.selKey !== k) { S.sel = null; S.selKey = k; }
+    if (S.num != null) { const m = me(); if (!m || !m.nick) return leave('선생님이 자리를 정리했어요. 번호를 다시 골라요.'); if (m.dev !== dev) return leave('다른 기기에서 이 번호로 들어왔어요.'); }
+    else if (saved && saved.room === ROOM && !S.tried) { S.tried = true; const m = studs()[saved.num]; if (m && m.nick && m.dev === dev) { enter(saved.num); return; } }
+    render();
+  });
+})();
+</script>
+</body>
+</html>

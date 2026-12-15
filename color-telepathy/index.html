@@ -191,6 +191,27 @@ input{font:inherit}
 #conn{position:fixed;top:0;left:0;right:0;background:var(--orange);color:#fff;text-align:center;font-family:var(--hd);font-size:17px;padding:6px;z-index:40;display:none}
 #conn.show{display:block}
 
+/* 화면 설정 */
+.setbtn{display:block;width:100%;margin-top:16px;background:none;border:2px dashed var(--soft);border-radius:12px;padding:10px;font-family:var(--hd);font-size:17px;color:var(--ink2)}
+.setbtn small{display:block;font-family:var(--bd);font-size:13px;margin-top:2px}
+.setup{min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:var(--stage);text-align:center}
+.vpanel{width:min(100%,480px);display:flex;flex-direction:column;gap:12px;text-align:left}
+.vpanel h2{font-family:var(--hd);font-weight:400;font-size:30px}
+.vpanel p{font-size:18px;line-height:1.55}
+.vpanel ol{padding-left:24px;font-size:18px;line-height:1.7}
+.vpanel .small{font-size:15px;color:var(--ink2)}
+.vpanel .btn{width:100%;margin-top:0}
+.vhead{font-family:var(--hd);font-size:20px;background:var(--card);border:2px solid var(--ink);border-radius:999px;padding:6px 16px}
+.platewrap{width:min(78vw,52dvh,440px);aspect-ratio:1;border-radius:50%;background:#bdbdbb;padding:2%}
+.platewrap canvas{width:100%;height:100%;display:block}
+.vq{font-family:var(--hd);font-size:22px}
+.keypad{display:grid;grid-template-columns:repeat(9,1fr);gap:8px;width:min(100%,620px)}
+.keypad button{font-family:var(--hd);font-size:26px;padding:10px 0;border:2.5px solid var(--ink);border-radius:12px;background:var(--card);box-shadow:0 3px 0 var(--ink)}
+.keypad button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
+.vodd{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:min(92vw,58dvh,480px)}
+.vodd button{aspect-ratio:1;border-radius:50%;border:0}
+.vodd button:active{transform:scale(.95)}
+@media (max-width:600px){ .keypad{grid-template-columns:repeat(5,1fr)} }
 @media (max-width:860px){
   .game{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr) auto}
   .side{border-left:0;border-top:3px solid var(--ink);max-height:32dvh}
@@ -315,7 +336,9 @@ const COLOR = (() => {
   const mul = (M,v) => M.map(r => Math.min(1,Math.max(0, r[0]*v[0]+r[1]*v[1]+r[2]*v[2])));
   function lab(hex, mode){ let v=hex2lin(hex); if(mode==='p') v=mul(PROT,v); else if(mode==='d') v=mul(DEUT,v); return lin2lab(v); }
   function dist(a,b,mode){ const A=lab(a,mode), B=lab(b,mode); return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]); }
-  return { lch, maxC, dist };
+  const lin2hex = v => '#'+v.map(x=>fromLin(x).toString(16).padStart(2,'0')).join('');
+  function labLin(v, mode){ if(mode==='p') v=mul(PROT,v); else if(mode==='d') v=mul(DEUT,v); return lin2lab(v.map(x=>Math.min(1,Math.max(0,x)))); }
+  return { lch, maxC, dist, hex2lin, lin2hex, labLin, PROT, DEUT };
 })();
 
 function minDist(cols, mode){ let m=Infinity; for(let i=0;i<cols.length;i++) for(let j=i+1;j<cols.length;j++) m=Math.min(m, COLOR.dist(cols[i],cols[j],mode)); return m; }
@@ -340,17 +363,27 @@ const FAMILIES = [
   { h:[350,360], L:[0.73,0.80], C:[0.12,0.15] },  // 분홍
   { h:[52,64],   L:[0.42,0.49], C:[0.07,0.09] },  // 갈색
 ];
-function genEasy(cvd){
+/* 빨강·초록 구분이 어려운 설명자용: 빨강·주황·연두·초록·갈색을 빼고 회색을 넣음 */
+const RG_OUT = new Set([0,1,3,4,11]);
+const FAMILIES_RG = FAMILIES.filter((f,i) => !RG_OUT.has(i)).concat([{ h:[0,360], L:[0.56,0.66], C:[0,0.006] }]);
+const RG_HUES = [[85,112],[195,320]];   // 노랑 / 청록·파랑·보라
+function pickHue(rg){
+  if(!rg) return rnd(0,360);
+  const tot = RG_HUES.reduce((a,[x,y]) => a+y-x, 0); let u = Math.random()*tot;
+  for(const [x,y] of RG_HUES){ if(u < y-x) return x+u; u -= y-x; }
+  return 250;
+}
+function genEasy(cvd, rg){
   for(let t=0;t<500;t++){
-    const cols = shuffle(FAMILIES.slice()).slice(0,5).map(f => COLOR.lch(rnd(...f.L), rnd(...f.C), rnd(...f.h)));
+    const cols = shuffle((rg ? FAMILIES_RG : FAMILIES).slice()).slice(0,5).map(f => COLOR.lch(rnd(...f.L), rnd(...f.C), rnd(...f.h)));
     if(okSet(cols, 0.13, cvd, 0.09)) return cols;
   }
   return ['#e5483e','#f6c42a','#2f6fd8','#7b3fb3','#4a3420'];
 }
 /* 보통: 같은 색상, 밝기 단계가 뚜렷하게 다르고 진하기도 제각각 */
-function genNormal(cvd){
+function genNormal(cvd, rg){
   for(let t=0;t<500;t++){
-    const h = rnd(0,360);
+    const h = pickHue(rg);
     const yellowish = h>75 && h<125, orangeish = h>=40 && h<=75;
     const lo = yellowish ? 0.55 : orangeish ? 0.45 : 0.32, hi = 0.93;
     const step = (hi-lo)/4;
@@ -361,9 +394,9 @@ function genNormal(cvd){
   return ['#123a7a','#2a5fc0','#5b8fe6','#9dbdf2','#d6e4fb'];
 }
 /* 어려움: 한 색 둘레에서 밝기·진하기만 조금씩 */
-function genHard(cvd){
+function genHard(cvd, rg){
   for(let t=0;t<800;t++){
-    const h = rnd(0,360);
+    const h = pickHue(rg);
     const yellowish = h>75 && h<125;
     const L0 = yellowish ? rnd(0.74,0.86) : rnd(0.5,0.78);
     const C0 = COLOR.maxC(L0,h) * rnd(0.45,0.8);
@@ -375,6 +408,101 @@ function genHard(cvd){
   return ['#4f86e6','#5a92ee','#4479d8','#6599ef','#3c6fcd'];
 }
 const GEN = { easy:genEasy, normal:genNormal, hard:genHard };
+
+/* =========================================================
+   화면 설정하기 = 색 구분 확인 검사
+   1단계 점 그림 속 숫자 찾기 8장, 2단계 다른 색 찾기 6번.
+   빨강·초록 검사 색은 '빨강·초록을 구분하기 어려운 눈'(Machado 2009 모형)에게만
+   똑같아 보이도록 만든 색 쌍. 밝기 확인·파랑-노랑 확인은 누구나 보이는 대조 문항.
+   결과는 이 태블릿(localStorage)에만 저장하고 서버로 보내지 않음. 진단이 아니라 게임 색 고르기용.
+   ========================================================= */
+const VKEY = 'cm-vision' + NS;
+const vision = () => ls.get(VKEY);
+const rgSafe = () => { const v=vision(); return !!(v && v.type==='rg'); };
+const VT = (() => {
+  const mv = (M,v) => M.map(r => r[0]*v[0]+r[1]*v[1]+r[2]*v[2]);
+  const cross = (a,b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const norm = v => { const n=Math.hypot(...v); return v.map(x=>x/n); };
+  function nullVec(M){ let best=null, bv=1e9; for(const [i,j] of [[0,1],[0,2],[1,2]]){ const v=norm(cross(M[i],M[j])); const e=Math.hypot(...mv(M,v)); if(e<bv){ bv=e; best=v; } } return best[0]<0 ? best.map(x=>-x) : best; }
+  const NV = { p:nullVec(COLOR.PROT), d:nullVec(COLOR.DEUT) };
+  const inG = v => v.every(x => x>=0 && x<=1);
+  const dLin = (a,b,mode) => { const A=COLOR.labLin(a,mode), B=COLOR.labLin(b,mode); return Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]); };
+  const clamp01 = v => v.map(x => Math.min(1,Math.max(0,x)));
+  /* 빨강·초록 혼동 색 쌍: 보통 눈에는 target만큼 다르고, mode 눈에는 거의 같음 */
+  function confPair(mode, target){
+    const v=NV[mode];
+    for(let t=0;t<1500;t++){
+      const B=[rnd(.05,.6),rnd(.05,.6),rnd(.05,.6)];
+      const Y=.2126*B[0]+.7152*B[1]+.0722*B[2]; if(Y<.12 || Y>.42) continue;
+      const sg = Math.random()<.5 ? 1 : -1; let F=null, sF=0;
+      for(let s=.01; s<1.5; s+=.01){
+        const c=B.map((x,i) => x+sg*s*v[i]);
+        if(!inG(c.map(x=>x*1.16)) || !inG(c.map(x=>x*0.84))) break;
+        if(dLin(B,c) >= target){ F=c; sF=sg*s; break; }
+      }
+      if(!F || dLin(B,F,mode) > 0.012) continue;
+      if(!inG(B.map(x=>x*1.16))) continue;
+      return { bg:B, fg:F, dir:v, s:sF };
+    }
+    return null;
+  }
+  function pairFor(k, t){
+    if(k==='lum'){ const B=COLOR.hex2lin(COLOR.lch(rnd(.68,.76), rnd(.02,.05), rnd(40,90))); return { bg:B, fg:B.map(x=>x*.42), dir:[0,0,0], s:0 }; }
+    if(k==='by'){ const B=COLOR.hex2lin(COLOR.lch(rnd(.74,.79), .1, rnd(88,100))), F=COLOR.hex2lin(COLOR.lch(rnd(.6,.65), .12, rnd(250,265))); return { bg:B, fg:F, dir:[0,0,0], s:0 }; }
+    return confPair(k, t) || confPair(k, t) || pairFor('lum');
+  }
+  /* 점 채우기 */
+  function packDots(R){
+    const dots=[], cell=20, grid=new Map(), key=(x,y)=>((x/cell)|0)+','+((y/cell)|0);
+    for(let i=0; i<40000 && dots.length<1500; i++){
+      const r = i<12000 ? rnd(6, 10.5) : rnd(2.8, 6), a=Math.random()*Math.PI*2, d=Math.sqrt(Math.random())*(R-r-1);
+      const x=R+Math.cos(a)*d, y=R+Math.sin(a)*d;
+      let ok=true;
+      for(let gx=-1; gx<=1 && ok; gx++) for(let gy=-1; gy<=1 && ok; gy++){
+        const L=grid.get((((x/cell)|0)+gx)+','+(((y/cell)|0)+gy)); if(!L) continue;
+        for(const o of L){ if(Math.hypot(o.x-x,o.y-y) < o.r+r+1.6){ ok=false; break; } }
+      }
+      if(!ok) continue;
+      const o={x,y,r}; dots.push(o); const k=key(x,y); (grid.get(k) || grid.set(k,[]).get(k)).push(o);
+    }
+    return dots;
+  }
+  function digitMask(digit, R){
+    const c=document.createElement('canvas'); c.width=c.height=R*2; const g=c.getContext('2d');
+    g.fillStyle='#000'; g.strokeStyle='#000'; g.lineWidth=R*.09; g.lineJoin='round';
+    g.font=`900 ${Math.round(R*1.3)}px "Apple SD Gothic Neo","Malgun Gothic",Arial,sans-serif`; g.textAlign='center'; g.textBaseline='middle';
+    g.fillText(String(digit), R, R*1.06); g.strokeText(String(digit), R, R*1.06);
+    return g.getImageData(0,0,R*2,R*2).data;
+  }
+  function makePlate(item, digit){
+    const R=200, P=pairFor(item.k, item.t), dots=packDots(R), m=digitMask(digit, R), lumOnly = item.k==='lum';
+    for(const o of dots){
+      const fig = m[((Math.round(o.y)*R*2)+Math.round(o.x))*4+3] > 100;
+      const base = fig ? P.fg : P.bg, k = lumOnly ? rnd(.9,1.1) : rnd(.84,1.16), u = rnd(-.25,.25)*P.s;
+      o.c = COLOR.lin2hex(clamp01(base.map((x,i) => (x + u*P.dir[i])*k)));
+    }
+    return { dots, digit, R };
+  }
+  function drawPlate(cv, pl){
+    const px=Math.round(cv.clientWidth*(window.devicePixelRatio||1)); cv.width=cv.height=px;
+    const g=cv.getContext('2d'), sc=px/(pl.R*2); g.clearRect(0,0,px,px);
+    for(const o of pl.dots){ g.fillStyle=o.c; g.beginPath(); g.arc(o.x*sc, o.y*sc, o.r*sc, 0, Math.PI*2); g.fill(); }
+  }
+  function makeOdd(item){
+    const P=pairFor(item.k, item.t), odd=Math.floor(Math.random()*6);
+    return { odd, cols:[0,1,2,3,4,5].map(i => COLOR.lin2hex(clamp01(i===odd ? P.fg : P.bg))) };
+  }
+  const PLATES = [{k:'lum'},{k:'d',t:.14},{k:'p',t:.14},{k:'by'},{k:'d',t:.08},{k:'p',t:.08},{k:'d',t:.11},{k:'p',t:.11}];
+  const ODDS = [{k:'lum'},{k:'d',t:.10},{k:'by'},{k:'p',t:.10},{k:'d',t:.06},{k:'p',t:.06}];
+  function build(){
+    const digits=[]; let last=0;
+    for(let i=0;i<PLATES.length;i++){ let d; do{ d=2+Math.floor(Math.random()*8); }while(d===last); last=d; digits.push(d); }
+    return { plates: PLATES.map((it,i) => Object.assign({ ctrl: it.k==='lum'||it.k==='by' }, makePlate(it, digits[i]))),
+             odds: ODDS.map(it => Object.assign({ ctrl: it.k==='lum'||it.k==='by' }, makeOdd(it))) };
+  }
+  function judge(ctrl, rg){ return ctrl>=2 ? 'unsure' : rg>=3 ? 'rg' : 'normal'; }
+  return { build, drawPlate, judge, NV, confPair, dLin };
+})();
 
 /* =========================================================
    서버 연결 (Firebase / 시험용 가짜 서버)
@@ -603,6 +731,61 @@ function onRoom(){
 /* =========================================================
    화면
    ========================================================= */
+/* ---------- 화면 설정하기 ---------- */
+const V = { st:null };
+function vRender(){
+  const v=V.st, app=$('#app');
+  if(!v || v.step==='intro'){
+    const cur=vision();
+    app.innerHTML = `<div class="setup"><div class="panel vpanel">
+      <h2>⚙ 화면 설정하기</h2>
+      <p>화면 설정 값을 얻기 위해 몇 가지 검사를 할게요.</p>
+      <ol><li><b>점 그림 속 숫자 찾기</b> · 8개</li><li><b>다른 색 찾기</b> · 6개</li></ol>
+      <p class="small">보이는 대로 답하면 돼요. 잘 안 보이면 <b>'잘 안 보여요'</b>를 눌러요. 점수를 매기는 시험이 아니에요.</p>
+      ${cur ? `<p class="small">지금 설정 값: <b>${cur.type==='rg'?'빨강·초록 줄이기':'기본'}</b></p>` : ''}
+      <button class="btn big" data-act="vStart">시작하기</button>
+      <button class="btn ghost" data-act="vHome">돌아가기</button>
+    </div></div>`;
+    return;
+  }
+  if(v.step==='plate'){
+    app.innerHTML = `<div class="setup">
+      <div class="vhead">1단계 · 숫자 찾기 <b>${v.i+1} / ${v.plates.length}</b></div>
+      <div class="platewrap"><canvas id="plate"></canvas></div>
+      <p class="vq">어떤 숫자가 보이나요?</p>
+      <div class="keypad">${[1,2,3,4,5,6,7,8,9].map(n=>`<button data-act="vAns" data-v="${n}">${n}</button>`).join('')}</div>
+      <button class="btn ghost" data-act="vAns" data-v="0">잘 안 보여요</button>
+    </div>`;
+    requestAnimationFrame(() => VT.drawPlate($('#plate'), v.plates[v.i]));
+    return;
+  }
+  if(v.step==='odd'){
+    const o=v.odds[v.i];
+    app.innerHTML = `<div class="setup">
+      <div class="vhead">2단계 · 다른 색 찾기 <b>${v.i+1} / ${v.odds.length}</b></div>
+      <p class="vq">하나만 색이 조금 달라요. 어느 것일까요?</p>
+      <div class="vodd">${o.cols.map((c,i)=>`<button data-act="vOdd" data-i="${i}" style="background:${c}" aria-label="${i+1}번"></button>`).join('')}</div>
+      <button class="btn ghost" data-act="vOdd" data-i="-1">모두 같아 보여요</button>
+    </div>`;
+    return;
+  }
+  const t=v.result;
+  app.innerHTML = `<div class="setup"><div class="panel vpanel">
+    ${t==='unsure' ? `<h2>🙂 한 번 더 해 볼까요?</h2><p>설정 값을 잘 얻지 못했어요. 화면을 똑바로 보고 천천히 다시 해 봐요.</p>
+      <button class="btn big" data-act="vStart">다시 하기</button>`
+    : `<h2>✅ 설정 완료!</h2><p>이 태블릿 화면에 맞게 색을 조정했어요.</p>
+      <p class="small">설정 값: <b>${t==='rg'?'빨강·초록 줄이기':'기본'}</b></p>`}
+    <button class="btn ${t==='unsure'?'ghost':'big'}" data-act="vHome">처음 화면으로</button>
+  </div></div>`;
+}
+function vFinish(){
+  const v=V.st; v.step='done';
+  v.result = VT.judge(v.ctrl, v.rg);
+  if(v.result!=='unsure') ls.set(VKEY, { type:v.result, rg:v.rg, ctrl:v.ctrl, at:Date.now() });
+  vRender();
+}
+Object.assign(window, { __vt: VT, __V: V });
+
 function renderHome(){
   const saved=ls.get(SKEY);
   const nm=esc(ls.get('cm-name')||'');
@@ -625,6 +808,7 @@ function renderHome(){
         <button class="btn blue" data-act="join">들어가기</button>
       </div>
       <div class="status" id="status">${net ? '' : '서버에 연결하는 중…'}</div>
+      <button class="setbtn" data-act="vOpen">⚙ 설정하기 <small>${vision() ? (rgSafe() ? '설정 값: 빨강·초록 줄이기' : '설정 값: 기본') : '아직 안 했어요'}</small></button>
     </div>
   </div>`;
   const c=$('#code'); c.addEventListener('input', () => { c.value=c.value.replace(/\D/g,'').slice(0,4); });
@@ -848,6 +1032,21 @@ const ACT = {
     if(isFs()) (d.exitFullscreen||d.webkitExitFullscreen).call(d);
     else { const el=d.documentElement; const f=el.requestFullscreen||el.webkitRequestFullscreen; if(f) Promise.resolve(f.call(el)).catch(()=>toast('이 기기에서는 전체화면을 쓸 수 없어요.')); }
   },
+  vOpen(){ V.st={ step:'intro' }; vRender(); },
+  vHome(){ V.st=null; renderHome(); },
+  vStart(){ V.st=Object.assign({ step:'plate', i:0, ctrl:0, rg:0 }, VT.build()); vRender(); },
+  vAns(d){
+    const v=V.st; if(!v || v.step!=='plate') return;
+    const pl=v.plates[v.i], ok = Number(d.v)===pl.digit;
+    if(!ok){ if(pl.ctrl) v.ctrl++; else v.rg++; }
+    v.i++; if(v.i>=v.plates.length){ v.step='odd'; v.i=0; } vRender();
+  },
+  vOdd(d){
+    const v=V.st; if(!v || v.step!=='odd') return;
+    const o=v.odds[v.i], ok = Number(d.i)===o.odd;
+    if(!ok){ if(o.ctrl) v.ctrl++; else v.rg++; }
+    v.i++; if(v.i>=v.odds.length) return vFinish(); vRender();
+  },
   exit(){ exitRoom(false); },
   leaveEnd(){ exitRoom(true); },
   set(d){
@@ -873,7 +1072,7 @@ const ACT = {
   },
   async level(d){
     const r=S.room.round; if(!r || r.phase!=='choosing' || r.explainer!==S.pid) return;
-    const lvl=d.v, opts=GEN[lvl](settings(S.room).cvd), target=Math.floor(Math.random()*5), t=settings(S.room).time, now=net.now();
+    const rg=rgSafe(), lvl=d.v, opts=GEN[lvl](settings(S.room).cvd || rg, rg), target=Math.floor(Math.random()*5), t=settings(S.room).time, now=net.now();
     await net.tx(`${base()}/round`, cur => {
       if(!cur) return cur;
       if(cur.n!==r.n || cur.phase!=='choosing' || cur.explainer!==S.pid) return;
@@ -919,9 +1118,11 @@ document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target && e.
 
 /* ---------- 시작: 튕겼던 게임이 있으면 바로 다시 들어가기 ---------- */
 (async function boot(){
-  renderHome();
+  if(QS.has('setup')){ V.st={ step:'intro' }; vRender(); }
+  else renderHome();
   try{ await getNet(); }catch(e){ const st=$('#status'); if(st) st.textContent='서버에 연결하지 못했어요. 인터넷을 확인하고 새로고침해 주세요.'; return; }
   const st=$('#status'); if(st) st.textContent='';
+  if(V.st) return;
   const s=ls.get(SKEY);
   if(s && s.code){
     try{
@@ -931,7 +1132,7 @@ document.addEventListener('keydown', e => { if(e.key==='Enter' && e.target && e.
     }catch(e){}
   }
 })();
-window.__cm = { S, COLOR, GEN, minDist, maxDist };
+window.__cm = { S, COLOR, GEN, minDist, maxDist, VT, rgSafe };
 </script>
 </body>
 </html>

@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>색깔 눈썰미 퀴즈 · 선생님</title>
+<link rel="preload" href="../color-telepathy/fonts/SUIT-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css?v=1">
+<style>
+body{background:var(--paper)}
+.top{display:flex;align-items:center;gap:12px;padding:12px 18px;background:var(--card);border-bottom:3px solid var(--ink);flex-wrap:wrap}
+.top .brand{font-family:var(--hd);font-size:22px}
+.top .right{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+.wrap{display:grid;grid-template-columns:420px minmax(0,1fr);gap:18px;padding:18px;align-items:start}
+.panel{background:var(--card);border:3px solid var(--ink);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel h3{font-family:var(--hd);font-weight:400;font-size:20px}
+.now{font-family:var(--hd);font-size:24px;line-height:1.3}
+.now small{display:block;font-family:var(--bd);font-size:15px;color:var(--ink2)}
+.ctrl{display:flex;flex-direction:column;gap:10px}
+.ctrl .btn{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row .btn{flex:1}
+.prev{background:var(--stage);border-radius:12px;padding:12px}
+.prev .board.row5{gap:8px}.prev .badge{font-size:16px;min-width:30px;height:30px;line-height:26px;border-width:2px}
+.prev .wrapb.sqw{width:70%;margin:0 auto}
+.prev p{font-size:15px;margin-bottom:8px}
+.setrow{display:flex;align-items:center;gap:8px;font-size:15px}
+.setrow input{width:70px;font:inherit;font-size:17px;padding:4px 8px;border:2px solid var(--ink);border-radius:8px}
+table{border-collapse:separate;border-spacing:0;width:100%;background:var(--card);border:3px solid var(--ink);border-radius:16px;overflow:hidden;font-size:15px}
+th,td{padding:6px 6px;border-bottom:1.5px solid var(--soft);text-align:center;white-space:nowrap}
+th{font-family:var(--hd);font-weight:400;background:var(--soft);position:sticky;top:0}
+td.nk{text-align:left;max-width:140px;overflow:hidden;text-overflow:ellipsis}
+td.o{color:var(--blue);font-weight:700}td.x{color:var(--orange);font-weight:700}td.s{color:var(--ink2)}
+th.cur,td.cur{background:#fff3c4}
+tr.off td.nk{color:#9a948a}
+tr.empty td{color:#b5b0a6}
+td.sc{font-family:var(--hd);font-size:17px}
+tfoot td{font-size:13px;color:var(--ink2);background:var(--paper)}
+.kick{border:0;background:none;color:#9a948a;font-size:15px}
+.tablewrap{overflow:auto;max-height:calc(100dvh - 110px)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#2fa35a}.dot.off{background:#cfcac0}
+@media (max-width:1100px){.wrap{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="conn">연결이 끊겼어요. 다시 연결하는 중…</div>
+<header class="top"><div class="brand">🎨 색깔 눈썰미 퀴즈 · 선생님</div>
+  <div class="right"><button class="btn small ghost" data-act="tv">📺 TV 화면 열기</button><button class="btn small ghost" data-act="copy">🔗 학생 주소 복사</button></div></header>
+<div class="wrap">
+  <div class="panel" id="left"></div>
+  <div class="tablewrap" id="right"></div>
+</div>
+<div id="toast"></div>
+<div id="modal"></div>
+<script src="common.js?v=1"></script>
+<script>
+'use strict';
+const { $, esc, toast, ask, getNet, SETS, qText, boardHtml, board, curQ, keyOf, studentUrl, BASE } = CQ;
+let net = null, room = {};
+const st = () => room.state || { phase: 'lobby' };
+const count = () => Math.max(1, Math.min(40, Number(room.settings && room.settings.count) || 24));
+function answersNow() { const s = st(); return (room.answers && room.answers[keyOf(s.set, s.qi)]) || {}; }
+function renderLeft() {
+  const s = st(), q = curQ(room), total = q ? (room.quiz[s.set] || []).length : 0, ans = answersNow();
+  const on = Object.values(room.students || {}).filter(x => x && x.nick && x.online).length, n = Object.keys(ans).length;
+  let now, ctrl;
+  const startBtns = `<button class="btn" data-act="start" data-set="1">▶ 세트 1 시작 · ${SETS[1].name} (10문제)</button>
+    <button class="btn" data-act="start" data-set="2">▶ 세트 2 시작 · ${SETS[2].name} (12문제)</button>`;
+  if (s.phase === 'question' && q) {
+    now = `${SETS[s.set].short} · ${s.qi + 1} / ${total} 문제 풀이 중<small>${qText(q).title} · 제출 ${n} / ${Math.max(on, n)}명</small>`;
+    ctrl = `<button class="btn big blue" data-act="reveal">정답 공개</button>`;
+  } else if (s.phase === 'reveal' && q) {
+    const last = s.qi + 1 >= total;
+    now = `${SETS[s.set].short} · ${s.qi + 1} / ${total} 정답 공개 중<small>정답 ${Object.values(ans).filter(a => a.ok).length} / ${n}명</small>`;
+    ctrl = last ? `<button class="btn big" data-act="rank">🏆 순위 발표</button>` : `<button class="btn big" data-act="next">다음 문제 ▶</button>`;
+  } else if (s.phase === 'rank') {
+    now = `순위 발표 중<small>다음 세트를 시작하거나 대기 화면으로 돌아가요</small>`;
+    ctrl = startBtns + `<button class="btn ghost" data-act="lobby">대기 화면으로</button>`;
+  } else {
+    now = `대기 중<small>학생 ${on}명 접속 · TV에 QR이 보여요</small>`;
+    ctrl = startBtns;
+  }
+  const prev = q && (s.phase === 'question' || s.phase === 'reveal') ? `<div class="prev"><p><b>${qText(q).prompt}</b> (정답 표시)</p><div class="${q.t === 'odd' ? 'wrapb sqw' : ''}">${boardHtml(q, 'reveal')}</div></div>` : '';
+  $('#left').innerHTML = `<h3>진행</h3><div class="now">${now}</div><div class="ctrl">${ctrl}</div>${prev}
+    <h3>그 밖에</h3>
+    <div class="row"><button class="btn small ghost" data-act="rank">순위 보여 주기</button><button class="btn small ghost" data-act="lobby">대기 화면</button></div>
+    <div class="row"><button class="btn small ghost" data-act="resetScores">점수 초기화</button><button class="btn small ghost" data-act="clearAll">학생까지 모두 지우기</button></div>
+    <div class="setrow">번호 개수 <input id="cnt" type="number" min="1" max="40" value="${count()}"> <button class="btn small ghost" data-act="setCount">저장</button></div>`;
+}
+function renderRight() {
+  const s = st(), b = board(room), byNum = Object.fromEntries(b.rows.map(r => [r.num, r])), studs = room.students || {}, ans = room.answers || {};
+  const cols = [];
+  for (const set of [1, 2]) { const qs = room.quiz && room.quiz[set]; if (qs) qs.forEach((q, i) => cols.push({ set, i, q, k: keyOf(set, i) })); }
+  const isCur = c => c.set === s.set && c.i === s.qi && (s.phase === 'question' || s.phase === 'reveal');
+  const head = `<tr><th>번호</th><th>닉네임</th><th>접속</th>${cols.map(c => `<th class="${isCur(c) ? 'cur' : ''}" title="${qText(c.q).title}">${c.set}-${c.i + 1}</th>`).join('')}<th>맞힘</th><th>점수</th><th>순위</th><th></th></tr>`;
+  const rows = Array.from({ length: count() }, (_, i) => i + 1).map(n => {
+    const x = studs[n];
+    if (!x || !x.nick) return `<tr class="empty"><td>${n}</td><td class="nk">-</td><td></td>${cols.map(c => `<td class="${isCur(c) ? 'cur' : ''}"></td>`).join('')}<td></td><td></td><td></td><td></td></tr>`;
+    const r = byNum[n] || {};
+    return `<tr class="${x.online ? '' : 'off'}"><td>${n}</td><td class="nk">${esc(x.nick)}</td><td><span class="dot ${x.online ? '' : 'off'}"></span></td>
+      ${cols.map(c => { const a = ans[c.k] && ans[c.k][n]; const cur = isCur(c);
+        if (!a) return `<td class="${cur ? 'cur ' : ''}s">${cur && s.phase === 'question' ? '…' : '·'}</td>`;
+        if (cur && s.phase === 'question') return `<td class="cur s">제출</td>`;
+        return `<td class="${cur ? 'cur ' : ''}${a.ok ? 'o' : 'x'}">${a.ok ? '✓' : '✗'}</td>`; }).join('')}
+      <td>${r.correct || 0}</td><td class="sc">${r.score || 0}</td><td>${r.rank || ''}</td><td><button class="kick" data-act="kick" data-n="${n}" title="이 자리 비우기">✕</button></td></tr>`;
+  }).join('');
+  const foot = `<tr><td colspan="3">정답률</td>${cols.map(c => { const a = Object.values(ans[c.k] || {}); return `<td class="${isCur(c) ? 'cur' : ''}">${a.length && !(isCur(c) && s.phase === 'question') ? Math.round(a.filter(x => x.ok).length / a.length * 100) + '%' : ''}</td>`; }).join('')}<td colspan="4"></td></tr>`;
+  $('#right').innerHTML = `<table><thead>${head}</thead><tbody>${rows}</tbody><tfoot>${foot}</tfoot></table>`;
+}
+function render() { if (!(document.activeElement && document.activeElement.id === 'cnt')) renderLeft(); renderRight(); }
+const ACT = {
+  tv() { window.open('tv.html' + location.search, 'cq-tv'); },
+  async copy() { try { await navigator.clipboard.writeText(studentUrl()); toast('학생 주소를 복사했어요'); } catch (e) { toast(studentUrl()); } },
+  async start(d) {
+    const set = Number(d.set), s = st();
+    if (s.phase === 'question' || s.phase === 'reveal') { if (!(await ask('세트를 새로 시작할까요?', '지금 진행 중인 문제는 멈춰요.', '시작', '취소'))) return; }
+    const qs = SETS[set].build(), up = { [`quiz/${set}`]: qs, state: { phase: 'question', set, qi: 0, startAt: net.now() } };
+    for (let i = 0; i < 16; i++) up[`answers/${keyOf(set, i)}`] = null;
+    await net.update(BASE, up);
+  },
+  reveal() { const s = st(); if (s.phase === 'question') net.update(`${BASE}/state`, { phase: 'reveal' }); },
+  next() { const s = st(), total = (room.quiz && room.quiz[s.set] || []).length; if (s.phase !== 'reveal') return; if (s.qi + 1 >= total) return ACT.rank(); net.set(`${BASE}/state`, { phase: 'question', set: s.set, qi: s.qi + 1, startAt: net.now() }); },
+  rank() { const s = st(); net.set(`${BASE}/state`, Object.assign({}, s, { phase: 'rank' })); },
+  lobby() { const s = st(); net.set(`${BASE}/state`, { phase: 'lobby', set: s.set || 1, qi: 0 }); },
+  async resetScores() { if (!(await ask('점수를 초기화할까요?', '모든 문제와 답이 지워져요. 학생 번호와 닉네임은 남아요.', '초기화', '취소'))) return; await net.update(BASE, { answers: null, quiz: null, state: { phase: 'lobby' } }); },
+  async clearAll() { if (!(await ask('모두 지울까요?', '학생 번호·닉네임과 점수가 모두 지워져요. 학생들은 번호를 다시 골라야 해요.', '모두 지우기', '취소'))) return; await net.update(BASE, { answers: null, quiz: null, students: null, state: { phase: 'lobby' } }); },
+  async kick(d) { const n = d.n, x = (room.students || {})[n]; if (!x) return; if (!(await ask(`${n}번 자리를 비울까요?`, `'${x.nick}'의 점수 기록도 순위에서 빠져요.`, '비우기', '취소'))) return; await net.remove(`${BASE}/students/${n}`); },
+  setCount() { const v = Math.max(1, Math.min(40, Number($('#cnt').value) || 24)); net.update(`${BASE}/settings`, { count: v }); toast(`번호를 1~${v}번으로 바꿨어요`); },
+};
+document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b.dataset); });
+(async function () {
+  try { net = await getNet(); } catch (e) { $('#left').innerHTML = '<div class="now">서버에 연결하지 못했어요</div>'; return; }
+  net.on(BASE, v => { room = CQ.norm(v); render(); });
+})();
+</script>
+</body>
+</html>
