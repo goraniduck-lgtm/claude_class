@@ -58,7 +58,7 @@ tfoot td{font-size:13px;color:var(--ink2);background:var(--paper)}
 const { $, esc, toast, ask, getNet, SETS, qText, boardHtml, board, curQ, keyOf, studentUrl, BASE } = CQ;
 let net = null, room = {};
 const st = () => room.state || { phase: 'lobby' };
-const count = () => Math.max(1, Math.min(40, Number(room.settings && room.settings.count) || 24));
+const count = () => Math.max(1, Math.min(40, Number(room.settings && room.settings.count) || 25));
 function answersNow() { const s = st(); return (room.answers && room.answers[keyOf(s.set, s.qi)]) || {}; }
 function renderLeft() {
   const s = st(), q = curQ(room), total = q ? (room.quiz[s.set] || []).length : 0, ans = answersNow();
@@ -125,7 +125,7 @@ const ACT = {
   async resetScores() { if (!(await ask('점수를 초기화할까요?', '모든 문제와 답이 지워져요. 학생 번호와 닉네임은 남아요.', '초기화', '취소'))) return; await net.update(BASE, { answers: null, quiz: null, state: { phase: 'lobby' } }); },
   async clearAll() { if (!(await ask('모두 지울까요?', '학생 번호·닉네임과 점수가 모두 지워져요. 학생들은 번호를 다시 골라야 해요.', '모두 지우기', '취소'))) return; await net.update(BASE, { answers: null, quiz: null, students: null, state: { phase: 'lobby' } }); },
   async kick(d) { const n = d.n, x = (room.students || {})[n]; if (!x) return; if (!(await ask(`${n}번 자리를 비울까요?`, `'${x.nick}'의 점수 기록도 순위에서 빠져요.`, '비우기', '취소'))) return; await net.remove(`${BASE}/students/${n}`); },
-  setCount() { const v = Math.max(1, Math.min(40, Number($('#cnt').value) || 24)); net.update(`${BASE}/settings`, { count: v }); toast(`번호를 1~${v}번으로 바꿨어요`); },
+  setCount() { const v = Math.max(1, Math.min(40, Number($('#cnt').value) || 25)); net.update(`${BASE}/settings`, { count: v }); toast(`번호를 1~${v}번으로 바꿨어요`); },
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b.dataset); });
 (async function () {

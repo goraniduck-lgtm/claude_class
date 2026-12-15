@@ -55,7 +55,7 @@ const S = { room: null, num: null, unpres: null, sel: null, selKey: null, last: 
 const st = () => (S.room && S.room.state) || { phase: 'lobby' };
 const studs = () => (S.room && S.room.students) || {};
 const me = () => S.num != null ? studs()[S.num] : null;
-const count = () => Math.max(1, Math.min(40, Number(S.room && S.room.settings && S.room.settings.count) || 24));
+const count = () => Math.max(1, Math.min(40, Number(S.room && S.room.settings && S.room.settings.count) || 25));
 const myAns = () => { const s = st(); const k = keyOf(s.set, s.qi); return S.room && S.room.answers && S.room.answers[k] && S.num != null ? S.room.answers[k][S.num] : null; };
 
 function topBar() {
