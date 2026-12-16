@@ -82,7 +82,10 @@ input{font:inherit}
 .rank li .lv{font-size:14px;color:var(--ink2)}
 .rank li.me{background:#fff6d6}
 .rank li:nth-child(1) .r{color:#b8860b}
-.del{border:0;background:none;color:var(--orange);font-size:16px;margin-left:6px}
+.rank.t li{grid-template-columns:44px minmax(0,1fr) auto auto auto}
+.tact{display:flex;gap:6px}
+.tb{font-family:var(--hd);font-size:14px;padding:4px 10px;border:2px solid var(--ink);border-radius:8px;background:var(--card)}
+.tb.del{background:var(--orange-bg)}
 .tabs{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
 .tabs button{font-family:var(--hd);font-size:16px;padding:6px 14px;border:2px solid var(--ink);border-radius:999px;background:var(--card)}
 .tabs button.on{background:var(--ink);color:#fff}
@@ -309,7 +312,8 @@ function localNet() {
   return { kind: 'local',
     async loadAll() { return all(); },
     async put(c, id, e) { const a = all(); (a[c] = a[c] || {})[id] = e; ls.set(K, a); },
-    async remove(c, id) { const a = all(); if (a[c]) delete a[c][id]; ls.set(K, a); } };
+    async remove(c, id) { const a = all(); if (a[c]) delete a[c][id]; ls.set(K, a); },
+    async update(c, id, o) { const a = all(); const e = a[c] && a[c][id]; if (!e) return; for (const [k, v] of Object.entries(o)) { if (v == null) delete e[k]; else e[k] = v; } ls.set(K, a); } };
 }
 async function connectNet() {
   if (LOCAL) return localNet();
@@ -321,13 +325,17 @@ async function connectNet() {
     return { kind: 'firebase',
       async loadAll() { return (await D.get(r('ranks'))).val() || {}; },
       async put(c, id, e) { await D.set(r(`ranks/${c}/${id}`), e); },
-      async remove(c, id) { await D.remove(r(`ranks/${c}/${id}`)); } };
+      async remove(c, id) { await D.remove(r(`ranks/${c}/${id}`)); },
+      async update(c, id, o) { await D.update(r(`ranks/${c}/${id}`), o); } };
   } catch (e) { console.warn('랭킹 서버 연결 실패', e); const n = localNet(); n.failed = true; return n; }
 }
 let netP = null; const getNet = () => (netP = netP || connectNet());
 let RANKS = {};   // {cat: [정렬된 기록]}
 async function loadRanks() { try { const all = await (await getNet()).loadAll(); RANKS = {}; for (const c of Object.keys(CATS)) RANKS[c] = sortRk(all[c]); } catch (e) { console.warn(e); } return RANKS; }
 const myBest = c => ls.get(`ce-best-${c}` + NS) || null;
+/* 선생님이 가린 이름: 학생 화면에는 '가려진 이름', 선생님 화면에는 원래 이름과 (가림) */
+const shown = r => r.hidden ? (TEACHER ? `${esc(r.name)} <i style="color:var(--orange)">(가림)</i>` : '🙈 가려진 이름') : esc(r.name);
+const myHidden = () => Object.values(RANKS).some(l => (l || []).some(r => r.id === myId && r.hidden));
 
 /* =========================================================
    화면
@@ -343,10 +351,11 @@ function home() {
       const r = RANKS[k] || [], b = myBest(k);
       return `<div class="cat"><div class="h"><span class="ic">${c.ic.map(x => `<i style="background:${x}"></i>`).join('')}</span><b>${c.name}</b></div>
         <div class="d">${c.desc}</div>
-        <div class="rec"><span>👑 ${r[0] ? `${esc(r[0].name)} ${r[0].score}점` : '아직 기록 없음'}</span><span>내 최고 ${b ? b.score + '점' : '-'}</span></div>
+        <div class="rec"><span>👑 ${r[0] ? `${shown(r[0])} ${r[0].score}점` : '아직 기록 없음'}</span><span>내 최고 ${b ? b.score + '점' : '-'}</span></div>
         <div class="acts"><button class="btn" data-act="start" data-c="${k}">시작</button><button class="btn ghost" data-act="ranks" data-c="${k}">랭킹</button></div></div>`;
     }).join('')}</div>
-    ${TEACHER ? '<div class="sub">선생님 모드: 랭킹 화면에서 기록을 지울 수 있어요</div>' : ''}
+    ${myHidden() && !TEACHER ? '<div class="sub" style="color:var(--orange)">선생님이 내 랭킹 이름을 가렸어요. 이름을 바꾸고 선생님께 말씀드리면 다시 보여요.</div>' : ''}
+    ${TEACHER ? '<div class="sub">선생님 모드: 랭킹 화면에서 이름을 가리거나 기록을 지울 수 있어요</div>' : ''}
   </main>`;
 }
 function nameScreen(next) {
@@ -431,15 +440,17 @@ async function over() {
   if (isBest) ls.set(`ce-best-${cat}` + NS, { score: G.score, level: G.L });
   $('#app').innerHTML = bar() + `<main class="main"><div class="result"><div class="sub">${CATS[cat].name}</div><div class="big">${G.score}점</div>
     <div class="sub">Lv.${G.L}까지 · ${G.solved}문제 맞힘</div>${isBest && G.score > 0 ? '<div class="newrec">🎉 내 최고 기록!</div>' : `<div class="sub">내 최고 ${prev ? prev.score : 0}점</div>`}</div>
-    <div class="sub" id="rkmsg">랭킹을 불러오는 중…</div><ol class="rank" id="rk"></ol>
+    <div class="sub" id="rkmsg">랭킹을 불러오는 중…</div><ol class="rank${TEACHER ? ' t' : ''}" id="rk"></ol>
     <div class="acts"><button class="btn big" data-act="start" data-c="${cat}">다시 하기</button><button class="btn ghost" data-act="home">처음으로</button></div></main>`;
   try {
     const net = await getNet();
-    const best = myBest(cat);
-    if (best && best.score > 0 && myName) {
+    if (G.score > 0 && myName) {
       await loadRanks();
       const mine = (RANKS[cat] || []).find(r => r.id === myId);
-      if (!mine || best.score > mine.score || mine.name !== myName) await net.put(cat, myId, { name: myName, score: best.score, level: best.level, at: Date.now() });
+      const rec = { name: myName, score: G.score, level: G.L, at: Date.now() };
+      if (mine && mine.hidden) rec.hidden = true;
+      if (!mine || G.score > mine.score) await net.put(cat, myId, rec);
+      else if (mine.name !== myName) await net.update(cat, myId, { name: myName });
     }
     await loadRanks();
     if (G.screen !== 'over') return;
@@ -449,7 +460,7 @@ async function over() {
   } catch (e) { $('#rkmsg').textContent = '랭킹을 불러오지 못했어요'; }
 }
 function rankRows(list, cat) {
-  return list.map((r, i) => `<li class="${r.id === myId ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${esc(r.name)}</span><span class="lv">Lv.${r.level}</span><span class="s">${r.score}점${TEACHER ? `<button class="del" data-act="del" data-c="${cat}" data-id="${esc(r.id)}">✕</button>` : ''}</span></li>`).join('') || '<li><span></span><span class="n">아직 기록이 없어요</span><span></span><span></span></li>';
+  return list.map((r, i) => `<li class="${r.id === myId ? 'me' : ''}"><span class="r">${i + 1}</span><span class="n">${shown(r)}</span><span class="lv">Lv.${r.level}</span><span class="s">${r.score}점</span>${TEACHER ? `<span class="tact"><button class="tb" data-act="${r.hidden ? 'unhide' : 'hide'}" data-c="${cat}" data-id="${esc(r.id)}">${r.hidden ? '보이기' : '가리기'}</button><button class="tb del" data-act="del" data-c="${cat}" data-id="${esc(r.id)}">지우기</button></span>` : ''}</li>`).join('') || '<li><span></span><span class="n">아직 기록이 없어요</span><span></span><span></span></li>';
 }
 async function ranks(cat) {
   G.screen = 'ranks'; G.tab = cat;
@@ -457,7 +468,7 @@ async function ranks(cat) {
     const list = RANKS[cat] || [];
     $('#app').innerHTML = bar() + `<main class="main"><div class="title">🏆 랭킹</div>
       <div class="tabs">${Object.entries(CATS).map(([k, c]) => `<button class="${k === cat ? 'on' : ''}" data-act="ranks" data-c="${k}">${c.name}</button>`).join('')}</div>
-      <ol class="rank">${rankRows(list.slice(0, 30), cat)}</ol>
+      <ol class="rank${TEACHER ? ' t' : ''}">${rankRows(TEACHER ? list : list.slice(0, 30), cat)}</ol>
       <div class="acts"><button class="btn" data-act="start" data-c="${cat}">도전하기</button><button class="btn ghost" data-act="home">처음으로</button>
       ${TEACHER ? `<button class="btn ghost" data-act="clearCat" data-c="${cat}">이 랭킹 모두 지우기</button>` : ''}</div></main>`;
   };
@@ -489,9 +500,11 @@ const ACT = {
     }
     drawPlay();
   },
+  async hide(d) { if (!TEACHER) return; await (await getNet()).update(d.c, d.id, { hidden: true }); await loadRanks(); redraw(d.c); toast('이름을 가렸어요. 그 학생이 기록을 다시 세워도 계속 가려져요.'); },
+  async unhide(d) { if (!TEACHER) return; await (await getNet()).update(d.c, d.id, { hidden: null }); await loadRanks(); redraw(d.c); toast('이름을 다시 보이게 했어요'); },
   async del(d) {
-    if (!TEACHER || !confirm('이 기록을 지울까요?')) return;
-    await (await getNet()).remove(d.c, d.id); await loadRanks(); if (G.screen === 'ranks') ranks(d.c); else if (G.screen === 'over') over();
+    if (!TEACHER || !confirm('이 기록을 지울까요? 그 학생이 다음에 하면 새 점수로 다시 올라와요. 계속 안 보이게 하려면 가리기를 써요.')) return;
+    await (await getNet()).remove(d.c, d.id); await loadRanks(); redraw(d.c);
   },
   async clearCat(d) {
     if (!TEACHER || !confirm(`${CATS[d.c].name} 랭킹을 모두 지울까요?`)) return;
@@ -499,6 +512,7 @@ const ACT = {
     await loadRanks(); ranks(d.c); toast('지웠어요');
   },
 };
+function redraw(c) { if (G.screen === 'ranks') ranks(c); else if (G.screen === 'over') { const el = $('#rk'); if (el) el.innerHTML = rankRows((RANKS[c] || []).slice(0, 10), c); } }
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (!b || b.disabled) return; const f = ACT[b.dataset.act]; if (f) f(b.dataset); });
 ACT.home();
 window.__ce = { G, nextQ, ACT, genOrder, genSame, genOdd, makeQ, de2000, deHex, dOk, cvdOK, okOf };
