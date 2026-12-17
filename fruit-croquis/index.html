@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3분 크로키 과일의 단면</title>
+<meta name="claude:search" content="A classroom croquis timer that shows photos of cut fruit cross-sections one at a time, each for three minutes, and moves to the next automatically. Students copy each picture while a large countdown and progress bar run on a TV screen. The teacher can swap in their own photos and change the time. Like a figure-drawing timed slideshow.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf6ec,#17130f);--ink:light-dark(#2a1f14,#f5ecdd);--soft:light-dark(#efe4d0,#2a221a);--acc:#ff7a1a;--red:#e5323f;--line:light-dark(#d9c9ad,#4a3d2e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,select{font:inherit;font-size:16px;color:inherit;min-height:44px;border-radius:12px;cursor:pointer}
+button:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{max-width:1240px;margin:0 auto;padding:28px 20px 40px}
+#home header{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:end;justify-content:space-between;margin-bottom:22px}
+#home h1{font-size:clamp(36px,6vw,56px)}
+#home h1 span{color:var(--acc)}
+#home header p{margin:6px 0 0;max-width:60ch}
+.opts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.opts label{display:flex;gap:6px;align-items:center;font-size:15px}
+.opts select{background:var(--soft);border:1px solid var(--line);padding:0 10px}
+#go{background:var(--acc);color:#fff;border:0;padding:0 34px;font-family:Jua,sans-serif;font-size:26px;min-height:64px;border-radius:18px;box-shadow:0 6px 0 #c6540a}
+#go:active{transform:translateY(3px);box-shadow:0 3px 0 #c6540a}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:16px;margin:0;padding:0;list-style:none}
+#grid li{background:var(--soft);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px}
+#grid .th{aspect-ratio:4/3;border-radius:12px;background:#fff;display:grid;place-items:center;overflow:hidden;position:relative}
+#grid .th img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#grid .th b{position:absolute;left:8px;top:8px;background:var(--ink);color:var(--bg);border-radius:99px;width:30px;height:30px;display:grid;place-items:center;font-family:Jua;font-weight:400}
+#grid .row{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#grid .row strong{font-family:Jua;font-weight:400;font-size:22px}
+#grid .row small{font-size:13px;opacity:.7}
+#grid button{background:transparent;border:1px solid var(--line);padding:0 10px;font-size:14px}
+.bar2{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px;align-items:center;font-size:14px}
+.bar2 button{background:transparent;border:1px solid var(--line);padding:0 14px}
+.note{opacity:.7;font-size:13px}
+#credits{margin-top:22px;font-size:14px}#credits summary{cursor:pointer;min-height:44px;display:flex;align-items:center}#credits ul{margin:4px 0;padding-left:20px}#credits a{color:inherit}
+</style>
+<main id="home">
+  <header>
+    <div>
+      <h1>3분 크로키 · <span>과일의 단면</span></h1>
+      <p>그림이 하나씩 나오면 보고 따라 그려요. 시간이 다 되면 다음 그림으로 저절로 넘어가요.</p>
+    </div>
+    <div class="opts">
+      <label>한 장에 <select id="dur"><option value="60">1분</option><option value="120">2분</option><option value="180" selected>3분</option><option value="300">5분</option></select></label>
+      <label>넘어가기 전 <select id="gap"><option value="0">바로</option><option value="5" selected>5초 쉬기</option><option value="10">10초 쉬기</option></select></label>
+      <label>소리 <select id="snd"><option value="1" selected>켜기</option><option value="0">끄기</option></select></label>
+      <button id="go">시작하기 ▶</button>
+    </div>
+  </header>
+  <ul id="grid"></ul>
+  <div class="bar2">
+    <button id="many">사진 여러 장 한 번에 넣기</button>
+    <button id="reset">기본 사진으로 되돌리기</button>
+    <span class="note">다른 사진을 쓰고 싶으면 칸마다 '사진 바꾸기'를 누르세요. 넣은 사진은 이 컴퓨터의 브라우저에 저장돼요.</span>
+  </div>
+  <details id="credits"><summary>사진 출처와 이용 허락</summary><ul id="credList"></ul><p class="note">모든 사진은 Wikimedia Commons의 자유 이용 허락 사진이며, 크로키용으로 일부를 잘라 썼어요. 사과·석류 사진(Fir0002)은 비영리 이용 조건이라 수업용으로만 쓰세요.</p></details>
+  <input type="file" id="f1" accept="image/*" class="hide">
+  <input type="file" id="fm" accept="image/*" multiple class="hide">
+</main>
+
+<style>
+#stage{position:fixed;inset:0;background:#f4efe6;color:#2a1f14;display:grid;grid-template-rows:auto minmax(0,1fr) auto;z-index:5}
+#stage.dark{background:#111}
+#top{display:flex;justify-content:space-between;align-items:center;padding:14px 26px;gap:16px}
+#top .nm{display:flex;align-items:baseline;gap:14px}
+#top .nm b{font-family:Jua;font-weight:400;font-size:clamp(30px,4.4vw,54px)}
+#top .nm span{font-size:clamp(18px,2vw,24px);opacity:.6}
+#clock{font-family:Jua;font-size:clamp(46px,8vw,104px);line-height:1;font-variant-numeric:tabular-nums;color:#2a1f14;transition:color .3s}
+#clock.warn{color:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.55}}
+#pic{min-height:0;overflow:hidden;padding:0 24px}
+#pic img{width:100%;height:100%;object-fit:contain;display:block}
+#bottom{padding:12px 26px 18px}
+#prog{height:16px;background:#e2d7c3;border-radius:99px;overflow:hidden}
+#fill{height:100%;width:100%;background:var(--acc);border-radius:99px}
+#fill.warn{background:var(--red)}
+#cred{margin:0 0 6px;text-align:right;font-size:13px;opacity:.55}
+#dots{display:flex;gap:8px;justify-content:center;margin-top:10px}
+#dots i{width:14px;height:14px;border-radius:50%;background:#d6c8af}
+#dots i.on{background:var(--acc);transform:scale(1.25)}
+#dots i.done{background:#8b7a5e}
+#ctrl{position:fixed;left:50%;bottom:58px;transform:translateX(-50%);display:flex;gap:8px;background:#2a1f14ee;padding:8px;border-radius:18px;transition:opacity .4s;z-index:7}
+#ctrl button{background:#ffffff14;color:#fff;border:0;padding:0 16px;min-width:52px;font-size:18px}
+#ctrl.fade{opacity:0;pointer-events:none}
+#rest{position:fixed;inset:0;z-index:6;background:#2a1f14f2;color:#fff;display:grid;place-content:center;text-align:center;gap:18px}
+#rest .big{font-size:clamp(34px,5vw,60px)}
+#rest .n{font-family:Jua;font-size:clamp(90px,18vh,220px);line-height:.9;color:var(--acc)}
+#rest img{height:min(34vh,320px);width:auto;margin:0 auto;border-radius:12px;background:#fff}
+#end{position:fixed;inset:0;z-index:6;background:var(--bg);color:var(--ink);overflow:auto;padding:40px 20px;text-align:center}
+#end .big{font-size:clamp(44px,8vw,84px);color:var(--acc)}
+#end ul{list-style:none;padding:0;margin:26px auto;max-width:1100px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:12px}
+#end li{background:var(--soft);border-radius:14px;padding:8px;font-family:Jua;font-size:20px}
+#end li img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:10px}
+#end button{background:var(--acc);color:#fff;border:0;padding:0 26px;font-family:Jua;font-size:22px;margin:4px}
+</style>
+<section id="stage" class="hide">
+  <div id="top"><div class="nm"><b id="nm"></b><span id="cnt"></span></div><div id="clock">3:00</div></div>
+  <div id="pic"><img id="img" alt=""></div>
+  <div id="bottom"><p id="cred"></p><div id="prog"><div id="fill"></div></div><div id="dots"></div></div>
+  <div id="ctrl">
+    <button id="bPrev" title="이전 (←)">⏮</button>
+    <button id="bPlay" title="멈춤/계속 (스페이스)">⏸</button>
+    <button id="bNext" title="다음 (→)">⏭</button>
+    <button id="bAdd" title="1분 더 (+)">+1분</button>
+    <button id="bFull" title="전체 화면 (F)">⛶</button>
+    <button id="bHome" title="처음으로 (Esc)">처음으로</button>
+  </div>
+</section>
+<section id="rest" class="hide"><div class="big">다음 그림 준비!</div><img id="rImg" alt=""><div class="big" id="rNm"></div><div class="n" id="rN">5</div></section>
+<section id="end" class="hide"><div class="big">끝! 모두 수고했어요</div><p>오늘 그린 과일의 단면 8가지</p><ul id="endList"></ul><button id="again">한 번 더</button><button id="toHome">처음 화면</button></section>
+
+<script>
+{
+/* ---------- 기본 사진 (Wikimedia Commons, 자유 이용 허락 사진) ---------- */
+const BASE=[
+ ['키위','kiwi','André Karwath','CC BY-SA 2.5','Kiwi_aka.jpg'],
+ ['오렌지','orange','Ivar Leidus','CC BY-SA 4.0','Oranges_-_whole-halved-segment.jpg'],
+ ['수박','melon','Prathyush Thomas','GFDL 1.2 / Free Art License','Watermelon_cross_BNC.jpg'],
+ ['사과','apple','Fir0002','GFDL 1.2 / CC BY-NC 3.0','Pink_lady_and_cross_section.jpg'],
+ ['석류','pome','Fir0002','GFDL 1.2 / CC BY-NC 3.0','Pomegranate02_edit.jpg'],
+ ['용과','dragon','SMasters','CC BY-SA 3.0','Pitaya_cross_section_ed2.jpg'],
+ ['파파야','papaya','Prathyush Thomas','GFDL 1.2 / Free Art License','Papaya_cross_section_BNC.jpg'],
+ ['아보카도','avocado','Ivar Leidus','CC BY-SA 4.0','Avocado_Hass_-_single_and_halved.jpg'],
+].map(([n,f,a,l,file])=>({n,src:`img/${f}.jpg`,credit:`사진: ${a} · ${l} · Wikimedia Commons`,file}));
+
+/* ---------- 상태 ---------- */
+const $=i=>document.getElementById(i);
+let items=BASE.map(b=>({...b,photo:null}));
+let idx=0,remain=0,endAt=0,running=false,resting=false,restLeft=0,tick=null,warned=false,editing=-1;
+const S=()=>+$('dur').value;
+
+/* 사진 저장 (이 브라우저에만) */
+let db=null;
+try{const q=indexedDB.open('croquis-fruit',1);q.onupgradeneeded=()=>q.result.createObjectStore('p');q.onsuccess=()=>{db=q.result;try{const g=db.transaction('p').objectStore('p').openCursor();g.onsuccess=e=>{const c=e.target.result;if(c){const i=+c.key;if(items[i])items[i].photo=c.value;c.continue()}else drawGrid()}}catch(e){}}}catch(e){}
+const save=(i,v)=>{try{const s=db.transaction('p','readwrite').objectStore('p');v?s.put(v,i):s.delete(i)}catch(e){}};
+try{const o=JSON.parse(localStorage.getItem('croquis-opts')||'{}');for(const k of['dur','gap','snd'])if(o[k])$(k).value=o[k]}catch(e){}
+for(const k of['dur','gap','snd'])$(k).addEventListener('change',()=>{try{localStorage.setItem('croquis-opts',JSON.stringify({dur:$('dur').value,gap:$('gap').value,snd:$('snd').value}))}catch(e){}});
+
+const src=it=>it.photo?.src||it.src;
+const name=it=>it.photo?.n||it.n;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+
+function drawGrid(){$('grid').innerHTML=items.map((it,i)=>`<li><div class="th"><img src="${src(it)}" alt="${esc(name(it))}"><b>${i+1}</b></div><div class="row"><div><strong>${esc(name(it))}</strong><br><small>${it.photo?'내가 넣은 사진':'기본 사진'}</small></div><div><button data-e="${i}">사진 바꾸기</button>${it.photo?` <button data-d="${i}">되돌리기</button>`:''}</div></div></li>`).join('')}
+drawGrid();
+$('credList').innerHTML=BASE.map(b=>`<li>${esc(b.n)} — ${esc(b.credit.replace('사진: ',''))} (<a href="https://commons.wikimedia.org/wiki/File:${encodeURIComponent(b.file)}">원본</a>)</li>`).join('');
+
+/* 사진 넣기: 크기를 줄여서 저장 */
+const shrink=file=>new Promise(res=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',.86))};im.onerror=()=>res(null);im.src=u});
+const setPhoto=async(i,file)=>{const s=await shrink(file);if(!s)return;const p={src:s,n:items[i].n};items[i].photo=p;save(i,p);drawGrid()};
+$('grid').addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.e){editing=+t.dataset.e;$('f1').click()}else{const i=+t.dataset.d;items[i].photo=null;save(i,null);drawGrid()}});
+$('f1').addEventListener('change',async e=>{const fl=e.target.files[0];if(fl&&editing>=0)await setPhoto(editing,fl);e.target.value=''});
+$('many').onclick=()=>$('fm').click();
+$('fm').addEventListener('change',async e=>{const fs=[...e.target.files].slice(0,8);for(let i=0;i<fs.length;i++)await setPhoto(i,fs[i]);e.target.value=''});
+$('reset').onclick=()=>{items.forEach((it,i)=>{it.photo=null;save(i,null)});drawGrid()};
+
+/* ---------- 소리 ---------- */
+let ac=null;
+const beep=(fr,len=.18,vol=.25,when=0)=>{if($('snd').value!=='1')return;try{ac=ac||new AudioContext();const t=ac.currentTime+when,o=ac.createOscillator(),g=ac.createGain();o.frequency.value=fr;o.type='sine';g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+len)}catch(e){}};
+const chime=()=>{beep(784,.5,.3);beep(1047,.7,.3,.18)};
+
+/* ---------- 진행 ---------- */
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function show(i){idx=i;const it=items[i];$('img').src=src(it);$('img').alt=name(it)+' 단면';$('nm').textContent=name(it);$('cred').textContent=it.photo?'':it.credit;$('cnt').textContent=`${i+1} / ${items.length}`;
+ $('dots').innerHTML=items.map((_,k)=>`<i class="${k==i?'on':k<i?'done':''}"></i>`).join('');remain=S();warned=false;paint()}
+function paint(){$('clock').textContent=fmt(remain);const w=remain<=10;$('clock').classList.toggle('warn',w&&running);$('fill').classList.toggle('warn',w);$('fill').style.width=(remain/S()*100)+'%'}
+function loop(){if(resting){const r=Math.ceil((endAt-performance.now())/1000);if(r!==restLeft){restLeft=r;$('rN').textContent=Math.max(r,0);if(r>0&&r<=3)beep(660,.12,.2)}if(r<=0){resting=false;$('rest').classList.add('hide');show(idx);play()}return}
+ if(!running)return;remain=(endAt-performance.now())/1000;
+ if(!warned&&remain<=10&&S()>20){warned=true;beep(880,.25,.25)}
+ if(remain<=0){remain=0;paint();next(true);return}paint()}
+function play(){running=true;endAt=performance.now()+remain*1000;$('bPlay').textContent='⏸';paint()}
+function pause(){if(resting)return;running=false;$('bPlay').textContent='▶';paint()}
+function next(auto){if(idx>=items.length-1){running=false;if(auto)chime();finish();return}
+ const g=+$('gap').value;idx++;if(auto)chime();
+ if(auto&&g>0){running=false;resting=true;endAt=performance.now()+g*1000;restLeft=-1;$('rImg').src=src(items[idx]);$('rNm').textContent=`${idx+1}번째 · ${name(items[idx])}`;$('rest').classList.remove('hide')}
+ else{show(idx);play()}}
+function prev(){if(resting)return;if(idx>0){show(idx-1);play()}else{show(0);play()}}
+function finish(){resting=false;$('rest').classList.add('hide');$('endList').innerHTML=items.map((it,i)=>`<li><img src="${src(it)}" alt="">${i+1}. ${esc(name(it))}</li>`).join('');$('end').classList.remove('hide')}
+function start(){try{ac=ac||new AudioContext();ac.resume()}catch(e){}$('home').classList.add('hide');$('end').classList.add('hide');$('stage').classList.remove('hide');show(0);play();clearInterval(tick);tick=setInterval(loop,200);wake();full(true);poke()}
+function home(){running=false;resting=false;clearInterval(tick);['stage','rest','end'].forEach(i=>$(i).classList.add('hide'));$('home').classList.remove('hide');try{document.fullscreenElement&&document.exitFullscreen()}catch(e){}}
+async function full(on){try{if(on&&!document.fullscreenElement)await document.documentElement.requestFullscreen();else if(!on&&document.fullscreenElement)await document.exitFullscreen()}catch(e){}}
+let wl=null;async function wake(){try{wl=await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!$('stage').classList.contains('hide'))wake()});
+
+$('go').onclick=start;$('again').onclick=start;$('toHome').onclick=home;$('bHome').onclick=home;
+$('bPlay').onclick=()=>running?pause():play();
+$('bNext').onclick=()=>{if(resting){endAt=performance.now();return}next(false)};
+$('bPrev').onclick=prev;
+$('bAdd').onclick=()=>{if(resting)return;remain+=60;if(running)endAt+=60000;warned=false;$('fill').style.width='100%';paint()};
+$('bFull').onclick=()=>full(!document.fullscreenElement);
+addEventListener('keydown',e=>{if($('stage').classList.contains('hide'))return;if(e.key===' '){e.preventDefault();$('bPlay').click()}else if(e.key==='ArrowRight')$('bNext').click();else if(e.key==='ArrowLeft')prev();else if(e.key==='f'||e.key==='F')$('bFull').click();else if(e.key==='+')$('bAdd').click();else if(e.key==='Escape'&&!document.fullscreenElement)home();poke()});
+let hid=null;function poke(){$('ctrl').classList.remove('fade');clearTimeout(hid);hid=setTimeout(()=>running&&$('ctrl').classList.add('fade'),3000)}
+addEventListener('pointermove',poke);addEventListener('pointerdown',poke);
+}
+</script>
+</body>
+</html>
