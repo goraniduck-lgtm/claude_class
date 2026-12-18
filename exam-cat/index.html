@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>시험냥이가 될 수 없어!</title>
-<meta name="claude:search" content="시험냥이가 될 수 없어!는 태블릿 한 대를 돌려 쓰며 2~6명이 하는 블랙잭형 카드게임입니다. 문제집·학원·학교·놀기 덱에서 카드를 뽑아 시험 점수를 100점에 가깝게 만들되, 100점을 넘거나 혼난 카드가 쌓이면 탈락합니다. 만화풍 카드 그림과 고양이 마스코트, 햇살무늬 카툰 배경, 시험 분위기 룰렛, 등급 승점과 최종 순위가 있습니다.">
+<title>시험을 망칠 수 없어!</title>
+<meta name="claude:search" content="시험을 망칠 수 없어!는 태블릿 한 대를 돌려 쓰며 2~6명이 하는 블랙잭형 카드게임입니다. 문제집·학원·학교·놀기 덱에서 카드를 뽑아 시험 점수를 100점에 가깝게 만들되, 100점을 넘거나 혼난 카드가 쌓이면 탈락합니다. 만화풍 카드 그림과 AI 안경을 쓴 학생 마스코트, 햇살무늬 카툰 배경, 시험 분위기 룰렛, 등급 승점과 최종 순위가 있습니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Gaegu:wght@400;700&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffcc2e,#1f1b14);--pan:light-dark(#fffdf6,#2c2720);--ink:light-dark(#1d1b18,#f6efdd);--mut:light-dark(#6b6457,#b9ae96);--ln:#1d1b18;--red:#ff3b30;--gold:#ffb703;--fd:"Bagel Fat One","Gowun Dodum",sans-serif;--fb:"Gowun Dodum","Apple SD Gothic Neo","Malgun Gothic",sans-serif;--r1:light-dark(#ffd43b,#2a2416);--r2:light-dark(#ffc51a,#211c11);--dt:light-dark(rgba(0,0,0,.09),rgba(255,255,255,.06));--book:#2f74ff;--acad:#7a4dff;--school:#ff7a1a;--play:#ff3d8b}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);position:relative;isolation:isolate;color:var(--ink);font:16px/1.5 var(--fb);overflow-x:clip;min-height:100vh}
+body{margin:0;background:var(--bg);position:relative;isolation:isolate;color:var(--ink);font:16px/1.5 var(--fb);word-break:keep-all;overflow-x:clip;min-height:100vh}
 h1,h2,h3,button{font-family:var(--fd);font-weight:400}
 svg text{font-family:var(--fd)}
 button{font-size:18px;transition:transform .12s;min-height:44px;border:3px solid var(--ln);border-radius:14px;background:#fff;color:#1d1b18;padding:6px 16px;box-shadow:3px 3px 0 var(--ln);cursor:pointer;touch-action:manipulation}
@@ -38,7 +38,7 @@ header button{font-size:15px;padding:4px 12px;min-height:40px}
 main{max-width:1240px;margin:0 auto;padding:0 16px 32px}
 </style>
 <header>
-  <h1 aria-label="시험냥이가 될 수 없어!"><svg class="lc" id="logoCat" viewBox="-34 -42 68 66" aria-hidden="true"></svg><svg class="lt" id="logoTxt" viewBox="0 0 430 64" aria-hidden="true"></svg></h1>
+  <h1 aria-label="시험을 망칠 수 없어!"><svg class="lc" id="logoCat" viewBox="-34 -36 68 62" aria-hidden="true"></svg><svg class="lt" id="logoTxt" viewBox="0 0 430 64" aria-hidden="true"></svg></h1>
   <button id="bRules">규칙</button>
   <button id="bDex">카드 도감</button>
   <button id="bFull">전체화면</button>
@@ -65,10 +65,10 @@ main{max-width:1240px;margin:0 auto;padding:0 16px 32px}
 @media(max-width:760px){#start{grid-template-columns:1fr}}
 </style>
 <section id="start">
-  <div id="hero" class="box"><svg id="heroSvg" viewBox="0 0 240 150" aria-label="AI 안경을 쓴 고양이와 100점 시험지"></svg>
+  <div id="hero" class="box"><svg id="heroSvg" viewBox="0 0 240 150" aria-label="AI 안경을 쓴 학생과 100점 시험지"></svg>
   <p>덱을 골라 한 장씩! 100점에 가까울수록 좋지만, <b>넘으면 AI 안경 사용으로 의심받아요.</b></p></div>
   <div id="setup" class="box">
-    <h2 class="cap">시험 보러 갈 냥이?</h2>
+    <h2 class="cap">시험 보러 갈 사람?</h2>
     <div class="lab">몇 명이서 할까요?</div>
     <div class="seg" id="nSeg"></div>
     <div class="lab">이름</div>
@@ -513,9 +513,9 @@ const moodFace={
  엄격함:`<svg viewBox="-34 -34 68 68">${adult(0,-4,1,'teacher','angry')}</svg>`
 };
 const MOODS=[{n:'관대함',th:50},{n:'보통',th:60},{n:'엄격함',th:70}];
-document.getElementById('heroSvg').innerHTML=`<rect width="240" height="150" fill="#fff8d6"/><rect width="240" height="150" fill="url(#dots)"/><path d="M120 75L0 0h40zM120 75L240 0h-40zM120 75L240 150v-40zM120 75L0 150v-40z" fill="#ffd43b" opacity=".35"/><g transform="scale(2)">${P.paper(92,40,'',8)}${P.circ(93,46,11)}${P.tx(93,50,'100',11,'#e03131',8)}${P.spark(108,14,.8)}${P.spark(70,10,.6)}</g>${cat(78,74,1.6,'sweatok','#ff3b30',{glass:1})}${P.tx(186,138,'욕심은 금물!',16,'#e03131',-4)}${P.tx(30,30,'?!',22,'#7a4dff',-10)}`;
-document.getElementById('logoCat').innerHTML=cat(0,0,1,'happy','#ff3b30',{glass:1});
-document.getElementById('logoTxt').innerHTML=`<text x="6" y="48" font-size="42" stroke="${LN}" stroke-width="9" stroke-linejoin="round" paint-order="stroke" fill="#ffd43b"><tspan fill="#ff3b30">시험냥이</tspan>가 될 수 없어!</text>`;
+document.getElementById('heroSvg').innerHTML=`<rect width="240" height="150" fill="#fff8d6"/><rect width="240" height="150" fill="url(#dots)"/><path d="M120 75L0 0h40zM120 75L240 0h-40zM120 75L240 150v-40zM120 75L0 150v-40z" fill="#ffd43b" opacity=".35"/><g transform="scale(2)">${P.paper(92,40,'',8)}${P.circ(93,46,11)}${P.tx(93,50,'100',11,'#e03131',8)}${P.spark(108,14,.8)}${P.spark(70,10,.6)}</g>${kid(78,72,1.6,'sweatok','#ff3b30',{glass:1})}${P.tx(186,138,'욕심은 금물!',16,'#e03131',-4)}${P.tx(30,30,'?!',22,'#7a4dff',-10)}`;
+document.getElementById('logoCat').innerHTML=kid(0,0,1,'sweatok','#ff3b30',{glass:1});
+document.getElementById('logoTxt').innerHTML=`<text x="6" y="48" font-size="42" stroke="${LN}" stroke-width="9" stroke-linejoin="round" paint-order="stroke" fill="#ffd43b">시험을 <tspan fill="#ff3b30">망칠</tspan> 수 없어!</text>`;
 {const dd=`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><g fill="none" stroke="#000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" opacity=".13"><path d="M20 40l60-22 6 10-60 22z M80 18l12 3-6 7"/><path d="M170 30l6 13 14 2-10 10 2 14-12-7-12 7 2-14-10-10 14-2z"/><text x="150" y="150" font-size="34" font-family="sans-serif" font-weight="900" fill="#000" stroke="none">100</text><circle cx="60" cy="160" r="10"/><circle cx="44" cy="142" r="5"/><circle cx="58" cy="136" r="5"/><circle cx="73" cy="141" r="5"/><path d="M200 200q10-16 20 0M120 80q8 10 0 20t0 20"/><path d="M30 215h40M50 195v40"/><text x="100" y="230" font-size="30" font-family="sans-serif" font-weight="900" fill="#000" stroke="none">?</text></g></svg>`;document.documentElement.style.setProperty('--doodle',`url("data:image/svg+xml,${encodeURIComponent(dd)}")`)}
 
 /* ============ 소리 ============ */
