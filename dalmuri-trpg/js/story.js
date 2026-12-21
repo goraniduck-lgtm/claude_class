@@ -85,13 +85,15 @@ export const NOTES = ['이 문 위험해', '노크가 답이야', '여기 아무
          give(처음 누른 사람이 얻음) · key/trap(사건 시작) · event(작은 사건) · after(사건 뒤에만) · before(사건 전에만)
          need(그 플래그가 있어야 보임) · spooky(달빛 5 이상일 때 문구)
    ============================================================ */
+export const PROMPT_STYLE = 'Children\'s picture-book illustration with soft gouache texture, night inside a Korean elementary school, deep navy and dusty violet colors with warm moonlight-yellow accents, a little spooky but cute and not scary for 10-year-olds, no people, no text or letters anywhere, wide landscape 3:2 image, keep the lower middle fairly open.';
+
 export const ROOMS = {
   /* ---------------- 1층 ---------------- */
   entrance: {
     name: '1층 현관', floor: '1', icon: '🚪', kind: 'ambush', mx: 12, my: 50, bg: ['#2b3a55', '#55607a'],
     links: ['lockers', 'guard', 'gate'], event: 'entrance', mark: '이름표에 내 이름 대신 34라는 숫자가 적혀 있다',
     preview: '자물쇠는 정중한 인사를 좋아한다는 소문이 있다.',
-    prompt: 'Night interior of a Korean elementary school front entrance hall, rows of shoe lockers, a heavy front door with a big old dial padlock, a small speaker above it, a pale moon with a halo seen through the glass door, eerie but cute children\'s picture-book style, soft muted blues, no text',
+    prompt: 'the front entrance hall at night. Left: tall wooden shoe lockers with rows of indoor slippers. Center: a small shelf with a dusty empty rectangle where a notebook used to lie. Top center: an old round wall speaker. Right: glass front doors showing a pale full moon with a hazy ring around it. Bottom left: an umbrella stand holding a big wooden protractor instead of umbrellas. Bottom center: a cork notice board with pinned papers',
     objects: [
       { id: 'shoes', name: '신발장', icon: '👟', x: 18, y: 55, text: ['신발이 한 켤레씩 가지런히 놓여 있다. 모두 실내화다. 밖에 나간 아이가 없다는 뜻일까.', '신발장 칸마다 번호가 붙어 있다. 34번 칸만 비어 있다.'], roles: { detective: '34번 칸 바닥에 작은 발자국이 찍혀 있다. 방금 누가 신발을 꺼내 갔다.' } },
       { id: 'notebook', name: '규칙서 자리', icon: '📓', x: 38, y: 40, text: ['규칙서가 놓여 있던 자리에 먼지 자국이 네모나게 남아 있다.'], roles: { doctor: '먼지 두께를 보니 규칙서는 3년쯤 이 자리에 있었다.' } },
@@ -105,7 +107,7 @@ export const ROOMS = {
     name: '사물함 복도', floor: '1', icon: '🗄️', kind: 'after', mx: 38, my: 50, bg: ['#3a3550', '#6a6280'],
     links: ['entrance', 'nurse', 'cafeteria', 'hall', 'landing', 'boiler'], event: 'lockers', mark: '손등에 사물함 번호가 도장처럼 찍혔다',
     preview: '두드리는 사물함 안에는 사람이 있다. 노크로 대답하면 좋아한다.',
-    prompt: 'Long dim corridor of a Korean elementary school lined with numbered student lockers on both sides, one locker slightly shaking as if someone knocks from inside, stairs at the far end, a basement door with a chain, moonlight through windows, cute spooky picture-book illustration, no text',
+    prompt: 'a long dim corridor lined with numbered metal student lockers. Center: one locker slightly bulging as if someone knocks from inside. Top left: rows of locker number plates. Top right: a red first-aid box on the wall. Bottom left: a mop leaning by itself and children\'s drawings taped to the wall. Bottom right: a basement door wrapped in a heavy chain, with stairs going down',
     objects: [
       { id: 'knock', name: '두드리는 사물함', icon: '🚪', x: 50, y: 45, key: true, text: ['똑, 똑. 안에서 누군가 두드린다.'] },
       { id: 'numbers', name: '사물함 번호', icon: '🔢', x: 22, y: 30, text: ['번호가 1, 2, 3… 33, 35. 34번이 없다.'], roles: { doctor: '번호를 다 더하면 딱 1000이 되도록 34만 빠져 있다. 누가 일부러 뺐다.' } },
@@ -120,7 +122,7 @@ export const ROOMS = {
     name: '보건실', floor: '1', icon: '🏥', kind: 'after', mx: 38, my: 15, bg: ['#2f5250', '#5f8a86'],
     links: ['lockers'], event: 'nurse', mark: '이마에 체온계 자국이 동그랗게 남았다',
     preview: '보건 선생님은 진짜 사람이다. 체온을 재 주면 믿어 준다.',
-    prompt: 'Cozy but eerie Korean school nurse office at night, white curtains around a bed, medicine cabinet, a woman nurse with a thermometer standing calmly, warm lamp light in the cold moonlit room, safe-room feeling, picture-book illustration, no text',
+    prompt: 'the school nurse\'s office, the only warm and safe-feeling room, lit by a desk lamp. Left: a bed with a white curtain drawn and the shadow of a thermometer behind it. Top center: a hand-washing poster with pictures only. Top right: a height chart on the wall. Right: a glass medicine cabinet. Bottom center: an old dial scale. Bottom left: a row of waiting chairs',
     objects: [
       { id: 'curtain', name: '커튼 친 침대', icon: '🛏️', x: 30, y: 50, key: true, text: ['커튼 너머에 누가 앉아 있다. 그림자가 체온계를 흔든다.'] },
       { id: 'chart', name: '키·몸무게 표', icon: '📏', x: 70, y: 30, text: ['키 재는 판에 눈금이 3년 전 날짜에서 멈춰 있다.'], roles: { doctor: '마지막 기록 이름 칸에 「지우」라고 적혀 있다.' } },
@@ -134,7 +136,7 @@ export const ROOMS = {
     name: '급식실', floor: '1', icon: '🍱', kind: 'ambush', mx: 62, my: 15, bg: ['#5a3c2b', '#8f6a4c'],
     links: ['lockers'], event: 'cafeteria', mark: '손에 국자가 붙어서 떨어지지 않는다',
     preview: '배식 당번의 얼굴을 보면 안 된다. 사탕을 좋아한다.',
-    prompt: 'Korean elementary school cafeteria at night, long tables, serving counter with big pots, a cute rusty lunch-serving robot with glowing eyes holding a ladle, trays stacked, dim light, quirky spooky picture-book style, no text',
+    prompt: 'a large school cafeteria. Left: stacks of metal lunch trays. Center: a big steaming soup pot on the serving counter. Top center: a cute rusty serving robot powered down behind the counter, seen from the back. Top right: a weekly menu board with food pictures. Bottom center: a cup of bent spoons. Bottom right: a wooden fish crate',
     objects: [
       { id: 'trays', name: '식판 더미', icon: '🍽️', x: 20, y: 60, text: ['식판마다 오늘 메뉴가 적힌 쪽지. 「콩자반 325알」.'] },
       { id: 'pot', name: '국솥', icon: '🍲', x: 45, y: 35, text: ['국솥이 저 혼자 보글보글 끓는다. 냄새는… 미역국이다.'], spooky: '국 속에서 숫자들이 떠다닌다.', roles: { hero: '무거운 국솥을 들어 보니 밑에 규칙서 조각이 깔려 있다!' }, give: { page: 'p3' }, giveRole: 'hero' },
@@ -148,7 +150,7 @@ export const ROOMS = {
     name: '경비실', floor: '1', icon: '🔑', kind: 'after', mx: 12, my: 15, bg: ['#3d4a3a', '#6a7a64'],
     links: ['entrance'], event: 'guard', mark: '주머니에서 열쇠 짤랑이는 소리가 그치지 않는다',
     preview: '서랍은 힘으로도, 열쇠로도 열린다. 안에 정문 열쇠가 있다.',
-    prompt: 'Small night guard room of a Korean school near the front gate, CCTV monitors showing classrooms with strange shadows, a desk with a locked drawer, a key rack, an old school sign leaning on the wall, picture-book illustration, cool green light, no text',
+    prompt: 'a small night guard room by the school gate. Top left: a wall of small CCTV monitors glowing blue, showing empty classrooms. Center: a desk with a locked drawer, keys peeking out. Right: an old school name sign leaning on the wall, its letters worn away. Bottom right: an open logbook. Bottom left: a thermos flask',
     objects: [
       { id: 'drawer', name: '잠긴 서랍', icon: '🗃️', x: 50, y: 60, key: true, text: ['열쇠 꾸러미가 잠긴 서랍 안에서 짤랑거린다.'] },
       { id: 'cctv', name: 'CCTV 화면', icon: '📺', x: 30, y: 25, text: ['화면마다 교실이 보인다. 아무도 없는데 의자가 하나씩 빠져 있다.', '한 화면에 우리 모둠이 비친다. 그런데 우리는 여기 있는데?'], spooky: '화면 속 우리가 카메라를 향해 손을 흔든다.' },
@@ -161,7 +163,7 @@ export const ROOMS = {
     name: '강당', floor: '1', icon: '🎤', kind: 'trap', mx: 62, my: 85, bg: ['#45304a', '#7a5a80'],
     links: ['lockers'], event: 'hall', mark: '발에서 작은 뿌리가 자라 걸을 때마다 간지럽다',
     preview: '출석부에 없는 이름이 불리면 대답하면 안 된다.',
-    prompt: 'Big dark school auditorium with a stage and a podium, a flower bed along the stage edge with flowers that have name tags, a spotlight on an old attendance book on the podium, ghostly but child-friendly picture-book style, purple tones, no text',
+    prompt: 'a big school auditorium. Top center: a stage with a podium and an open attendance book under a spotlight. Left: rows of folding chairs. Right: an upright piano on the stage. Bottom right: heavy purple stage curtains. Bottom left: a flower bed along the stage edge, each flower with a tiny blank name tag',
     objects: [
       { id: 'podium', name: '단상 위 출석부', icon: '📋', x: 50, y: 30, trap: true, text: ['출석부를 펼치자 강당 스피커가 켜진다.'] },
       { id: 'flowers', name: '화단', icon: '🌷', x: 30, y: 75, text: ['꽃마다 이름표가 꽂혀 있다.'], roles: { detective: '이름표가 전부 사람 이름이다. 꽃 하나가 아주 작게 "도와줘"라고 했다.' }, give: { secret: 's6' }, giveRole: 'detective' },
@@ -176,7 +178,7 @@ export const ROOMS = {
     name: '2층 계단참', floor: '2', icon: '🪜', kind: 'trap', mx: 12, my: 50, bg: ['#2e3d4f', '#5a6f86'],
     links: ['lockers', 'science', 'math', 'music', 'mirror'], event: 'landing', mark: '팔꿈치가 자꾸 45°로만 굽는다',
     preview: '계단을 세면 끝없이 이어진다. 13번째는 세지 말 것.',
-    prompt: 'Stair landing between floors in a Korean school at night, stairs going up and down endlessly in an impossible loop, numbers painted on each step, doors opened at different angles, moonlit, picture-book illustration with a slightly dizzy perspective, no text',
+    prompt: 'a stair landing between floors where the stairs loop up and down impossibly, like a gentle child-friendly Escher drawing, with numbers painted on the steps. Top left: three doors open at different angles. Top right: smeared reddish scribbles on the wall with no readable letters. Bottom left: one lost sock. Bottom right: a piece of chalk. Bottom center: a railing with a folded paper stuck in a gap',
     objects: [
       { id: 'steps', name: '계단 숫자', icon: '🔢', x: 50, y: 60, trap: true, text: ['계단마다 숫자가 적혀 있다. 1, 2, 3…'] },
       { id: 'doors', name: '열린 문 세 개', icon: '🚪', x: 25, y: 30, text: ['문 세 개가 서로 다른 각도로 열려 있다. 70°, 90°, 120°.'], roles: { doctor: '둔각으로 열린 문만 바람이 통한다.' } },
@@ -190,7 +192,7 @@ export const ROOMS = {
     name: '과학실', floor: '2', icon: '🧪', kind: 'after', mx: 38, my: 25, bg: ['#24433f', '#4f7a70'],
     links: ['landing', 'prep'], event: 'science', mark: '그림자가 동그랗게 변했다',
     preview: '안에서 달그락거리는 건 고양이다. 노크하면 대답한다.',
-    prompt: 'Korean elementary school science room at night, lab tables with beakers and a skeleton model, a triangular window, a locked door with scratch marks, a cute cat silhouette inside, green glow from bottles, spooky-cute picture-book style, no text',
+    prompt: 'a school science room. Center: an inner door with scratch marks. Left: a classroom skeleton model. Right: a tall glass cabinet full of beakers. Top right: a triangular window. Bottom left: a balance scale with a moon-shaped weight. Bottom right: a notebook on a lab table, green glow from bottles',
     objects: [
       { id: 'door', name: '잠긴 문', icon: '🚪', x: 50, y: 50, key: true, text: ['문이 잠겨 있다. 안에서 비커가 달그락거린다. 문에 손톱자국이 나 있다.'] },
       { id: 'skeleton', name: '해골 모형', icon: '💀', x: 20, y: 40, text: ['해골 모형이 너를 보고 있다. …아니, 원래 이쪽을 보고 있었나?', '해골 모형의 턱이 딱딱 소리를 낸다. 웃는 것 같다.'], ally: { nabi: '나비가 해골 모형에 대고 하악질을 한다. 해골 갈비뼈 사이에 무언가 있다.' } },
@@ -204,7 +206,7 @@ export const ROOMS = {
     name: '과학 준비실', floor: '2', icon: '⚗️', kind: 'trap', mx: 62, my: 25, bg: ['#1f3a2e', '#3f6a55'], hidden: 'prep',
     links: ['science'], event: 'prep', mark: '숨 쉴 때마다 작은 거품이 뽀글 나온다',
     preview: '저절로 끓는 비커는 건드리지 말 것. 예비 배터리가 있다.',
-    prompt: 'Hidden cramped science prep room behind a cabinet, shelves of bubbling beakers that boil by themselves, a spare flashlight battery glowing on a shelf, a dusty notebook, mysterious green steam, picture-book illustration, no text',
+    prompt: 'a cramped hidden science prep room. Center: shelves of beakers bubbling by themselves with green steam. Top left: a glowing spare flashlight battery on a shelf. Top right: safety goggles hanging on a hook. Bottom left: a specimen jar with a tiny moon floating inside. Bottom right: a dusty notebook',
     objects: [
       { id: 'bubble', name: '끓는 비커', icon: '🧪', x: 50, y: 45, trap: true, text: ['비커가 저절로 부글부글 끓는다.'] },
       { id: 'battery', name: '예비 배터리', icon: '🔋', x: 20, y: 30, text: ['손전등에 맞는 예비 배터리다!'], give: { battery: 2 } },
@@ -217,7 +219,7 @@ export const ROOMS = {
     name: '수학실', floor: '2', icon: '📐', kind: 'ambush', mx: 38, my: 75, bg: ['#3b3358', '#6b5f94'],
     links: ['landing'], event: 'math', mark: '머리에 쓴 각도기가 떨어지지 않는다',
     preview: '각도 반장은 청소를 시키려 한다. 하람 언니가 청소도구함에 숨어 있다.',
-    prompt: 'Korean school math room at night, chalkboard full of angle drawings, a strict class-president character with a protractor-shaped face holding a mop, a cleaning closet slightly open with an older girl peeking, comic spooky picture-book style, no text',
+    prompt: 'a math classroom. Top center: a chalkboard covered with angle drawings and protractor arcs, no numbers or letters. Left: a giant teacher\'s protractor leaning on the wall. Right: a cleaning closet door slightly ajar. Bottom: student desks, a dropped name badge at bottom left and a torn map piece at bottom center',
     objects: [
       { id: 'board', name: '칠판', icon: '📝', x: 50, y: 25, text: ['칠판 가득 각도 그림. 「틀리면 영원히 청소」'], after: false },
       { id: 'secretboard', name: '칠판 구석 글씨', icon: '🔍', x: 75, y: 30, after: true, text: ['반장이 떠나자 칠판 구석 글씨가 드러났다. 「반장 명찰 뒤를 봐」'] },
@@ -231,7 +233,7 @@ export const ROOMS = {
     name: '음악실', floor: '2', icon: '🎵', kind: 'trap', mx: 62, my: 75, bg: ['#4a2f3f', '#86566f'],
     links: ['landing', 'library'], event: 'music', mark: '말할 때마다 작은 피아노 소리가 난다',
     preview: '피아노는 혼자 운다. 피아노 속에 아이가 있다.',
-    prompt: 'Korean school music room at night, an upright piano playing by itself with keys pressing down, music stands, a big clock on the wall, a bell, sheet music floating, eerie melancholic picture-book illustration, no text',
+    prompt: 'a school music room. Center: an upright piano whose keys press down by themselves, with floating music notes. Top left: a set of handbells. Top right: a wall clock just before 4:44. Bottom left: sheet music on a stand. Bottom right: a small drum',
     objects: [
       { id: 'piano', name: '혼자 울리는 피아노', icon: '🎹', x: 50, y: 50, trap: true, text: ['건반 하나를 눌렀더니 피아노가 멈추지 않고 울리기 시작했다!'] },
       { id: 'bell', name: '핸드벨', icon: '🔔', x: 20, y: 30, text: ['핸드벨 안쪽에 종이가 말려 있다.'], roles: { detective: '종이를 펼치니 규칙서 조각이다! 4시 44분의 종에 대한 규칙이다.' }, give: { page: 'p1' }, giveRole: 'detective', ally: { jiu: '"그 종 안에 규칙서가 있어. 내가 숨겨 둔 거야."' }, allyGive: { jiu: { page: 'p1' } } },
@@ -245,7 +247,7 @@ export const ROOMS = {
     name: '도서관', floor: '2', icon: '📚', kind: 'after', mx: 85, my: 75, bg: ['#3d3326', '#75644a'],
     links: ['music'], event: 'library', mark: '등에 도서 번호 스티커가 붙어서 떨어지지 않는다',
     preview: '책장 사이에 지우가 숨어 있다. 이름을 부르면 나온다.',
-    prompt: 'Quiet Korean school library at night, tall bookshelves forming a maze, a girl with a school bag hiding between shelves holding an old notebook, floating dust in moonlight, warm and mysterious picture-book illustration, no text',
+    prompt: 'a quiet school library. Center: a narrow glowing gap between tall bookshelves that form a maze. Top left: a globe. Top center: a notebook lying on top of a shelf. Top right: card catalog drawers. Bottom left: a book return box. Bottom right: a cozy reading armchair',
     objects: [
       { id: 'shelf', name: '책장 사이', icon: '📚', x: 50, y: 50, key: true, text: ['책장 사이에서 누군가 훌쩍이는 소리가 난다.'] },
       { id: 'returns', name: '반납함', icon: '📥', x: 20, y: 70, text: ['반납함에 3년 전 날짜로 반납된 책이 가득하다.'] },
@@ -260,7 +262,7 @@ export const ROOMS = {
     name: '거울 복도', floor: '4', icon: '🪞', kind: 'ambush', mx: 30, my: 50, bg: ['#2c2f4a', '#5c6390'],
     links: ['landing', 'clock'], event: 'mirror', mark: '가르마가 반대쪽으로 바뀌었다',
     preview: '거울 속 내가 먼저 움직인다. 친절한 34번의 손은 차갑다.',
-    prompt: 'Long 4th floor corridor lined with tall mirrors, reflections of children moving slightly differently from the real ones, a friendly-looking pale kid with a number 34 name tag waiting at the end, silvery blue moonlight, uncanny but child-friendly picture-book illustration, no text',
+    prompt: 'a 4th floor corridor lined with tall mirrors on both sides, where the reflections look slightly wrong. Center: one huge mirror. Top right: a breath-fog doodle on a mirror, no letters. Bottom left: a broken mirror shard on the floor. Bottom right: a window with the haloed moon. Bottom center: one slightly crooked mirror',
     objects: [
       { id: 'big', name: '큰 거울', icon: '🪞', x: 50, y: 40, text: ['거울 속 나와 눈이 마주쳤다. 내가 웃지 않았는데 거울 속 내가 웃었다.'], spooky: '거울 속 내가 손을 흔들며 따라오라고 한다.' },
       { id: 'shard', name: '깨진 거울 조각', icon: '🔷', x: 20, y: 75, text: ['바닥에 손바닥만 한 거울 조각이 있다.'], give: { item: 'mirror' } },
@@ -273,7 +275,7 @@ export const ROOMS = {
     name: '시계탑', floor: '4', icon: '🕰️', kind: 'after', mx: 70, my: 50, bg: ['#3a3a2c', '#77745a'],
     links: ['mirror', 'roof'], event: 'clock', mark: '심장 소리가 똑딱똑딱 시계 소리로 들린다',
     preview: '멈춘 시계 뒤에 열기구 천이 있다. 매듭 묶는 법도 어딘가에.',
-    prompt: 'Inside a school clock tower room, giant gears and a big clock face frozen at 4:44, a folded hot-air-balloon cloth tucked behind the gears, a ladder up to the rooftop hatch, golden dusty light, picture-book illustration, no text',
+    prompt: 'inside a school clock tower. Center: giant brass gears with a folded colorful balloon fabric caught between them. Top left: the back of a big clock face frozen at 4:44. Top right: a ladder up to a rooftop hatch. Bottom right: coiled ropes. Bottom left: a pigeon on a beam, golden dusty light',
     objects: [
       { id: 'gears', name: '멈춘 톱니바퀴', icon: '⚙️', x: 50, y: 45, key: true, text: ['큰 톱니바퀴가 멈춰 있다. 바퀴 사이에 천이 끼어 있다.'] },
       { id: 'face', name: '시계판', icon: '🕓', x: 25, y: 25, text: ['바늘이 4시 44분에 멈춰 있다.'], roles: { detective: '시계판 뒤에 「달무리가 처음 뜬 시각」이라고 새겨져 있다.' }, give: { secret: 's8' }, giveRole: 'detective' },
@@ -287,7 +289,7 @@ export const ROOMS = {
     name: '보일러실', floor: 'B', icon: '🔥', kind: 'after', mx: 30, my: 50, bg: ['#4a2a22', '#80503f'], lock: 'base',
     links: ['lockers', 'records', 'tunnel'], event: 'boiler', mark: '하품할 때마다 웅웅 소리가 난다',
     preview: '자장가 같은 웅웅 소리에 잠들면 안 된다. 배관 지도가 있다.',
-    prompt: 'Warm dim school basement boiler room, big humming boiler with pipes everywhere, a rusty iron door at the back, a pipe map pinned on the wall, orange glow and steam, cozy-creepy picture-book illustration, no text',
+    prompt: 'a warm basement boiler room. Center: a big humming boiler with an orange glow and steam. Pipes everywhere. Top left: mismatched socks drying on the pipes. Top right: a pipe map pinned to the wall, lines only. Bottom right: a rusty iron door. Bottom left: a kettle',
     objects: [
       { id: 'boilerbox', name: '웅웅거리는 보일러', icon: '🔥', x: 45, y: 45, key: true, text: ['보일러가 자장가처럼 웅웅거린다. 눈꺼풀이 무거워진다.'] },
       { id: 'pipemap', name: '벽에 붙은 지도', icon: '🗺️', x: 80, y: 25, text: ['배관이 그려진 지도. 철문 너머 길이 표시되어 있다!'], roles: { doctor: '지도의 화살표가 놀이터 쪽으로 이어진다.' }, give: { item: 'pipe_map' } },
@@ -300,7 +302,7 @@ export const ROOMS = {
     name: '기록실', floor: 'B', icon: '🗂️', kind: 'trap', mx: 70, my: 50, bg: ['#2f2a24', '#5f564a'],
     links: ['boiler'], event: 'records', mark: '이름을 부르면 한 박자 늦게 대답한다',
     preview: '오래된 출석부를 펴면 이름이 불린다. 마지막 장이 여기 있다.',
-    prompt: 'Dusty school archive room in the basement, endless shelves of old attendance books, one book glowing on a table with a torn last page sticking out, paper floating, solemn mysterious picture-book illustration, no text',
+    prompt: 'a dusty basement archive room. Center: an open old attendance book on a table with its pages floating up into the air. Top left: endless shelves of old attendance books. Top right: a framed old class photo with simple faceless figures. Bottom left: a rubber stamp. Bottom right: a torn notebook page on the floor',
     objects: [
       { id: 'oldbook', name: '오래된 출석부', icon: '📕', x: 50, y: 45, trap: true, text: ['출석부를 펼치자 종이들이 날아오르며 이름을 부르기 시작한다!'] },
       { id: 'shelves', name: '기록 선반', icon: '🗄️', x: 20, y: 30, text: ['연도별 출석부가 꽂혀 있다. 해마다 한 명씩 이름에 줄이 그어져 있다.'] },
@@ -310,9 +312,9 @@ export const ROOMS = {
     ],
   },
   /* ---------------- 출구 ---------------- */
-  gate:   { name: '정문',          floor: '1', icon: '🏫', kind: 'exit', mx: 12, my: 85, links: ['entrance'], event: 'gate',   bg: ['#1f2b40', '#3d4c6a'] },
-  roof:   { name: '옥상 열기구',   floor: '4', icon: '🎈', kind: 'exit', mx: 88, my: 50, links: ['clock'],    event: 'roof',   bg: ['#2a2b4f', '#565a95'] },
-  tunnel: { name: '지하 비밀 통로', floor: 'B', icon: '🕳️', kind: 'exit', mx: 30, my: 85, links: ['boiler'],   event: 'tunnel', bg: ['#2a1d18', '#523a30'] },
+  gate:   { name: '정문',          floor: '1', icon: '🏫', kind: 'exit', mx: 12, my: 85, prompt: 'the school front gate seen from inside at night: a tall iron gate wrapped with two heavy chains and padlocks, warm lights of a neighborhood beyond it, the haloed moon above', links: ['entrance'], event: 'gate',   bg: ['#1f2b40', '#3d4c6a'] },
+  roof:   { name: '옥상 열기구',   floor: '4', icon: '🎈', kind: 'exit', mx: 88, my: 50, prompt: 'the school rooftop at night: an old patchwork hot-air balloon with its basket tied down in the center, ropes on the floor, far city lights, a big moon with a hazy ring', links: ['clock'],    event: 'roof',   bg: ['#2a2b4f', '#565a95'] },
+  tunnel: { name: '지하 비밀 통로', floor: 'B', icon: '🕳️', kind: 'exit', mx: 30, my: 85, prompt: 'a narrow secret tunnel behind the boiler room: a rusty iron door half open, pipes along brick walls, faint daylight at the far end', links: ['boiler'],   event: 'tunnel', bg: ['#2a1d18', '#523a30'] },
 };
 /* 방 그림: 선생님이 만든 그림을 img/방이름.webp 로 넣고, 여기에 방 이름을 적으면 그 그림이 나와요.
    예) export const ROOM_IMAGES = ['entrance', 'lockers']; */
