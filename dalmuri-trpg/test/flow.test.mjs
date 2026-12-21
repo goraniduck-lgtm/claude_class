@@ -257,3 +257,11 @@ test('빈 값이 지워진 상태로도 판정·확인·용사 다시 굴리기�
   assert.equal(F.mover(prune(inRoom('nurse')), ['a', 'b']), 'a');
   assert.ok(F.readyMove(prune(inRoom('nurse')), 'a', ['a', 'b'], 1));
 });
+
+test('달이 기운 뒤 정문에서는 돌아갈 수 없음 (수업 끝 안전장치)', () => {
+  const s = F.classEvent(inRoom('math', { floor: '2' }), { id: 'moon', seq: 11 }, 100);
+  assert.ok(!F.optionsFor('gate', s, {}).some(o => o.id === 'back'));
+  assert.ok(F.optionsFor('gate', s, {}).some(o => o.id === 'moongap'));
+  assert.ok(!F.optionsFor('gate', F.moveTo(inRoom('entrance'), 'gate', 0), {}).some(o => o.id === 'moongap'));
+  assert.ok(F.optionsFor('gate', F.moveTo(inRoom('entrance'), 'gate', 0), {}).some(o => o.id === 'back'));
+});

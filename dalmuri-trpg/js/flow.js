@@ -106,6 +106,8 @@ function available(o, s, { roles = [], pocket = {}, anyPocket = {} } = {}) {
   if (r.ally && !has(s.party, r.ally)) return false;
   if (r.role && !roles.includes(r.role)) return false;
   if (r.item && !(s.bag?.[r.item] || pocket[r.item] || anyPocket[r.item])) return false;
+  if (r.noFlag && s.flags?.[r.noFlag]) return false;
+  if (r.flag && !s.flags?.[r.flag]) return false;
   const ch = s.chains ?? 2;
   if (r.maxChains != null && ch > r.maxChains) return false;
   if (r.minChains != null && ch < r.minChains) return false;
@@ -222,6 +224,7 @@ export function classEvent(state, cev, now, rng = Math.random) {
   if (cev.id === 'moon') {
     delete s.resume;
     s.prev = 'entrance'; s.room = 'gate'; s.floor = '1'; s.notice = ['달이 기운다! 모두 정문 앞으로 끌려왔다.'];
+    s.flags = { ...(s.flags || {}), moonSet: true };
     if (s.chains == null) s.chains = Math.max(0, 2 - (s.bag?.key_gate ? 1 : 0) - (has(s.party, 'janitor') ? 1 : 0));
     return startEvent(s, 'gate', now);
   }

@@ -561,7 +561,7 @@ function renderEnding(s) {
     <p class="pen">${esc(group().name)} · ${esc(typeName)}</p><h2>${esc(e.name)}</h2>
     ${e.text.map(t => `<p>${esc(t)}</p>`).join('')}
     ${allies.length ? `<p class="say">함께 나온 사람: ${esc(allies.join(', '))}${Object.keys(s.rescued || {}).filter(k => RESCUE[k]).map(k => `, ${RESCUE[k].name}`).join('')}</p>` : ''}
-    ${marks.length ? `<h3 style="margin-top:10px">학교가 남긴 흔적</h3><ul class="marks">${marks.map(([p, ks]) => `<li><b>${esc(pname(p))}</b>: ${ks.map(k => esc(F.markText(k))).join(' / ')}</li>`).join('')}</ul>` : ''}
+    ${marks.length ? `<h3 style="margin-top:10px">학교가 남긴 흔적</h3><ul class="marks">${marks.map(([p, ks]) => `<li><b>${esc(pname(p))}</b>: ${[...new Set(ks.map(k => F.markText(k)))].map(esc).join(' / ')}</li>`).join('')}</ul>` : ''}
     <p class="score">${s.score}점</p>
     <p class="pen">결말 ${{ true: 100, happy: 80, secret: 70, esc: 50, narrow: 40, half: 40, fail: 20, weird: 10 }[e.type]} + 구한 사람 ${rescuedCount(s)}×10 + 규칙서 ${pageCount(s)}×5 + 남은 용기 ${s.res.heart}×3 + 비밀 ${secretCount(s)}×2</p>
     <p class="pen">결말 쪽지: ${esc(e.hint)}</p>

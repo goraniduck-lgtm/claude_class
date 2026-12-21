@@ -4,7 +4,7 @@
   --night:#1B2140; --night2:#283058; --night3:#39437a;
   --paper:#F1EAD6; --paper2:#E6DCC2; --line:#CDBF9F; --ink:#2A2438; --pencil:#6B6178;
   --moon:#F2CF62; --rose:#DD5F6B; --lilac:#A597E0; --chalk:#3E6B5C; --mint:#7FC8A9;
-  --story:'Gowun Batang','DM Fallback',serif; --ui:'Jua','DM Fallback',sans-serif;
+  --story:'Gowun Dodum','DM Fallback',sans-serif; --ui:'Jua','DM Fallback',sans-serif;
 }
 *{box-sizing:border-box}
 html,body{margin:0;height:100%}
@@ -15,7 +15,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--moon);outl
 button.ghost{background:transparent;color:var(--paper);border:2px solid rgba(241,234,214,.35)}
 button.small{font-size:15px;padding:8px 12px;border-radius:10px}
 button:disabled{opacity:.45;cursor:default}
-input{font-family:var(--ui);font-size:22px;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--paper);color:var(--ink);width:100%}
+input{font-family:var(--ui);font-size:24px;padding:12px 14px;border-radius:12px;border:3px solid var(--ink);background:#fff;color:var(--ink);width:100%}
 .hide{display:none!important}
 #app{max-width:1100px;margin:0 auto;min-height:100%;display:flex;flex-direction:column}
 
@@ -35,8 +35,8 @@ input{font-family:var(--ui);font-size:22px;padding:12px 14px;border-radius:12px;
 .title h1{font-family:var(--ui);font-weight:400;font-size:clamp(40px,8vw,72px);margin:12px 0 0;color:var(--paper);letter-spacing:-1px;text-shadow:0 0 28px rgba(242,207,98,.45)}
 .title .moon{width:96px;height:96px;border-radius:50%;background:var(--moon);box-shadow:0 0 0 18px rgba(242,207,98,.12),0 0 0 34px rgba(242,207,98,.06),0 0 60px rgba(242,207,98,.5)}
 .joinbox{width:min(440px,100%);display:flex;flex-direction:column;gap:12px}
-.joinbox label{font-family:var(--story);font-size:17px;text-align:left;color:var(--paper2)}
-.err{color:#ffb3b9;min-height:24px;font-family:var(--story)}
+.joinbox label{font-family:var(--ui);font-size:19px;text-align:left;color:var(--ink)}
+.err{color:#b0303c;min-height:24px;font-family:var(--story)}
 
 /* 상단 막대 */
 .bar{display:flex;align-items:center;gap:10px;padding:10px 12px;flex-wrap:wrap;background:var(--night2);border-bottom:2px solid var(--night3);position:sticky;top:0;z-index:5}
@@ -59,7 +59,7 @@ main.stage{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
   display:flex;align-items:center;justify-content:center;font-size:32px;padding:0;color:inherit}
 .hot.seen{opacity:.55;border-style:dashed}
 .hot.glint{border-color:var(--moon);box-shadow:0 0 0 6px rgba(242,207,98,.25)}
-.hot.huntmoon{background:rgba(242,207,98,.85);border-color:#fff;animation:pulse 1.4s ease-in-out infinite}
+.hot.huntmoon{background:rgba(242,207,98,.85);border-color:#fff;animation:pulse 1.4s ease-in-out infinite;z-index:3}
 @media (prefers-reduced-motion:reduce){.hot.huntmoon{animation:none}}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.15)}}
 .hot .lbl{position:absolute;top:100%;margin-top:2px;font-size:13px;white-space:nowrap;background:rgba(0,0,0,.45);padding:1px 7px;border-radius:8px}
