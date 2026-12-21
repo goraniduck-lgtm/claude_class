@@ -35,10 +35,15 @@ function renderStart() {
   $('#mk').onclick = makeRoom;
 }
 async function makeRoom() {
-  let code;
-  for (let i = 0; i < 20; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); if (!(await T.net.get(`${ROOT}/${code}/meta`))) break; }
-  await T.net.set(`${ROOT}/${code}/meta`, { status: 'lobby', created: now() });
-  open(code);
+  try {
+    let code;
+    for (let i = 0; i < 20; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); if (!(await T.net.get(`${ROOT}/${code}/meta`))) break; }
+    await T.net.set(`${ROOT}/${code}/meta`, { status: 'lobby', created: now() });
+    open(code);
+  } catch (e) {
+    console.error(e);
+    toast(/permission/i.test(String(e)) ? '데이터베이스가 이 게임의 저장을 막고 있어요. Firebase 보안 규칙에 dalmuriTrpg 칸을 열어 주세요.' : '방을 만들지 못했어요. 인터넷을 확인해 주세요.');
+  }
 }
 function open(code) {
   T.code = code; ls.set('dm-teacher-code', code);
