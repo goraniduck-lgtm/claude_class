@@ -593,6 +593,7 @@ if('serviceWorker' in navigator && location.protocol==='https:'){navigator.servi
 #pm-host .reslist b{flex:none;width:34px;text-align:center}
 #pm-host .tag{display:inline-block;font-size:17px;padding:2px 10px;border-radius:999px;border:1px solid var(--gold);color:var(--gold2);margin-right:6px}
 #pm-host .mini{font-size:18px;color:var(--ink2)}
+#pm-host .mini.due{color:#fff;font-weight:700}
 #pm-host .q{font-size:27px;line-height:1.5;margin:4px 0 14px}
 #pm-host .q .blank{display:inline-block;min-width:90px;border-bottom:3px solid var(--gold2);text-align:center}
 #pm-host .pop{animation:pop .28s ease-out}
@@ -1051,6 +1052,7 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
    - 4-1(큰 수·곱셈과 나눗셈·각도·규칙 찾기): treasure-quiz/escape-school(달무리초 탈출)의 P_ 생성기를 옮겨
      오답마다 붙은 '왜 틀렸을까' 설명은 그대로 두고, 이야기만 포롱 마을(장터·공방)로 바꿨다.
    - 4-2(분수의 덧셈과 뺄셈·소수의 덧셈과 뺄셈): 같은 방식(정답 + 오개념 오답 + 설명)으로 새로 작성.
+   - 막대그래프·꺾은선그래프(그래프 SVG를 그려 냄)·평면도형의 이동(도형 그림 보기)·사각형 성질: 단원평가에서 그림 때문에 빠진 단원을 채움.
    모든 문항: { subject:'math', sem, unit, concept, lead, q, vis, opts:[{t|html, ok, why}], ex } */
 (function () {
   "use strict";
@@ -1271,12 +1273,200 @@ window.PM_KO={"spell":[{"q":"일개미 하나가 일을 (    ) 하면 개미집�
     return { unit: "사각형", concept: "사각형의 뜻", lead: `광장 타일 모양: <b>${desc}</b>.`, q: "이런 사각형을 무엇이라고 할까요?", opts: shuffle(T.map(x => ({ t: x[1], ok: x[1] === ans, why: x[1] === ans ? "" : WHY[x[1]] }))), ex: WHY[ans] };
   };
 
+  /* ===== 4-1 막대그래프 · 4-2 꺾은선그래프 (그래프를 그려서 냄; data-* 에 자료를 실어 시험에서 정답 검산) ===== */
+  const jo = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };   // 받침 있으면 a
+  const BAR_SETS = [
+    { title: "좋아하는 과일별 학생 수", unit: "명", labs: ["사과", "배", "포도", "귤", "딸기", "복숭아"], most: "가장 많은 학생이 좋아하는 과일은?", least: "가장 적은 학생이 좋아하는 과일은?", read: l => `${l}${jo(l, "을", "를")} 좋아하는 학생은 몇 명일까요?` },
+    { title: "장터에서 팔린 빵 수", unit: "개", labs: ["단팥빵", "식빵", "크림빵", "소금빵", "꽈배기"], most: "가장 많이 팔린 빵은?", least: "가장 적게 팔린 빵은?", read: l => `${l}${jo(l, "은", "는")} 몇 개 팔렸을까요?` },
+    { title: "마을별 도서관 이용자 수", unit: "명", labs: ["별빛", "솔숲", "냇가", "언덕", "들꽃"], most: "도서관 이용자가 가장 많은 마을은?", least: "도서관 이용자가 가장 적은 마을은?", read: l => `${l} 마을의 도서관 이용자는 몇 명일까요?` },
+    { title: "좋아하는 운동별 학생 수", unit: "명", labs: ["축구", "피구", "줄넘기", "배드민턴", "수영"], most: "가장 많은 학생이 좋아하는 운동은?", least: "가장 적은 학생이 좋아하는 운동은?", read: l => `${l}${jo(l, "을", "를")} 좋아하는 학생은 몇 명일까요?` }
+  ];
+  function barData() {
+    for (; ;) {
+      const set = pk(BAR_SETS), sc = pk([1, 1, 2, 2, 5]), n = pk([4, 4, 5]), labs = shuffle(set.labs).slice(0, n);
+      const vals = labs.map(() => sc * R(2, 10));
+      const mx = Math.max(...vals), mn = Math.min(...vals);
+      if (vals.filter(v => v === mx).length !== 1 || vals.filter(v => v === mn).length !== 1 || new Set(vals).size < n - 1) continue;
+      return { set, sc, labs, vals, mx, mn };
+    }
+  }
+  function barSVGgraph(D) {
+    const W = 460, H = 236, L = 52, B = 200, T = 46, cells = 10, ch = (B - T) / cells, cw = (W - L - 10) / D.labs.length;
+    let s = `<svg width="${W * .76}" height="${H * .76}" viewBox="0 0 ${W} ${H}" data-vals="${D.vals}" data-labs="${D.labs}" data-scale="${D.sc}" font-family="sans-serif">`;   // 문제 창에 맞게 76%로 보임
+    s += `<rect x="0" y="0" width="${W}" height="${H}" fill="#fffdf6"/>`;
+    for (let i = 0; i <= cells; i++) { const y = B - i * ch; s += `<line x1="${L}" y1="${y}" x2="${W - 10}" y2="${y}" stroke="${i % 5 ? "#e3d7bf" : "#b9a37c"}" stroke-width="${i % 5 ? 1 : 1.6}"/>`; if (i % 5 === 0) s += `<text x="${L - 8}" y="${y + 6}" text-anchor="end" font-size="18" fill="#3a2412">${i * D.sc}</text>`; }
+    D.vals.forEach((v, k) => { const h = v / D.sc * ch, x = L + k * cw + cw * .22; s += `<rect x="${x}" y="${B - h}" width="${cw * .56}" height="${h}" fill="${["#e5a84a", "#7cbf8e", "#6fa8dc", "#e58a8a", "#b59ae0"][k % 5]}" stroke="#3a2412" stroke-width="1.5"/>`; s += `<text x="${L + k * cw + cw / 2}" y="${B + 24}" text-anchor="middle" font-size="18" fill="#3a2412">${D.labs[k]}</text>`; });
+    s += `<line x1="${L}" y1="${T - 6}" x2="${L}" y2="${B}" stroke="#3a2412" stroke-width="2"/><line x1="${L}" y1="${B}" x2="${W - 10}" y2="${B}" stroke="#3a2412" stroke-width="2"/>`;
+    s += `<text x="${L - 8}" y="${T - 14}" text-anchor="end" font-size="16" fill="#3a2412">(${D.set.unit})</text><text x="${W / 2 + 20}" y="20" text-anchor="middle" font-size="17" font-weight="700" fill="#3a2412">${D.set.title}</text>`;
+    return s + `</svg>`;
+  }
+  const barBase = (D, concept) => ({ unit: "막대그래프", concept, lead: `${D.set.title}${jo(D.set.title, "을", "를")} 막대그래프로 나타냈어요.`, vis: barSVGgraph(D) });
+  G.barMost = () => {
+    const D = barData(), most = R(0, 1) === 0, v = most ? D.mx : D.mn, ans = D.labs[D.vals.indexOf(v)];
+    const wrong = shuffle(D.labs.filter(l => l !== ans)).slice(0, 2);
+    return Object.assign(barBase(D, "막대그래프에서 가장 많은 것·적은 것 찾기"), {
+      q: most ? D.set.most : D.set.least,
+      opts: shuffle([{ t: ans, ok: true, why: "" }, ...wrong.map(w => ({ t: w, ok: false, why: `막대의 길이를 비교해요. ${most ? "가장 긴" : "가장 짧은"} 막대를 찾아요.` }))]),
+      ex: `${most ? "가장 긴" : "가장 짧은"} 막대는 ${ans}(${v}${D.set.unit})예요.` });
+  };
+  G.barScale = () => {
+    const D = barData();
+    const o = opts3(D.sc, [1, 2, 5, 10].filter(x => x !== D.sc).map(x => [x, `0과 ${5 * D.sc} 사이가 눈금 5칸이에요. ${5 * D.sc}÷5를 해 봐요.`]));
+    return o && Object.assign(barBase(D, "막대그래프 눈금 한 칸의 크기"), { q: `세로 눈금 한 칸은 몇 ${D.set.unit}${jo(D.set.unit, "을", "를")} 나타낼까요?`, opts: toOpts(o), ex: `눈금 5칸이 ${5 * D.sc}${D.set.unit}이니 한 칸은 ${D.sc}${D.set.unit}예요.` });
+  };
+  G.barRead = () => {
+    const D = barData(), k = R(0, D.labs.length - 1), v = D.vals[k], c = v / D.sc;
+    const cand = [[v + D.sc, "한 칸 더 셌어요. 막대 끝이 닿은 눈금을 다시 봐요."], [v - D.sc, "한 칸 덜 셌어요."]];
+    if (D.sc !== 1) cand.unshift([c, `눈금 칸 수만 셌어요. 한 칸은 ${D.sc}${D.set.unit}예요.`]);
+    const o = opts3(v, cand);
+    return o && Object.assign(barBase(D, "막대그래프 읽기"), { q: D.set.read(D.labs[k]), opts: toOpts(o), ex: `${D.labs[k]} 막대는 눈금 ${c}칸, 한 칸이 ${D.sc}${D.set.unit}이니 ${v}${D.set.unit}예요.` });
+  };
+  G.barDiff = () => {
+    const D = barData(), d = D.mx - D.mn, ma = D.labs[D.vals.indexOf(D.mx)], mi = D.labs[D.vals.indexOf(D.mn)];
+    const cand = [[D.mx + D.mn, "두 수를 더했어요. 차는 큰 수에서 작은 수를 빼요."]];
+    if (D.sc !== 1) cand.push([d / D.sc, `칸 수의 차만 구했어요. 한 칸은 ${D.sc}${D.set.unit}예요.`]);
+    cand.push([d + D.sc, "눈금을 한 칸 잘못 읽었어요."], [D.mx, "가장 많은 것의 수만 읽었어요."]);
+    const o = opts3(d, cand);
+    return o && Object.assign(barBase(D, "막대그래프에서 차 구하기"), { q: `가장 많은 것과 가장 적은 것의 차는 몇 ${D.set.unit}일까요?`, opts: toOpts(o), ex: `${ma} ${D.mx}${D.set.unit} − ${mi} ${D.mn}${D.set.unit} = ${d}${D.set.unit}` });
+  };
+  G.barWhy = () => {
+    const good = pk(["자료의 많고 적음을 한눈에 비교할 수 있다.", "가장 많은 것과 가장 적은 것을 쉽게 찾을 수 있다."]);
+    const W = [["시간에 따라 변하는 모양을 알아보기에 가장 좋다.", "시간에 따른 변화는 꺾은선그래프가 더 잘 보여요."], ["자료의 전체 수를 바로 알 수 있다.", "전체 수는 표가 더 알기 쉬워요."], ["항목의 수가 많을수록 막대를 짧게 그린다.", "막대의 길이는 수량에 따라 그려요."]];
+    return { unit: "막대그래프", concept: "막대그래프의 좋은 점", lead: "", q: "막대그래프의 좋은 점으로 알맞은 것은?", opts: shuffle([{ t: good, ok: true, why: "" }, ...shuffle(W).slice(0, 2).map(w => ({ t: w[0], ok: false, why: w[1] }))]), ex: "막대그래프는 막대의 길이로 수량의 많고 적음을 한눈에 비교해요." };
+  };
+
+  const LINE_SETS = [
+    { title: "하루 동안의 기온", u: "°C", labs: ["9시", "10시", "11시", "12시", "1시"], lo: 8, hi: 24, verb: "기온" },
+    { title: "요일별 최고 기온", u: "°C", labs: ["월", "화", "수", "목", "금"], lo: 10, hi: 26, verb: "최고 기온" }
+  ];
+  function lineData(kind) {
+    for (; ;) {
+      const set = pk(LINE_SETS), n = set.labs.length, start = R(set.lo, set.hi - 8);
+      const d = Array.from({ length: n - 1 }, () => pk([-2, -1, 1, 2, 3, 4]));
+      const vals = [start]; d.forEach(x => vals.push(vals[vals.length - 1] + x));
+      if (Math.min(...vals) < set.lo - 4 || Math.max(...vals) > set.hi + 4) continue;
+      const ad = d.map(Math.abs), mxd = Math.max(...ad), mx = Math.max(...vals);
+      if (ad.filter(x => x === mxd).length !== 1 || vals.filter(v => v === mx).length !== 1) continue;
+      if (kind === "down" && d.filter(x => x < 0).length !== 1) continue;
+      return { set, labs: set.labs, vals, d };
+    }
+  }
+  function lineSVG(D) {
+    const base = Math.min(...D.vals) - 2, cells = Math.max(10, Math.max(...D.vals) - base + 2);   // 한 칸 1°C, 아래는 물결선으로 줄임
+    const W = 460, H = 236, L = 58, B = 200, T = 46;
+    const ch = (B - T) / cells, cw = (W - L - 30) / (D.labs.length - 1), X = k => L + 15 + k * cw, Y = v => B - (v - base) * ch;
+    let s = `<svg width="${W * .76}" height="${H * .76}" viewBox="0 0 ${W} ${H}" data-vals="${D.vals}" data-labs="${D.labs}" data-scale="1" font-family="sans-serif"><rect x="0" y="0" width="${W}" height="${H}" fill="#fffdf6"/>`;
+    for (let i = 0; i <= cells; i++) { const y = B - i * ch; s += `<line x1="${L}" y1="${y}" x2="${W - 10}" y2="${y}" stroke="${(base + i) % 5 ? "#e3d7bf" : "#b9a37c"}" stroke-width="${(base + i) % 5 ? 1 : 1.6}"/>`; if ((base + i) % 5 === 0 && i > 0) s += `<text x="${L - 8}" y="${y + 6}" text-anchor="end" font-size="17" fill="#3a2412">${base + i}</text>`; }
+    D.labs.forEach((l, k) => { s += `<line x1="${X(k)}" y1="${T}" x2="${X(k)}" y2="${B}" stroke="#efe6d3"/><text x="${X(k)}" y="${B + 24}" text-anchor="middle" font-size="17" fill="#3a2412">${l}</text>`; });
+    s += `<line x1="${L}" y1="${T - 6}" x2="${L}" y2="${B}" stroke="#3a2412" stroke-width="2"/><line x1="${L}" y1="${B}" x2="${W - 10}" y2="${B}" stroke="#3a2412" stroke-width="2"/>`;
+    s += `<path d="M${L - 8} ${B - 4} l5 -5 l6 8 l6 -8 l5 5" fill="none" stroke="#3a2412" stroke-width="2"/>`;   // 물결선
+    s += `<polyline points="${D.vals.map((v, k) => `${X(k)},${Y(v)}`).join(" ")}" fill="none" stroke="#b4320a" stroke-width="3"/>`;
+    D.vals.forEach((v, k) => { s += `<circle cx="${X(k)}" cy="${Y(v)}" r="5" fill="#b4320a"/>`; });
+    s += `<text x="${L - 6}" y="${T - 14}" text-anchor="end" font-size="16" fill="#3a2412">(${D.set.u})</text><text x="${W / 2 + 20}" y="20" text-anchor="middle" font-size="17" font-weight="700" fill="#3a2412">${D.set.title}</text>`;
+    return s + `</svg>`;
+  }
+  const lineBase = (D, concept) => ({ unit: "꺾은선그래프", concept, lead: `${D.set.title}${jo(D.set.title, "을", "를")} 꺾은선그래프로 나타냈어요.`, vis: lineSVG(D) });
+  const span = (D, k) => `${D.labs[k]}~${D.labs[k + 1]}`;
+  G.lineMax = () => {
+    const D = lineData(), mx = Math.max(...D.vals), k = D.vals.indexOf(mx);
+    const wrong = shuffle(D.labs.filter((_, j) => j !== k)).slice(0, 2);
+    return Object.assign(lineBase(D, "꺾은선그래프에서 가장 높은 때 찾기"), { q: `${D.set.verb}이 가장 높은 때는 언제일까요?`, opts: shuffle([{ t: D.labs[k], ok: true, why: "" }, ...wrong.map(w => ({ t: w, ok: false, why: "점이 가장 위에 찍힌 때를 찾아요." }))]), ex: `가장 위에 있는 점은 ${D.labs[k]}(${mx}°C)예요.` });
+  };
+  G.lineRead = () => {
+    const D = lineData(), k = R(0, D.labs.length - 1), v = D.vals[k], o2 = D.vals[(k + 1) % D.vals.length];
+    const o = opts3(v + "°C", [[(v + 1) + "°C", "눈금을 한 칸 위로 읽었어요."], [(v - 1) + "°C", "눈금을 한 칸 아래로 읽었어요."], [o2 + "°C", "다른 때의 점을 읽었어요."]]);
+    const base = lineBase(D, "꺾은선그래프 읽기"); base.lead = base.lead.replace("나타냈어요.", "나타냈어요. 세로 눈금 한 칸은 1°C예요.");
+    return o && Object.assign(base, { q: `${D.labs[k]}의 ${D.set.verb}은 몇 °C일까요?`, opts: toOpts(o), ex: `${D.labs[k]}의 점은 ${v}°C 눈금에 있어요.` });
+  };
+  G.lineChange = () => {
+    const D = lineData(), ad = D.d.map(Math.abs), k = ad.indexOf(Math.max(...ad));
+    const wrong = shuffle(D.d.map((_, j) => j).filter(j => j !== k)).slice(0, 2);
+    return Object.assign(lineBase(D, "꺾은선그래프에서 변화가 가장 큰 때"), { q: `${D.set.verb}의 변화가 가장 큰 때는 언제일까요?`, opts: shuffle([{ t: span(D, k), ok: true, why: "" }, ...wrong.map(j => ({ t: span(D, j), ok: false, why: "선이 가장 많이 기울어진 곳을 찾아요." }))]), ex: `${span(D, k)}에 ${ad[k]}°C ${D.d[k] > 0 ? "올라" : "내려"} 선이 가장 많이 기울었어요.` });
+  };
+  G.lineDown = () => {
+    const D = lineData("down"), k = D.d.findIndex(x => x < 0);
+    const wrong = shuffle(D.d.map((_, j) => j).filter(j => j !== k)).slice(0, 2);
+    return Object.assign(lineBase(D, "꺾은선그래프에서 줄어든 때 찾기"), { q: `${D.set.verb}이 내려간 때는 언제일까요?`, opts: shuffle([{ t: span(D, k), ok: true, why: "" }, ...wrong.map(j => ({ t: span(D, j), ok: false, why: "선이 오른쪽 위로 올라간 곳이에요. 내려간 곳을 찾아요." }))]), ex: `${span(D, k)}에 선이 아래로 내려갔어요.` });
+  };
+  G.lineWhy = () => {
+    const good = pk(["하루 동안 바뀌는 기온", "1년 동안 자란 내 키", "한 달 동안 강아지의 무게 변화", "요일별 운동장 온도 변화"]);
+    const W = ["우리 반 학생들이 좋아하는 과일", "마을별 도서관 이용자 수", "반별 학생 수", "좋아하는 운동별 학생 수"];
+    return { unit: "꺾은선그래프", concept: "꺾은선그래프로 나타내기 좋은 자료", lead: "", q: "꺾은선그래프로 나타내기에 가장 알맞은 자료는?", opts: shuffle([{ t: good, ok: true, why: "" }, ...shuffle(W).slice(0, 2).map(w => ({ t: w, ok: false, why: "항목끼리 많고 적음을 비교하는 자료는 막대그래프가 알맞아요." }))]), ex: "꺾은선그래프는 시간에 따라 변하는 모양을 알아보기 좋아요." };
+  };
+
+  /* ===== 4-1 평면도형의 이동 (3×3 칸 도형, 한 칸은 진하게 칠해 방향이 보이게) ===== */
+  const SHAPES = [[[0, 0], [0, 1], [0, 2], [1, 2]], [[0, 0], [1, 0], [1, 1], [1, 2], [2, 2]], [[0, 1], [1, 0], [1, 1], [2, 0]], [[0, 0], [1, 0], [2, 0], [0, 1], [0, 2]], [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]]];
+  const TF = { flipLR: ([x, y]) => [2 - x, y], flipUD: ([x, y]) => [x, 2 - y], cw: ([x, y]) => [2 - y, x], ccw: ([x, y]) => [y, 2 - x], r180: ([x, y]) => [2 - x, 2 - y] };
+  const shapeKey = (cells, mark) => cells.map(c => c.join(",")).sort().join(";") + "|" + mark.join(",");
+  function shapeSVG(cells, mark, size) {
+    size = size || 120; const c = size / 3;
+    let s = `<svg width="${size}" height="${size}" viewBox="-2 -2 ${size + 4} ${size + 4}" data-shape="${shapeKey(cells, mark)}">`;
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += `<rect x="${i * c}" y="${j * c}" width="${c}" height="${c}" fill="#fffdf6" stroke="#d8c9a8"/>`;
+    cells.forEach(([x, y]) => { const m = x === mark[0] && y === mark[1]; s += `<rect x="${x * c}" y="${y * c}" width="${c}" height="${c}" fill="${m ? "#b4320a" : "#e5a84a"}" stroke="#3a2412" stroke-width="2"/>`; });
+    return s + `</svg>`;
+  }
+  function moveQ(ans, wrongs, q, concept, ex) {
+    for (let t = 0; t < 20; t++) {
+      const sh = pk(SHAPES), mark = pk(sh), P = f => ({ cells: sh.map(f), mark: f(mark) });
+      const keys = [ans, ...wrongs].map(k => shapeKey(P(TF[k]).cells, P(TF[k]).mark));
+      if (new Set(keys.concat(shapeKey(sh, mark))).size !== keys.length + 1) continue;   // 처음 모양·보기끼리 모두 달라야
+      const opt = (k, ok, why) => ({ html: shapeSVG(P(TF[k]).cells, P(TF[k]).mark, 58), ok, why });
+      return { unit: "평면도형의 이동", concept, lead: "아래 도형을 움직였어요.", vis: shapeSVG(sh, mark, 84), q,
+        opts: shuffle([opt(ans, true, ""), ...wrongs.map(k => opt(k, false, ex[k]))]), ex: ex.ans };
+    }
+    return null;
+  }
+  G.moveFlip = () => {
+    const lr = R(0, 1) === 0;
+    return moveQ(lr ? "flipLR" : "flipUD", [lr ? "flipUD" : "flipLR", "r180"], `도형을 ${lr ? "오른쪽" : "아래쪽"}으로 뒤집었을 때의 도형은?`, "도형 뒤집기",
+      { flipLR: "오른쪽(왼쪽)으로 뒤집으면 왼쪽과 오른쪽이 바뀌어요.", flipUD: "위쪽(아래쪽)으로 뒤집으면 위와 아래가 바뀌어요.", r180: "이건 180°만큼 돌린 모양이에요.", ans: lr ? "오른쪽으로 뒤집으면 왼쪽과 오른쪽이 서로 바뀌어요." : "아래쪽으로 뒤집으면 위쪽과 아래쪽이 서로 바뀌어요." });
+  };
+  G.moveTurn = () => {
+    const cw = R(0, 1) === 0;
+    return moveQ(cw ? "cw" : "ccw", [cw ? "ccw" : "cw", "flipLR"], `도형을 ${cw ? "시계 방향" : "시계 반대 방향"}으로 90°만큼 돌렸을 때의 도형은?`, "도형 돌리기",
+      { cw: "시계 방향으로 돌린 모양이에요. 방향을 다시 봐요.", ccw: "시계 반대 방향으로 돌린 모양이에요. 방향을 다시 봐요.", flipLR: "돌린 것이 아니라 뒤집은 모양이에요.", ans: `${cw ? "시계 방향" : "시계 반대 방향"}으로 90° 돌리면 위쪽 부분이 ${cw ? "오른쪽" : "왼쪽"}으로 가요.` });
+  };
+  G.moveSlide = () => {
+    const T = [
+      ["도형을 오른쪽으로 밀면 어떻게 될까요?", "모양과 방향은 그대로이고 위치만 바뀐다.", [["왼쪽과 오른쪽이 바뀐다.", "그건 뒤집기예요. 밀기는 모양이 그대로예요."], ["시계 방향으로 90° 돌아간다.", "그건 돌리기예요."]]],
+      ["도형을 같은 방향으로 두 번 뒤집으면 어떻게 될까요?", "처음 도형과 같아진다.", [["위와 아래가 바뀐 채로 남는다.", "한 번 더 뒤집으면 다시 처음으로 돌아와요."], ["180° 돌린 도형이 된다.", "같은 방향으로 두 번 뒤집으면 처음과 같아요."]]],
+      ["도형을 시계 방향으로 360°만큼 돌리면 어떻게 될까요?", "처음 도형과 같아진다.", [["180° 돌린 도형과 같다.", "360°는 한 바퀴예요."], ["왼쪽과 오른쪽이 바뀐다.", "돌리기는 뒤집기와 달라요."]]],
+      ["시계 방향으로 90°만큼 돌린 도형과 같은 것은?", "시계 반대 방향으로 270°만큼 돌린 도형", [["시계 반대 방향으로 90°만큼 돌린 도형", "방향이 반대예요."], ["오른쪽으로 뒤집은 도형", "돌리기와 뒤집기는 달라요."]]]
+    ];
+    const [q, ans, W] = pk(T);
+    return { unit: "평면도형의 이동", concept: "밀기·뒤집기·돌리기의 성질", lead: "", q, opts: shuffle([{ t: ans, ok: true, why: "" }, ...W.map(w => ({ t: w[0], ok: false, why: w[1] }))]), ex: `${ans}` };
+  };
+
+  /* ===== 4-2 사각형 더 ===== */
+  G.quadProp = () => {
+    const S = [
+      ["평행사변형", ["마주 보는 두 변의 길이가 같다.", "마주 보는 두 각의 크기가 같다.", "이웃한 두 각의 크기의 합이 180°이다."], [["네 각이 모두 직각이다.", "네 각이 모두 직각인 것은 직사각형이에요."], ["네 변의 길이가 항상 모두 같다.", "네 변의 길이가 모두 같은 것은 마름모예요."], ["평행한 변이 한 쌍도 없다.", "평행사변형은 마주 보는 두 쌍의 변이 평행해요."]]],
+      ["마름모", ["네 변의 길이가 모두 같다.", "마주 보는 두 각의 크기가 같다.", "마주 보는 꼭짓점끼리 이은 두 선분이 수직으로 만난다."], [["네 각이 모두 직각이다.", "네 각이 모두 직각이면 정사각형이에요. 마름모는 아닐 수도 있어요."], ["이웃한 두 각의 크기가 항상 같다.", "이웃한 두 각의 합이 180°예요. 크기가 같을 필요는 없어요."], ["평행한 변이 한 쌍뿐이다.", "마름모는 마주 보는 두 쌍의 변이 평행해요."]]],
+      ["직사각형", ["네 각이 모두 직각이다.", "마주 보는 두 변의 길이가 같다."], [["네 변의 길이가 항상 모두 같다.", "네 변이 모두 같으면 정사각형이에요."], ["평행한 변이 없다.", "직사각형은 마주 보는 두 쌍의 변이 평행해요."], ["한 각만 직각이다.", "직사각형은 네 각이 모두 직각이에요."]]]
+    ];
+    const [name, goods, bads] = pk(S), good = pk(goods);
+    return { unit: "사각형", concept: `${name}의 성질`, lead: "", q: `${name}에 대한 설명으로 알맞은 것은?`, opts: shuffle([{ t: good, ok: true, why: "" }, ...shuffle(bads).slice(0, 2).map(b => ({ t: b[0], ok: false, why: b[1] }))]), ex: `${name}: ${goods.join(" ")}` };
+  };
+  G.quadAngle = () => {
+    const a = pk([50, 55, 60, 65, 70, 75, 80, 100, 110, 115, 120, 125, 130]), shape = pk(["평행사변형", "마름모"]), ans = 180 - a;
+    const o = opts3(ans + "°", [[a + "°", "마주 보는 각과 헷갈렸어요. 이웃한 두 각의 합이 180°예요."], [(360 - a) + "°", "360°에서 뺐어요. 이웃한 두 각의 합은 180°예요."], [(90 - a > 0 ? 90 - a : ans + 10) + "°", "이웃한 두 각의 합이 180°인 것을 이용해요."]]);
+    return o && { unit: "사각형", concept: "평행사변형·마름모의 이웃한 각", lead: `${shape} 공방 창문의 한 각이 <b>${a}°</b>예요.`, q: "이 각과 이웃한 각의 크기는?", opts: toOpts(o), ex: `이웃한 두 각의 합은 180° → 180° − ${a}° = ${ans}°` };
+  };
+  G.perpPar = () => {
+    const T = [["서로 만나지 않는 두 직선을 무엇이라고 할까요?", "평행선", [["수선", "수선은 수직으로 만나는 직선이에요."], ["대각선", "대각선은 이웃하지 않은 두 꼭짓점을 이은 선분이에요."]]],
+      ["두 직선이 만나서 이루는 각이 직각일 때, 두 직선은 서로 어떻다고 할까요?", "수직이다", [["평행하다", "평행한 두 직선은 만나지 않아요."], ["대칭이다", "만나는 각이 직각이면 수직이에요."]]],
+      ["평행선 사이의 수선의 길이를 무엇이라고 할까요?", "평행선 사이의 거리", [["대각선의 길이", "평행선 사이에 그은 수선의 길이예요."], ["둘레", "둘레는 도형을 한 바퀴 돈 길이예요."]]],
+      ["평행한 변이 한 쌍이라도 있는 사각형은?", "사다리꼴", [["마름모만", "마름모도 사다리꼴이지만, 뜻은 평행한 변이 한 쌍이라도 있는 사각형이에요."], ["삼각형", "삼각형은 사각형이 아니에요."]]]];
+    const [q, ans, W] = pk(T);
+    return { unit: "사각형", concept: "수직과 평행", lead: "", q, opts: shuffle([{ t: ans, ok: true, why: "" }, ...W.map(w => ({ t: w[0], ok: false, why: w[1] }))]), ex: `정답: ${ans}` };
+  };
+
   /* --- 공개 API --- */
   const SETS = {
-    "4-1": { all: ["bigWrite", "bigPlace", "bigCompare", "mulWord", "mulExtra", "divShare", "divNeed", "clockKind", "clockDeg", "seq"], market: ["mulWord", "mulExtra", "divShare", "divNeed", "bigCompare", "bigWrite"],
-             quick: ["bigWrite", "bigPlace", "bigCompare", "clockKind", "seqSkip"] },
-    "4-2": { all: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"], market: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"],
-             quick: ["fracKind", "decPlace", "decCompare", "triKind", "quadKind"] }   // quick = 시간 제한 게임: 계산 없이 보고 아는 문제(뛰어 세기까지)
+    "4-1": { all: ["bigWrite", "bigPlace", "bigCompare", "mulWord", "mulExtra", "divShare", "divNeed", "clockKind", "clockDeg", "seq", "barMost", "barScale", "barRead", "barDiff", "moveFlip", "moveTurn", "moveSlide"], market: ["mulWord", "mulExtra", "divShare", "divNeed", "bigCompare", "bigWrite"],
+             quick: ["bigWrite", "bigPlace", "bigCompare", "clockKind", "seqSkip", "barWhy", "moveSlide"] },
+    "4-2": { all: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub", "lineMax", "lineRead", "lineChange", "lineDown", "quadProp", "quadAngle"], market: ["fracAdd", "fracMixAdd", "fracMixSub", "decAdd", "decSub"],
+             quick: ["fracKind", "decPlace", "decCompare", "triKind", "quadKind", "lineWhy", "perpPar"] }   // quick = 시간 제한 게임: 계산 없이 보고 아는 문제(뛰어 세기까지)
   };
   function make(key, seed, level) {
     for (let k = 0; k < 40; k++) {
@@ -1854,7 +2044,7 @@ window.PM = window.PM || {}; PM.TEACHER_ITEMS = [{"subject": "sci", "sem": "4-1"
       .map(s => SENT_END.test(s) ? s + "." : s).join(" ");
   };
   PM.bank.teacherCount = (subject, sem) => teacherPool(subject, sem, false).length;
-  PM.bank.pickAny = function (subject, sem, n, seed, opt) {
+  function pickBase(subject, sem, n, seed, opt) {
     const quick = !!(opt && opt.quick), R = PM.rng(seed + ":teacher");
     const T = teacherPool(subject, sem, quick);
     if (subject === "math") {   // 수학: 생성기 문항에 선생님 문항(도형 단원)을 1/4까지 섞음
@@ -1876,6 +2066,50 @@ window.PM = window.PM || {}; PM.TEACHER_ITEMS = [{"subject": "sci", "sem": "4-1"
     if (T.length >= 8) return R.sample(T, Math.min(n, T.length)).map(x => teacherItem(R, x));   // 사회·과학·영어·도덕·체육: 예시 문항 대신
     const b = PM.bank[subject]; if (!b || !b.pick) return [];
     return b.pick(sem, n, seed);
+  }
+
+  /* ===== 오답 다시 내기: 틀린 개념을 2~6주 뒤 그 과목 문제에 먼저 섞음 (한 판에 많아야 2문제) =====
+     목록 항목 { subject, sem, concept, unit, week } — 본체(bridge)가 s.pmWrong에 두고 PM.bank.dueSource로 알려 줌 */
+  const DUE_FROM = 2, DUE_TO = 6;
+  PM.bank.dueUpdate = function (list, items, week, sem) {
+    let L = (list || []).filter(e => week - e.week <= DUE_TO);
+    for (const it of items || []) {
+      if (!it.concept || !it.subject) continue;
+      const same = e => e.subject === it.subject && e.concept === it.concept;
+      if (it.result && it.result !== "first") { L = L.filter(e => !same(e)); L.push({ subject: it.subject, sem: it.sem || sem, concept: it.concept, unit: it.unit || "", week }); }
+      else if (it.result === "first") L = L.filter(e => !(same(e) && week - e.week >= DUE_FROM));   // 시간이 지나 다시 맞힘 → 끝
+    }
+    return L.slice(-40);
+  };
+  PM.bank.dueNow = (list, week) => (list || []).filter(e => week - e.week >= DUE_FROM && week - e.week <= DUE_TO);
+  function dueItems(subject, sem, seed, quick, concepts) {
+    const R = PM.rng(seed + ":due"), want = new Set(concepts), out = [];
+    for (const x of R.shuffle(teacherPool(subject, sem, false))) if (want.has(x.concept) && (!quick || x.quick)) out.push(teacherItem(R, x));
+    const b = PM.bank[subject];
+    if (b && b.pick) {
+      const sets = subject === "math" ? [quick ? "quick" : "all"] : [undefined];
+      for (const set of sets) for (const g of (b.pick(sem, 40, seed + ":due", set) || [])) if (want.has(g.concept) && !(quick && g.vis)) out.push(g);
+    }
+    return out;
+  }
+  PM.bank.pickAny = function (subject, sem, n, seed, opt) {
+    const out = pickBase(subject, sem, n, seed, opt);
+    const src = PM.bank.dueSource ? PM.bank.dueSource() || [] : [];
+    const due = src.filter(e => e.subject === subject).sort((a, b) => a.week - b.week);   // 지난 학기 개념도 다시 냄
+    if (!due.length || !out.length) return out;
+    const cands = [...new Set(due.map(e => e.sem || sem))].flatMap(sm => dueItems(subject, sm, seed, !!(opt && opt.quick), due.filter(e => (e.sem || sem) === sm).map(e => e.concept)));
+    const k = Math.min(2, Math.max(1, Math.floor(n / 3))), used = new Set(), pickd = [];
+    for (const e of due) {           // 오래된 개념부터, 개념마다 하나
+      if (pickd.length >= k) break;
+      const c = cands.find(x => x.concept === e.concept && !used.has(x.concept) && !out.some(o => o.q === x.q));
+      if (c) { used.add(c.concept); pickd.push(Object.assign(c, { due: true })); }
+    }
+    if (!pickd.length) return out;
+    const keep = out.filter(o => !used.has(o.concept));
+    const res = keep.slice(0, Math.max(0, out.length - pickd.length));
+    pickd.forEach((p, i) => res.splice(Math.min(res.length, i * 3), 0, p));   // 앞쪽에 섞음
+    for (const o of out) if (res.length < out.length && !res.includes(o)) res.push(o);   // 개수는 그대로
+    return res.slice(0, out.length);
   };
 })();
 
@@ -2190,7 +2424,7 @@ window.PM = window.PM || {}; PM.TEACHER_ITEMS = [{"subject": "sci", "sem": "4-1"
       return new Promise(resolve => {
         const wasPaused = E.paused; G.pause();
         const ov = PM.div("overlay aq", null, root);
-        const w = PM.win("fb pop", `<div class="head" style="color:var(--gold2)">${o.title || "한 문제"} <span class="mini">${o.noBonus ? "" : "맞히면 +10점"}</span></div>
+        const w = PM.win("fb pop", `<div class="head" style="color:var(--gold2)">${o.title || "한 문제"} <span class="mini">${o.noBonus ? "" : "맞히면 +10점"}</span>${item.due ? ` <span class="mini due">🔁 다시 도전! 전에 틀렸던 개념</span>` : ""}</div>
           ${item.lead ? `<p class="mini">${item.lead}</p>` : ""}<div class="q">${item.q}</div>${item.vis ? `<div class="fig">${item.vis}</div>` : ""}
           <div class="opts ${item.grid ? "grid" : ""}"></div><div class="qbar"><i></i></div><div class="qwhy"></div>`, ov);
         const list = w.querySelector(".opts"), why = w.querySelector(".qwhy"), qb = w.querySelector(".qbar i");
@@ -5155,7 +5389,9 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
       const t = `[${KO[it.subject] || ""}] ${it.concept}`;
       if (!s.note.includes(t)) s.note.push(t);
     }
+    s.pmWrong = PM.bank.dueUpdate(s.pmWrong, items, s.week, semOf());   // 오답 다시 내기 목록 (2~6주 뒤)
   }
+  PM.bank.dueSource = () => (typeof s === "object" && s ? PM.bank.dueNow(s.pmWrong, s.week) : []);
   const backdrop = () => '<section class="storyStage" style="--scene:url(' + artURL("room") + ')"></section>';
 
   /* ---------- 정식 활동 ---------- */
@@ -5221,7 +5457,7 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
     });
   }
 
-  window.PorongBridge = { plan, reviewPlan, semOf };
+  window.PorongBridge = { plan, reviewPlan, semOf, addNotes };
   draw();
 })();
 
@@ -6627,6 +6863,7 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
       onProgress(st) { c.prog = st; save(); },
       onFinish(r) {
         closeHost();
+        if (window.PorongBridge && PorongBridge.addNotes) PorongBridge.addNotes(r.items);   // 대회 문제도 복습 노트·다시 내기
         const win = r.score >= C.score;
         Object.assign(c, { stage: "podium", score: r.score, win });
         if (win) { s.rep = (s.rep || 0) + 2; s.coin += 10; s.st.medals.push(C.medal); s.st.wins++; R.gainAff(s.st, "doyun", 1); }
