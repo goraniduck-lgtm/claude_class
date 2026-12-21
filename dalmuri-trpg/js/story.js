@@ -318,7 +318,7 @@ export const ROOMS = {
 };
 /* 방 그림: 선생님이 만든 그림을 img/방이름.webp 로 넣고, 여기에 방 이름을 적으면 그 그림이 나와요.
    예) export const ROOM_IMAGES = ['entrance', 'lockers']; */
-export const ROOM_IMAGES = [];
+export const ROOM_IMAGES = ['entrance', 'lockers', 'nurse', 'cafeteria', 'guard', 'hall', 'landing', 'science', 'prep', 'math', 'music', 'library', 'mirror', 'clock', 'boiler', 'records', 'gate', 'roof', 'tunnel'];
 
 export const FLOORS = [
   { id: '1', name: '1층' }, { id: '2', name: '2층' }, { id: '4', name: '4층' }, { id: 'B', name: '지하' },
