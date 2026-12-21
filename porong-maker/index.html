@@ -713,8 +713,6 @@ if('serviceWorker' in navigator && location.protocol==='https:'){navigator.servi
 .st-friend em{font-style:normal;color:#ffd75e;letter-spacing:1px}
 .st-album{display:flex;flex-wrap:wrap;gap:8px;max-height:46vh;overflow:auto;margin:8px 0 16px}
 .st-album-item{min-height:48px;padding:8px 14px}
-.st-keyin{display:block;width:200px;margin:12px auto;padding:10px;font:inherit;font-size:34px;letter-spacing:10px;text-align:center;border:2px solid #9b8052;border-radius:10px;background:#fff;color:#222}
-.st-keymsg{color:#ffd2d2}
 .st-bg-haru{float:right;width:110px;height:110px;margin:-6px -6px 6px 10px;border-radius:50%;object-fit:cover;border:3px solid #e8c88c}
 .st-podium{display:flex;align-items:center;justify-content:center;gap:24px;margin:10px 0}
 .st-podium div{display:flex;flex-direction:column;align-items:center;min-width:130px;padding:10px 16px;background:#2b2540;border:2px solid #e8c88c;border-radius:12px;color:#fff}
@@ -6482,7 +6480,6 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
   const PM = window.PM, story = PM.story, R = story.rules, esc = story.esc;
   const SKEY = ["spring", "summer", "autumn", "winter"];
   const q = new URLSearchParams(location.search);
-  story.KEYS = { 1: "2417", 2: "3852", 3: "6194" };
 
   /* ---------- 이전 저장 이어 쓰기 ---------- */
   function migrate() {
@@ -6586,7 +6583,7 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
     }
     if (w === 15) Q.push(["scene", s.plans.includes("forest") ? "ev_lastfog_forest" : "ev_lastfog_town"]);
     if (p.contest) Q.push(["contest", p.contest]);
-    if (p.chapterEnd) { const n = w / 4; Q.push(["scene", "ch_end_" + n]); Q.push(["key", n]); }
+    if (p.chapterEnd) { const n = w / 4; Q.push(["scene", "ch_end_" + n]); }   // 장 열쇠 없이 바로 다음 장
     if (p.vacationAfter) Q.push(["scene", "camp"]);
     if (w === 16) Q.push(["ending"]);
     return Q;
@@ -6596,10 +6593,6 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
     const Q = weekendQueue(), it = Q[s.st.we.i];
     if (!it) { s.st.prevPlans = (s.plans || []).slice(); s.st.we = null; s.week++; s.talk = false; s.message = ""; return story.cont.hub(); }
     if (it[0] === "scene") return story.SCENES[it[1]] ? story.play(it[1], "weekend") : story.cont.weekend();
-    if (it[0] === "key") {
-      if (s.st.key[it[1]]) return story.cont.weekend();
-      s.st.keyN = it[1]; s.page = "st-key"; s.st.keyMsg = ""; return commit();
-    }
     if (it[0] === "contest") return story.runContest ? story.runContest(it[1]) : story.cont.weekend();
     if (it[0] === "ending") return story.runEnding ? story.runEnding() : (s.finished = true, s.page = "end", commit());
   }
@@ -6742,11 +6735,6 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
     if (a === "plan") { origAction(a); return marketDefault(); }
     if (a.startsWith("ethic") && s.page === "choice") { if (a === "ethic1") s.st.listen = (s.st.listen || 0) + 1; return origAction(a); }
     if (a === "weekend" && s.page === "week") return weekend();
-    if (a === "st-keyok") {
-      const v = ((root.querySelector(".st-keyin") || {}).value || "").trim();
-      if (v === story.KEYS[s.st.keyN]) { s.st.key[s.st.keyN] = true; return story.cont.weekend(); }
-      s.st.keyMsg = "열쇠가 맞지 않아요. 선생님께 여쭤봐요."; return commit();
-    }
     if (a === "st-podium-ok" && s.st.contest) { const c = s.st.contest; return story.play(c.id + (c.win ? "_win" : "_lose"), "afterContest"); }
     if (a.startsWith("st-path-") && s.st.end && s.page === "st-pathpick") { s.st.end.path = a.slice(8); s.st.end.stage = "pathshow"; return story.runEnding(); }
     if (a === "st-friends" || a === "st-album" || a === "st-teacher") { s.st.giftMsg = ""; s.page = a; return commit(); }
@@ -6821,21 +6809,16 @@ window.PM = window.PM || {}; PM.SPOT = {"spot_00": [[[0.7877, 0.6001, 0.2123, 0.
     return paper("room", "성장일지", "이야기 앨범", `<div class="st-album">${list}</div>${btn("돌아가기", "st-back")}`);
   }
   function teacherPage() {
-    const keys = Object.entries(story.KEYS).map(([n, k]) => `<li>${["봄", "여름", "가을"][n - 1]} 장 → 다음 장: <strong>${k}</strong></li>`).join("");
     const weeks = Array.from({ length: 16 }, (_, i) => btn(R.season(i + 1).label, "st-goto-" + (i + 1))).join("");
     const scenes = Object.keys(story.SCENES).filter(id => !id.startsWith("t_")).map(id => btn(esc(story.SCENES[id].title || id), "st-replay-" + id, "st-album-item")).join("");
-    return paper("room", "선생님 화면 (#teacher)", "장 열쇠와 주차 이동",
-      `<ul>${keys}</ul><p>주차로 바로 가기 (그 주 처음부터)</p><div class="st-album">${weeks}</div><p>장면 미리 보기 (효과 없음)</p><div class="st-album">${scenes}</div>${btn("돌아가기", "st-back")}`);
-  }
-  function keyPage() {
-    return paper("forest", `${R.season(s.week).name} 장 마무리`, "다음 장 열쇠",
-      `<p>선생님이 알려 주는 네 자리 열쇠를 넣어요.</p><input class="st-keyin" inputmode="numeric" maxlength="4" autocomplete="off">${btn("열기", "st-keyok", "goldBtn")}${s.st.keyMsg ? `<p class="st-keymsg">${esc(s.st.keyMsg)}</p>` : ""}`);
+    return paper("room", "선생님 화면 (#teacher)", "주차 이동",
+      `<p>주차로 바로 가기 (그 주 처음부터)</p><div class="st-album">${weeks}</div><p>장면 미리 보기 (효과 없음)</p><div class="st-album">${scenes}</div>${btn("돌아가기", "st-back")}`);
   }
   const prevStory = renderStory;
   renderStory = function () {
     if (s.page === "st-friends") { root.innerHTML = friendsPage(); return true; }
     if (s.page === "st-album") { root.innerHTML = albumPage(); return true; }
-    if (s.page === "st-key") { root.innerHTML = keyPage(); return true; }
+    if (s.page === "st-key") { root.innerHTML = ""; setTimeout(() => { if (s.page === "st-key") story.weekend(); }, 0); return true; }   // 예전 저장(열쇠 화면에서 멈춤) → 그대로 다음으로
     if (s.page === "st-teacher") { root.innerHTML = teacherPage(); return true; }
     if (s.page === "st-podium") { root.innerHTML = podiumPage(); return true; }
     if (s.page === "st-pathpick") { root.innerHTML = pathPickPage(); return true; }
