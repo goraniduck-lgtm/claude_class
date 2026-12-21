@@ -314,6 +314,10 @@ export const ROOMS = {
   roof:   { name: '옥상 열기구',   floor: '4', icon: '🎈', kind: 'exit', mx: 88, my: 50, links: ['clock'],    event: 'roof',   bg: ['#2a2b4f', '#565a95'] },
   tunnel: { name: '지하 비밀 통로', floor: 'B', icon: '🕳️', kind: 'exit', mx: 30, my: 85, links: ['boiler'],   event: 'tunnel', bg: ['#2a1d18', '#523a30'] },
 };
+/* 방 그림: 선생님이 만든 그림을 img/방이름.webp 로 넣고, 여기에 방 이름을 적으면 그 그림이 나와요.
+   예) export const ROOM_IMAGES = ['entrance', 'lockers']; */
+export const ROOM_IMAGES = [];
+
 export const FLOORS = [
   { id: '1', name: '1층' }, { id: '2', name: '2층' }, { id: '4', name: '4층' }, { id: 'B', name: '지하' },
 ];

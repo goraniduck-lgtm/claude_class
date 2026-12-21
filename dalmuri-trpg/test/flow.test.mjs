@@ -236,3 +236,24 @@ test('optionsFor: 동료·역할·아이템 조건 선택지는 조건이 맞을
   assert.ok(F.optionsFor('cafeteria', s, { roles: ['hero'], pocket: { candy: 1 } }).map(x => x.id).includes('candy'));
   assert.ok(F.optionsFor('cafeteria', applyFx(s, { item: 'candy' }), { roles: [], pocket: {} }).map(x => x.id).includes('candy'));
 });
+
+/* Firebase·가짜 서버는 빈 객체·빈 배열을 지운다 */
+function prune(o) {
+  if (Array.isArray(o)) { const a = o.map(prune).filter(v => v != null); return a.length ? a : null; }
+  if (o && typeof o === 'object') { const r = {}; for (const [k, v] of Object.entries(o)) { const p = prune(v); if (p != null) r[k] = p; } return Object.keys(r).length ? r : null; }
+  return o;
+}
+test('빈 값이 지워진 상태로도 판정·확인·용사 다시 굴리기가 됨', () => {
+  let s = prune(F.startEvent(inRoom('entrance'), 'entrance', 0));
+  s = prune(F.resolveEvent(s, players, 1, seq(0.0, die(6), die(6))));
+  assert.equal(s.phase, 'result');
+  assert.equal(s.result.fx, undefined);
+  const c = F.confirmResult(s, 2);
+  assert.equal(c.phase, 'room');
+  let h = prune(F.startEvent(inRoom('lockers'), 'lockers', 0));
+  h.ev.votes = { a: 'pry' };
+  h = prune(F.resolveEvent(h, players, 1, seq(0.0, die(1), die(1))));
+  assert.ok(F.rerollHero(h, players, 'a', 3, () => 0.99));
+  assert.equal(F.mover(prune(inRoom('nurse')), ['a', 'b']), 'a');
+  assert.ok(F.readyMove(prune(inRoom('nurse')), 'a', ['a', 'b'], 1));
+});

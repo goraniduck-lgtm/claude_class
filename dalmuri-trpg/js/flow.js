@@ -13,9 +13,22 @@ const cp = s => JSON.parse(JSON.stringify(s));
 const has = (arr, x) => Array.isArray(arr) && arr.includes(x);
 const asList = v => (v == null ? [] : Array.isArray(v) ? v : [v]);
 
+/* 서버는 빈 객체·빈 배열을 지우므로 들어온 상태를 먼저 채운다 */
+export function norm(state) {
+  if (!state) return state;
+  const s = cp(state);
+  for (const k of ['pages', 'secrets', 'bag', 'flags', 'rescued', 'visited', 'ready', 'pings', 'marks', 'taken', 'cevDone']) s[k] = s[k] || {};
+  for (const k of ['party', 'waiting']) s[k] = s[k] || [];
+  s.res = { heart: 0, battery: 0, moon: 0, ...(s.res || {}) };
+  if (s.ev) s.ev.votes = s.ev.votes || {};
+  if (s.result) { s.result.fx = s.result.fx || {}; s.result.voters = s.result.voters || []; s.result.slices = s.result.slices || []; }
+  return s;
+}
+
 export function markText(key) { return EVENTS[key]?.mark || ROOMS[key]?.mark || '어딘가 조금 이상해졌다'; }
 
 export function startEvent(state, id, now) {
+  state = norm(state);
   const s = cp(state);
   s.seq = (s.seq || 0) + 1;
   s.phase = 'event';
@@ -25,6 +38,7 @@ export function startEvent(state, id, now) {
 }
 
 export function finishIntro(state, now) {
+  state = norm(state);
   if (state.phase !== 'intro') return undefined;
   const s = cp(state);
   s.room = 'entrance'; s.floor = '1';
@@ -33,6 +47,7 @@ export function finishIntro(state, now) {
 }
 
 export function canMove(s, to) {
+  s = norm(s);
   const here = ROOMS[s.room], dest = ROOMS[to];
   if (!here || !dest || !here.links.includes(to)) return { ok: false, why: '이어진 방이 아니에요' };
   if (dest.hidden && !s.flags?.[dest.hidden]) return { ok: false, why: '숨은 방이라 아직 길을 몰라요' };
@@ -51,6 +66,7 @@ function checkInstant(s, now) {
 }
 
 export function moveTo(state, to, now) {
+  state = norm(state);
   if (!['map', 'room'].includes(state.phase)) return undefined;
   let s = cp(state);
   s.prev = s.room; s.room = to; s.floor = ROOMS[to].floor; s.moves = (s.moves || 0) + 1;
@@ -98,6 +114,7 @@ function available(o, s, { roles = [], pocket = {}, anyPocket = {} } = {}) {
 const plainOk = (o, s) => !o.weird && !(o.req?.ally || o.req?.item || o.req?.role) && available(o, s);
 
 export function resolveEvent(state, players, now, rng) {
+  state = norm(state);
   if (state.phase !== 'event' || !state.ev) return undefined;
   const s = cp(state);
   const ev = EVENTS[s.ev.id];
@@ -137,6 +154,7 @@ export function resolveEvent(state, players, now, rng) {
 
 /* 용사 다시 굴리기: 실패한 힘 판정, 그 선택지를 고른 용사가 한 판에 한 번 */
 export function rerollHero(state, players, pid, now, rng) {
+  state = norm(state);
   const r = state.result;
   if (state.phase !== 'result' || !r || r.stat !== 'str' || r.outcome !== 'fail' || r.rerolled) return undefined;
   if (players[pid]?.role !== 'hero' || !r.voters.includes(pid)) return undefined;
@@ -151,6 +169,7 @@ export function rerollHero(state, players, pid, now, rng) {
 }
 
 export function confirmResult(state, now) {
+  state = norm(state);
   if (state.phase !== 'result' || !state.result) return undefined;
   const r = state.result, ev = EVENTS[r.ev];
   const pure = Object.fromEntries(Object.entries(r.fx || {}).filter(([k]) => !FLOW_KEYS.includes(k)));
@@ -195,6 +214,7 @@ export function confirmResult(state, now) {
 
 /* 학급 전체 사건: bell · roll(투표 사건) · moon(정문으로) · hide(숨바꼭질) */
 export function classEvent(state, cev, now, rng = Math.random) {
+  state = norm(state);
   if (!cev || state.phase === 'ending' || state.phase === 'intro' || state.cevDone?.[cev.seq]) return undefined;
   let s = cp(state);
   s.cevDone = { ...(s.cevDone || {}), [cev.seq]: true };
@@ -211,10 +231,12 @@ export function classEvent(state, cev, now, rng = Math.random) {
   return startEvent(s, id, now);
 }
 export function findHunt(state, pid) {
+  state = norm(state);
   if (!state.hunt || state.hunt.found) return undefined;
   const s = cp(state); s.hunt.found = pid; return s;
 }
 export function closeHunt(state, allFound) {
+  state = norm(state);
   if (!state.hunt || state.hunt.closed) return undefined;
   let s = cp(state);
   s = applyFx(s, allFound ? { battery: 2 } : { moon: 1 });
@@ -224,6 +246,7 @@ export function closeHunt(state, allFound) {
 }
 
 export function readyMove(state, pid, online, now) {
+  state = norm(state);
   if (state.phase !== 'room') return undefined;
   const s = cp(state);
   s.ready = { ...(s.ready || {}), [pid]: true };
@@ -233,6 +256,7 @@ export function readyMove(state, pid, online, now) {
   return s;
 }
 export function forceMoveReady(state, now) {
+  state = norm(state);
   if (state.phase !== 'room' || !state.readyAt || now < state.readyAt + READY_MS) return undefined;
   const s = cp(state); s.phase = 'map'; s.ready = {}; delete s.readyAt; return s;
 }
@@ -240,6 +264,7 @@ export const mover = (s, members) => (members.length ? members[(s.moves || 0) % 
 
 /* 자유 탐색: 물건 누르기 */
 export function takeObject(state, roomId, objId, pid, role, now) {
+  state = norm(state);
   const room = ROOMS[roomId], o = room?.objects.find(x => x.id === objId);
   if (!o || state.room !== roomId) return { state, gave: null };
   let s = cp(state);
