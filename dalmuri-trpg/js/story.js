@@ -320,6 +320,9 @@ export const ROOMS = {
    예) export const ROOM_IMAGES = ['entrance', 'lockers']; */
 export const ROOM_IMAGES = ['entrance', 'lockers', 'nurse', 'cafeteria', 'guard', 'hall', 'landing', 'science', 'prep', 'math', 'music', 'library', 'mirror', 'clock', 'boiler', 'records', 'gate', 'roof', 'tunnel'];
 
+/* 층별 지도 그림 (img/map-층.webp) */
+export const MAP_IMAGES = { '1': 'map-1', '2': 'map-2', '4': 'map-4', B: 'map-B' };
+
 export const FLOORS = [
   { id: '1', name: '1층' }, { id: '2', name: '2층' }, { id: '4', name: '4층' }, { id: 'B', name: '지하' },
 ];

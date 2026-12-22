@@ -108,6 +108,10 @@ main.stage{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
 .map{position:relative;aspect-ratio:16/9;max-height:60vh;width:100%;background:var(--night2);border-radius:16px;
   background-image:linear-gradient(rgba(255,255,255,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.04) 1px,transparent 1px);background-size:32px 32px}
 .map svg{position:absolute;inset:0;width:100%;height:100%}
+.map.pic{aspect-ratio:3/2;width:min(100%,calc(64vh * 1.5));max-height:none;background-size:100% 100%;background-color:#1c1f3a;margin:0 auto}
+.map.pic .node{background:rgba(241,234,214,.9);padding:5px 9px;min-width:84px;font-size:15px;box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.map.pic .node .ic{font-size:20px}
+.map.pic .node.unknown{background:rgba(241,234,214,.72)}
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--paper);color:var(--ink);border-radius:14px;padding:8px 10px;min-width:96px;font-size:16px;border:3px solid transparent}
 .node .ic{font-size:26px}
 .node.here{border-color:var(--moon);box-shadow:0 0 0 6px rgba(242,207,98,.3)}

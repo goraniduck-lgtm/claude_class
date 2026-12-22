@@ -1,7 +1,7 @@
 /* 달무리초 탐사대 — 학생 태블릿 화면 */
 import { getNet, ls, esc, cleanName, QS, ROOT } from './net.js';
 import * as F from './flow.js';
-import { ROOMS, EVENTS, ALLIES, ITEMS, PAGES, SECRETS, ENDINGS, PROLOGUE, GOALS, STAKES, NOTES, FLOORS, RESCUE, ROOM_IMAGES } from './story.js';
+import { ROOMS, EVENTS, ALLIES, ITEMS, PAGES, SECRETS, ENDINGS, PROLOGUE, GOALS, STAKES, NOTES, FLOORS, RESCUE, ROOM_IMAGES, MAP_IMAGES } from './story.js';
 import { ROLES, STATS, STAT_NAME, makeStats, diceBonus, applyFx, rescuedCount, pageCount, secretCount, MAX, rollDie } from './engine.js';
 
 const $ = s => document.querySelector(s);
@@ -443,8 +443,8 @@ function renderMap(s, head) {
   app.innerHTML = `${head}<main class="stage">
     <div class="actions"><div class="floors">${FLOORS.map(f => `<button class="small ${f.id === floor ? 'on' : ''}" data-floor="${f.id}">${f.name}${f.id === s.floor ? ' ●' : ''}</button>`).join('')}</div>
       <span class="grow"></span>${me().role === 'detective' && !me().used?.detective ? '<button class="ghost small" data-a="detect">🔍 탐정: 미리 보기</button>' : ''}</div>
-    <div class="map">${s.hunt && !s.hunt.found && !s.hunt.closed ? `<button class="hot huntmoon" style="left:${s.hunt.x}%;top:${s.hunt.y}%" data-hunt="1" aria-label="달 조각">🌙</button>` : ''}
-      <svg aria-hidden="true">${lines.join('')}</svg>
+    <div class="map ${MAP_IMAGES[floor] ? 'pic' : ''}" style="${MAP_IMAGES[floor] ? `background-image:url(img/${MAP_IMAGES[floor]}.webp)` : ''}">${s.hunt && !s.hunt.found && !s.hunt.closed ? `<button class="hot huntmoon" style="left:${s.hunt.x}%;top:${s.hunt.y}%" data-hunt="1" aria-label="달 조각">🌙</button>` : ''}
+      ${MAP_IMAGES[floor] ? '' : `<svg aria-hidden="true">${lines.join('')}</svg>`}
       ${rooms.map(([id, r]) => {
         const isHere = id === s.room, link = here.links.includes(id), cm = F.canMove(s, id);
         const hidden = r.hidden && !s.flags?.[r.hidden];
