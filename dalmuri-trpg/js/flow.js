@@ -299,3 +299,14 @@ export function plainLine(roomId, moon, n) {
   const list = moon >= 5 ? eerie : calm;
   return list[Math.abs(n) % list.length];
 }
+
+/* 지도 어둠: 지금 방·이웃 방·가 본 방만 밝다. 하람 언니나 탈출 지도 조각이 있으면 모두 밝다. 숨은 방은 찾아야 보인다. */
+export const mapRevealAll = s => (s.party || []).includes('haram') || !!s.bag?.map_piece;
+export function mapVisible(s, roomId) {
+  const r = ROOMS[roomId]; if (!r) return false;
+  if (r.hidden && !s.flags?.[r.hidden]) return false;
+  if (roomId === s.room || s.visited?.[roomId]) return true;
+  if (ROOMS[s.room]?.links.includes(roomId)) return true;
+  return mapRevealAll(s);
+}
+export const floorKnown = (s, floor) => Object.keys(ROOMS).some(id => ROOMS[id].floor === floor && mapVisible(s, id));

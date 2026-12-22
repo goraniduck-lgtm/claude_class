@@ -273,3 +273,21 @@ test('빈 곳을 누르면 방 이름에 맞는 평범한 문장 (받침에 따�
   assert.ok(F.plainLine('nurse', 0, 1).length > 5);
   assert.notEqual(F.plainLine('nurse', 7, 0), F.plainLine('nurse', 0, 0));
 });
+
+test('지도 어둠: 지금 방·이웃 방·가 본 방만 보임, 층은 보이는 방이 있어야 알려짐', () => {
+  let s = inRoom('entrance', { visited: { entrance: { ev: true } } });
+  assert.ok(['entrance', 'lockers', 'guard', 'gate'].every(r => F.mapVisible(s, r)));
+  assert.ok(!F.mapVisible(s, 'nurse'));
+  assert.ok(!F.floorKnown(s, '2'));
+  s = F.moveTo(Object.assign(s, { phase: 'map' }), 'lockers', 0);
+  assert.ok(F.mapVisible(s, 'entrance') && F.mapVisible(s, 'nurse') && F.mapVisible(s, 'landing'));
+  assert.ok(F.floorKnown(s, '2') && F.floorKnown(s, 'B'));
+  assert.ok(!F.floorKnown(s, '4'));
+  assert.ok(!F.mapVisible(s, 'guard'));
+});
+test('지도 어둠: 하람 언니나 탈출 지도 조각이 있으면 전부 밝음, 숨은 방은 여전히 숨음', () => {
+  const s = applyFx(inRoom('landing', { floor: '2' }), { ally: 'haram' });
+  assert.ok(F.floorKnown(s, '4') && F.mapVisible(s, 'records'));
+  assert.ok(!F.mapVisible(applyFx(inRoom('science', { floor: '2' }), { item: 'map_piece' }), 'prep'));
+  assert.ok(F.mapVisible(applyFx(inRoom('science', { floor: '2' }), { item: 'map_piece', flag: 'prep' }), 'prep'));
+});

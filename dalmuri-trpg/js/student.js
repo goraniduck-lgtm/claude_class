@@ -435,16 +435,19 @@ function renderResult(s, head) {
 function renderMap(s, head) {
   const floor = S.ui.floor || s.floor || '1';
   const mem = members(), mv = F.mover(s, mem), iMove = mv === S.pid;
-  const rooms = Object.entries(ROOMS).filter(([, r]) => r.floor === floor);
+  const known = F.floorKnown(s, floor);
+  const rooms = Object.entries(ROOMS).filter(([id, r]) => r.floor === floor && F.mapVisible(s, id));
+  const holes = rooms.map(([id, r]) => `<ellipse cx="${(r.mx * 1.5).toFixed(1)}" cy="${r.my}" rx="${s.visited?.[id] || id === s.room ? 17 : 12}" ry="${s.visited?.[id] || id === s.room ? 15 : 11}" fill="url(#holeg)"/>`).join('');
+  const fog = MAP_IMAGES[floor] ? `<svg class="fog" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="holeg"><stop offset="55%" stop-color="black"/><stop offset="100%" stop-color="white"/></radialGradient><mask id="fogm"><rect width="150" height="100" fill="white"/>${known ? holes : ''}</mask></defs><rect width="150" height="100" fill="rgba(10,12,30,.86)" mask="url(#fogm)"/></svg>${known ? '' : '<div class="fogtext">아직 모르는 층</div>'}` : '';
   const here = ROOMS[s.room];
   const pings = {}; for (const [p, rid] of Object.entries(s.pings || {})) (pings[rid] = pings[rid] || []).push(pname(p));
   const lines = []; for (const [id, r] of rooms) for (const l of r.links) if (ROOMS[l].floor === floor && id < l) lines.push(`<line x1="${r.mx}%" y1="${r.my}%" x2="${ROOMS[l].mx}%" y2="${ROOMS[l].my}%" stroke="rgba(241,234,214,.35)" stroke-width="4" stroke-dasharray="${(id === s.room || l === s.room) ? '0' : '8 8'}"/>`);
   const preview = (s.party || []).includes('haram') || s.bag?.map_piece;
   app.innerHTML = `${head}<main class="stage">
-    <div class="actions"><div class="floors">${FLOORS.map(f => `<button class="small ${f.id === floor ? 'on' : ''}" data-floor="${f.id}">${f.name}${f.id === s.floor ? ' ●' : ''}</button>`).join('')}</div>
+    <div class="actions"><div class="floors">${FLOORS.map(f => `<button class="small ${f.id === floor ? 'on' : ''}" data-floor="${f.id}">${f.name}${f.id === s.floor ? ' ●' : F.floorKnown(s, f.id) ? '' : ' ?'}</button>`).join('')}</div>
       <span class="grow"></span>${me().role === 'detective' && !me().used?.detective ? '<button class="ghost small" data-a="detect">🔍 탐정: 미리 보기</button>' : ''}</div>
     <div class="map ${MAP_IMAGES[floor] ? 'pic' : ''}" style="${MAP_IMAGES[floor] ? `background-image:url(img/${MAP_IMAGES[floor]}.webp)` : ''}">${s.hunt && !s.hunt.found && !s.hunt.closed ? `<button class="hot huntmoon" style="left:${s.hunt.x}%;top:${s.hunt.y}%" data-hunt="1" aria-label="달 조각">🌙</button>` : ''}
-      ${MAP_IMAGES[floor] ? '' : `<svg aria-hidden="true">${lines.join('')}</svg>`}
+      ${MAP_IMAGES[floor] ? fog : `<svg aria-hidden="true">${lines.join('')}</svg>`}
       ${rooms.map(([id, r]) => {
         const isHere = id === s.room, link = here.links.includes(id), cm = F.canMove(s, id);
         const hidden = r.hidden && !s.flags?.[r.hidden];
@@ -456,7 +459,7 @@ function renderMap(s, head) {
           ${cross.length ? `<span class="stair">↕ ${esc(cross.join(', '))}</span>` : ''}${pings[id] ? `<span class="ping">${esc(pings[id].join(','))}</span>` : ''}</button>`;
       }).join('')}</div>
     <div class="paper torn">${noticeHtml(s)}<p>${iMove ? '<b>이번 이동 담당은 나!</b> 초록 테두리 방을 눌러 이동해요. 친구들이 찍은 핀을 참고해요.' : `이번 이동 담당은 <b>${esc(pname(mv))}</b>. 가고 싶은 방을 누르면 핀을 찍어요.`}</p>
-      <p class="pen">이동할 때마다 🔦 배터리 1을 써요.${(s.party || []).includes('jiu') ? ` 지우의 지름길 ${s.jiuShort ?? 3}번 남음.` : ''} ${preview ? '안 가 본 방을 누르면 어떤 곳인지 미리 볼 수 있어요.' : ''}</p></div></main>`;
+      <p class="pen">${F.mapRevealAll(s) ? `${(s.party || []).includes('haram') ? '하람 언니' : '탈출 지도 조각'} 덕분에 학교 전체가 보여요. ` : '어두운 곳은 아직 모르는 곳이에요. 가 본 방은 지도에 밝게 남아요. '}이동할 때마다 🔦 배터리 1을 써요.${(s.party || []).includes('jiu') ? ` 지우의 지름길 ${s.jiuShort ?? 3}번 남음.` : ''} ${preview ? '안 가 본 방을 누르면 어떤 곳인지 미리 볼 수 있어요.' : ''}</p></div></main>`;
   wireBar();
   app.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { S.ui.floor = b.dataset.floor; render(); });
   app.querySelectorAll('[data-hunt]').forEach(b => b.onclick = async () => { const r = await gtx(c => F.findHunt(c, S.pid)); if (r?.committed) toast('달 조각을 찾았다!'); });
