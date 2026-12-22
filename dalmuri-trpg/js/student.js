@@ -96,7 +96,7 @@ async function tick() {
     updateTimers(s, t);
     const cev = S.data.meta?.cev;
     if (cev && !s.cevDone?.[cev.seq] && !['setup', 'intro', 'ending'].includes(s.phase) && cev.at > (s.startedAt || 0)) { await gtx(c => F.classEvent(c, cev, now())); return; }
-    if (s.phase === 'setup' && members().every(p => S.data.players[p]?.stats)) { await gtx(c => (c.phase === 'setup' ? { ...c, phase: 'intro', ready: {}, startedAt: now() } : undefined)); return; }
+    if (s.phase === 'setup' && members().some(p => S.data.players[p]?.stats) && members().every(p => S.data.players[p]?.stats || S.data.players[p]?.online === false)) { await gtx(c => (c.phase === 'setup' ? { ...c, phase: 'intro', ready: {}, startedAt: now() } : undefined)); return; }
     if (s.phase === 'event') {
       const votes = s.ev?.votes || {};
       if ((on.length && on.every(p => votes[p])) || t > s.ev.deadline + F.GRACE_MS) await gtx(c => F.resolveEvent(c, memberPlayers(), now(), Math.random));
@@ -107,6 +107,8 @@ async function tick() {
       if ((on.length && on.every(p => ack[p])) || t > (s.result?.at || 0) + F.RESULT_MS) await confirm();
       return;
     }
+    if (s.phase === 'intro' && on.length && on.every(p => s.ready?.[p])) { await gtx(c => (c.phase === 'intro' && online().every(p => c.ready?.[p]) ? { ...F.finishIntro(c, now()), ready: {} } : undefined)); return; }
+    if (s.phase === 'room' && on.length && on.every(p => s.ready?.[p])) { await gtx(c => F.moveIfAllReady(c, online())); return; }
     if (s.phase === 'room' && s.readyAt) await gtx(c => F.forceMoveReady(c, now()));
   } catch (e) { console.error(e); } finally { ticking = false; }
 }
@@ -442,7 +444,7 @@ function renderResult(s, head) {
 /* ---------------- 지도 ---------------- */
 function renderMap(s, head) {
   const floor = S.ui.floor || s.floor || '1';
-  const mem = members(), mv = F.mover(s, mem), iMove = mv === S.pid;
+  const mem = members(), mv = F.mover(s, mem, online()), iMove = mv === S.pid;
   const known = F.floorKnown(s, floor);
   const rooms = Object.entries(ROOMS).filter(([id, r]) => r.floor === floor && F.mapVisible(s, id));
   const holes = rooms.map(([id, r]) => `<ellipse cx="${(r.mx * 1.5).toFixed(1)}" cy="${r.my}" rx="${s.visited?.[id] || id === s.room ? 18 : 15}" ry="${s.visited?.[id] || id === s.room ? 16 : 14}" fill="url(#holeg)"/>`).join('');
@@ -484,7 +486,7 @@ async function tapRoom(id) {
   }
   const kindTxt = { ambush: '들어가자마자 사건이 터지는 곳', after: '무언가를 건드리면 사건이 시작되는 곳', trap: '함정이 숨은 곳', exit: '밖으로 나가는 출구' }[r.kind];
   const preview = ((s.party || []).includes('haram') || s.bag?.map_piece) && !s.visited?.[id];
-  const mine = F.mover(s, members()) === S.pid;
+  const mine = F.mover(s, members(), online()) === S.pid;
   if (id === s.room) return modal(`<h3>${r.icon} ${esc(r.name)}</h3><p>지금 있는 곳이에요.</p>${ROOMS[s.room].kind !== 'exit' ? '<div class="mbtns"><button class="ghost" data-m="x">닫기</button><button data-m="back">이 방 다시 살펴보기</button></div>' : ''}`, async k => { closeModal(); if (k === 'back') await gtx(c => (c.phase === 'map' ? { ...c, phase: 'room' } : undefined)); });
   if (!link) return modal(`<h3>${r.icon} ${esc(r.name)}</h3><p>여기서 바로 갈 수 없는 곳이에요.</p>${preview ? `<p class="pen">${(s.party || []).includes('haram') ? '하람 언니' : '탈출 지도 조각'}: ${esc(kindTxt)}</p>` : ''}<div class="mbtns"><button data-m="x">닫기</button></div>`, closeModal);
   if (!cm.ok) return modal(`<h3>🔒 ${esc(r.name)}</h3><p>${esc(cm.why)}</p><div class="mbtns"><button data-m="x">닫기</button></div>`, closeModal);

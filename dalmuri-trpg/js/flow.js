@@ -263,7 +263,18 @@ export function forceMoveReady(state, now) {
   if (state.phase !== 'room' || !state.readyAt || now < state.readyAt + READY_MS) return undefined;
   const s = cp(state); s.phase = 'map'; s.ready = {}; delete s.readyAt; return s;
 }
-export const mover = (s, members) => (members.length ? members[(s.moves || 0) % members.length] : null);
+// 이동 담당: 태블릿이 켜져 있는 친구들 사이에서 돌아가며 맡아요(모두 꺼져 있으면 원래 순서).
+export function mover(s, members, online) {
+  const on = online ? members.filter(m => online.includes(m)) : [];
+  const list = on.length ? on : members;
+  return list.length ? list[(s.moves || 0) % list.length] : null;
+}
+// 준비 안 한 친구의 태블릿이 꺼져서, 켜져 있는 친구가 모두 준비했으면 바로 이동해요.
+export function moveIfAllReady(state, online) {
+  state = norm(state);
+  if (state.phase !== 'room' || !online.length || !online.every(p => state.ready?.[p])) return undefined;
+  const s = cp(state); s.phase = 'map'; s.ready = {}; delete s.readyAt; return s;
+}
 
 /* 자유 탐색: 물건 누르기 */
 export function takeObject(state, roomId, objId, pid, role, now) {

@@ -291,3 +291,20 @@ test('지도 어둠: 하람 언니나 탈출 지도 조각이 있으면 전부 �
   assert.ok(!F.mapVisible(applyFx(inRoom('science', { floor: '2' }), { item: 'map_piece' }), 'prep'));
   assert.ok(F.mapVisible(applyFx(inRoom('science', { floor: '2' }), { item: 'map_piece', flag: 'prep' }), 'prep'));
 });
+
+test('태블릿이 꺼진 친구가 이동 담당이면 켜져 있는 친구에게 넘어감', () => {
+  const s = inRoom('nurse');
+  assert.equal(F.mover({ ...s, moves: 1 }, ['a', 'b', 'c'], ['a', 'c']), 'c');
+  assert.equal(F.mover({ ...s, moves: 2 }, ['a', 'b', 'c'], ['a', 'c']), 'a');
+  assert.equal(F.mover({ ...s, moves: 1 }, ['a', 'b', 'c'], []), 'b'); // 모두 꺼졌으면 원래 순서
+});
+
+test('준비 안 한 친구의 태블릿이 꺼지면 남은 친구들이 다 준비한 것으로 보고 이동', () => {
+  let s = F.readyMove(inRoom('nurse'), 'a', ['a', 'b'], 100);
+  assert.equal(s.phase, 'room');
+  assert.equal(F.moveIfAllReady(s, ['a', 'b']), undefined);
+  const m = F.moveIfAllReady(s, ['a']);
+  assert.equal(m.phase, 'map');
+  assert.deepEqual(m.ready, {});
+  assert.equal(F.moveIfAllReady(s, []), undefined);
+});
