@@ -437,8 +437,8 @@ function renderMap(s, head) {
   const mem = members(), mv = F.mover(s, mem), iMove = mv === S.pid;
   const known = F.floorKnown(s, floor);
   const rooms = Object.entries(ROOMS).filter(([id, r]) => r.floor === floor && F.mapVisible(s, id));
-  const holes = rooms.map(([id, r]) => `<ellipse cx="${(r.mx * 1.5).toFixed(1)}" cy="${r.my}" rx="${s.visited?.[id] || id === s.room ? 17 : 12}" ry="${s.visited?.[id] || id === s.room ? 15 : 11}" fill="url(#holeg)"/>`).join('');
-  const fog = MAP_IMAGES[floor] ? `<svg class="fog" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="holeg"><stop offset="55%" stop-color="black"/><stop offset="100%" stop-color="white"/></radialGradient><mask id="fogm"><rect width="150" height="100" fill="white"/>${known ? holes : ''}</mask></defs><rect width="150" height="100" fill="rgba(10,12,30,.86)" mask="url(#fogm)"/></svg>${known ? '' : '<div class="fogtext">아직 모르는 층</div>'}` : '';
+  const holes = rooms.map(([id, r]) => `<ellipse cx="${(r.mx * 1.5).toFixed(1)}" cy="${r.my}" rx="${s.visited?.[id] || id === s.room ? 18 : 15}" ry="${s.visited?.[id] || id === s.room ? 16 : 14}" fill="url(#holeg)"/>`).join('');
+  const fog = MAP_IMAGES[floor] ? `<svg class="fog" viewBox="0 0 150 100" preserveAspectRatio="none" aria-hidden="true"><defs><radialGradient id="holeg"><stop offset="55%" stop-color="black"/><stop offset="100%" stop-color="white"/></radialGradient><mask id="fogm"><rect width="150" height="100" fill="white"/>${known ? holes : ''}</mask></defs><rect width="150" height="100" fill="rgba(10,12,30,.86)" mask="url(#fogm)"/>${known && ROOMS[s.room]?.floor === floor ? `<radialGradient id="hereg"><stop offset="0%" stop-color="rgba(255,226,150,.38)"/><stop offset="100%" stop-color="rgba(255,226,150,0)"/></radialGradient><ellipse cx="${(ROOMS[s.room].mx * 1.5).toFixed(1)}" cy="${ROOMS[s.room].my}" rx="19" ry="17" fill="url(#hereg)"/>` : ''}</svg>${known ? '' : '<div class="fogtext">아직 모르는 층</div>'}` : '';
   const here = ROOMS[s.room];
   const pings = {}; for (const [p, rid] of Object.entries(s.pings || {})) (pings[rid] = pings[rid] || []).push(pname(p));
   const lines = []; for (const [id, r] of rooms) for (const l of r.links) if (ROOMS[l].floor === floor && id < l) lines.push(`<line x1="${r.mx}%" y1="${r.my}%" x2="${ROOMS[l].mx}%" y2="${ROOMS[l].my}%" stroke="rgba(241,234,214,.35)" stroke-width="4" stroke-dasharray="${(id === s.room || l === s.room) ? '0' : '8 8'}"/>`);
@@ -454,11 +454,12 @@ function renderMap(s, head) {
         if (hidden && !isHere) return '';
         const visited = !!s.visited?.[id];
         const cross = r.links.filter(l => ROOMS[l].floor !== floor).map(l => { const fn = FLOORS.find(f => f.id === ROOMS[l].floor).name; return ROOMS[l].name.startsWith(fn) ? ROOMS[l].name : `${fn} ${ROOMS[l].name}`; });
+        if (MAP_IMAGES[floor]) return `<button class="spot ${isHere ? 'here' : ''}" style="left:${r.mx}%;top:${r.my}%" data-room="${id}" aria-label="${esc(r.name)}${isHere ? ' (지금 있는 곳)' : ''}">${pings[id] ? `<span class="ping">${esc(pings[id].join(','))}</span>` : ''}</button>`;
         return `<button class="node ${isHere ? 'here' : ''} ${link && cm.ok ? 'go' : ''} ${link && !cm.ok ? 'locked' : ''} ${visited ? '' : 'unknown'}" style="left:${r.mx}%;top:${r.my}%" data-room="${id}">
           <span class="ic">${link && !cm.ok ? '🔒' : r.icon}</span><span class="nm">${esc(r.name)}${visited && s.visited[id].ev ? ' ✓' : ''}</span>
           ${cross.length ? `<span class="stair">↕ ${esc(cross.join(', '))}</span>` : ''}${pings[id] ? `<span class="ping">${esc(pings[id].join(','))}</span>` : ''}</button>`;
       }).join('')}</div>
-    <div class="paper torn">${noticeHtml(s)}<p>${iMove ? '<b>이번 이동 담당은 나!</b> 초록 테두리 방을 눌러 이동해요. 친구들이 찍은 핀을 참고해요.' : `이번 이동 담당은 <b>${esc(pname(mv))}</b>. 가고 싶은 방을 누르면 핀을 찍어요.`}</p>
+    <div class="paper torn">${noticeHtml(s)}<p>${MAP_IMAGES[floor] ? `지금 있는 곳: <b>${esc(ROOMS[s.room].name)}</b> (가장 따뜻하게 빛나는 방). ` : ''}${iMove ? `<b>이번 이동 담당은 나!</b> ${MAP_IMAGES[floor] ? '밝은 이웃 방을 눌러' : '초록 테두리 방을 눌러'} 이동해요. 친구들이 찍은 핀을 참고해요.` : `이번 이동 담당은 <b>${esc(pname(mv))}</b>. 가고 싶은 방을 누르면 핀을 찍어요.`}</p>
       <p class="pen">${F.mapRevealAll(s) ? `${(s.party || []).includes('haram') ? '하람 언니' : '탈출 지도 조각'} 덕분에 학교 전체가 보여요. ` : '어두운 곳은 아직 모르는 곳이에요. 가 본 방은 지도에 밝게 남아요. '}이동할 때마다 🔦 배터리 1을 써요.${(s.party || []).includes('jiu') ? ` 지우의 지름길 ${s.jiuShort ?? 3}번 남음.` : ''} ${preview ? '안 가 본 방을 누르면 어떤 곳인지 미리 볼 수 있어요.' : ''}</p></div></main>`;
   wireBar();
   app.querySelectorAll('[data-floor]').forEach(b => b.onclick = () => { S.ui.floor = b.dataset.floor; render(); });
