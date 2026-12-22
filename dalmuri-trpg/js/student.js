@@ -448,6 +448,7 @@ function renderMap(s, head) {
       <span class="grow"></span>${me().role === 'detective' && !me().used?.detective ? '<button class="ghost small" data-a="detect">🔍 탐정: 미리 보기</button>' : ''}</div>
     <div class="map ${MAP_IMAGES[floor] ? 'pic' : ''}" style="${MAP_IMAGES[floor] ? `background-image:url(img/${MAP_IMAGES[floor]}.webp)` : ''}">${s.hunt && !s.hunt.found && !s.hunt.closed ? `<button class="hot huntmoon" style="left:${s.hunt.x}%;top:${s.hunt.y}%" data-hunt="1" aria-label="달 조각">🌙</button>` : ''}
       ${MAP_IMAGES[floor] ? fog : `<svg aria-hidden="true">${lines.join('')}</svg>`}
+      ${MAP_IMAGES[floor] && known ? rooms.filter(([, r]) => r.lx != null).map(([id, r]) => `<span class="mlabel ${id === s.room ? 'here' : ''}" style="left:${r.lx}%;top:${r.ly}%" aria-hidden="true">${esc(r.name.replace(/^(\d층|지하)\s*/, ''))}</span>`).join('') : ''}
       ${rooms.map(([id, r]) => {
         const isHere = id === s.room, link = here.links.includes(id), cm = F.canMove(s, id);
         const hidden = r.hidden && !s.flags?.[r.hidden];

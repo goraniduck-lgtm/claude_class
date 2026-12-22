@@ -116,6 +116,8 @@ main.stage{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
 .map .spot{position:absolute;transform:translate(-50%,-50%);width:18%;height:24%;background:transparent;border:0;padding:0;border-radius:14px}
 .map .spot:focus-visible{outline:3px solid var(--moon)}
 .map .spot .ping{position:absolute;top:4px;right:4px;background:var(--rose);color:#fff;font-size:13px;border-radius:9px;padding:1px 7px}
+.map .mlabel{position:absolute;transform:translate(-50%,-50%);font-family:var(--ui);font-size:clamp(15px,2vw,22px);color:var(--ink);white-space:nowrap;pointer-events:none;-webkit-text-stroke:5px #fff;paint-order:stroke fill;z-index:2}
+.map .mlabel.here{color:#8a4b00}
 .map .fog{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .map .fogtext{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--paper2);pointer-events:none;letter-spacing:2px}
 .node{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--paper);color:var(--ink);border-radius:14px;padding:8px 10px;min-width:96px;font-size:16px;border:3px solid transparent}
