@@ -122,7 +122,15 @@ function updateTimers(s, t) {
 }
 
 /* ---------------- 화면 고르기 ---------------- */
-function render() {
+function fitLabels() {
+  const m = document.querySelector('.map.pic'); if (!m) return; const R = m.getBoundingClientRect();
+  m.querySelectorAll('.mlabel').forEach(l => { const r = l.getBoundingClientRect(); let dx = 0, dy = 0;
+    if (r.left < R.left + 4) dx = R.left + 4 - r.left; else if (r.right > R.right - 4) dx = R.right - 4 - r.right;
+    if (r.bottom > R.bottom - 2) dy = R.bottom - 2 - r.bottom;
+    if (dx || dy) l.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`; });
+}
+function render() { draw(); requestAnimationFrame(fitLabels); }
+function draw() {
   if (!me()) { ls.del('dm-pid-' + S.code); return renderJoin('선생님이 방을 새로 만들었어요. 다시 들어와 주세요.'); }
   const s = gs();
   if (!gid() || !s) return renderWait();
@@ -448,7 +456,7 @@ function renderMap(s, head) {
       <span class="grow"></span>${me().role === 'detective' && !me().used?.detective ? '<button class="ghost small" data-a="detect">🔍 탐정: 미리 보기</button>' : ''}</div>
     <div class="map ${MAP_IMAGES[floor] ? 'pic' : ''}" style="${MAP_IMAGES[floor] ? `background-image:url(img/${MAP_IMAGES[floor]}.webp)` : ''}">${s.hunt && !s.hunt.found && !s.hunt.closed ? `<button class="hot huntmoon" style="left:${s.hunt.x}%;top:${s.hunt.y}%" data-hunt="1" aria-label="달 조각">🌙</button>` : ''}
       ${MAP_IMAGES[floor] ? fog : `<svg aria-hidden="true">${lines.join('')}</svg>`}
-      ${MAP_IMAGES[floor] && known ? rooms.filter(([, r]) => r.lx != null).map(([id, r]) => `<span class="mlabel ${id === s.room ? 'here' : ''}" style="left:${r.lx}%;top:${r.ly}%" aria-hidden="true">${esc(r.name.replace(/^(\d층|지하)\s*/, ''))}</span>`).join('') : ''}
+      ${MAP_IMAGES[floor] && known ? rooms.filter(([, r]) => r.lx != null).map(([id, r]) => `<span class="mlabel ${id === s.room ? 'here' : ''}" style="left:${r.lx}%;top:${r.ly}%" aria-hidden="true">${esc(r.name.replace(/^(\d층|지하)\s*/, ''))}${id === s.room ? ' <small>(지금 있는 곳)</small>' : ''}</span>`).join('') : ''}
       ${rooms.map(([id, r]) => {
         const isHere = id === s.room, link = here.links.includes(id), cm = F.canMove(s, id);
         const hidden = r.hidden && !s.flags?.[r.hidden];
@@ -579,6 +587,23 @@ function renderEnding(s) {
     <p class="pen">결말 쪽지: ${esc(e.hint)}</p>
   </div><p style="text-align:center;font-family:var(--story)">TV 화면에서 반 전체 순위를 확인해요.</p></main>`;
 }
+
+/* ---------------- 전체 화면 · 실수로 나가기 막기 ---------------- */
+// 웹페이지는 홈·최근 앱 제스처까지는 막을 수 없어요. 뒤로 가기·새로고침·확대·길게 누르기를 막고, 화면을 누를 때마다 전체 화면으로 돌아가요.
+let wake = null, guarded = false;
+function goFull() {
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+  if (!guarded) { guarded = true; history.pushState({ dm: 1 }, ''); }
+  if (!wake && 'wakeLock' in navigator) navigator.wakeLock.request('screen').then(w => { wake = w; w.addEventListener('release', () => { wake = null; }); }).catch(() => {});
+}
+document.addEventListener('pointerdown', goFull, true);
+addEventListener('popstate', () => { history.pushState({ dm: 1 }, ''); toast('게임 중에는 뒤로 갈 수 없어요.'); });
+addEventListener('beforeunload', e => { if (S.code && S.pid) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('contextmenu', e => { if (!e.target.closest('input,textarea')) e.preventDefault(); });
+['gesturestart', 'gesturechange'].forEach(t => document.addEventListener(t, e => e.preventDefault()));
+document.addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('dblclick', e => e.preventDefault());
 
 /* ---------------- 시작 ---------------- */
 (async function boot() {

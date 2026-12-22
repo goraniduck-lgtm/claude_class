@@ -90,7 +90,7 @@ export const PROMPT_STYLE = 'Children\'s picture-book illustration with soft gou
 export const ROOMS = {
   /* ---------------- 1층 ---------------- */
   entrance: {
-    name: '1층 현관', floor: '1', icon: '🚪', kind: 'ambush', mx: 12, my: 50, lx: 23.5, ly: 40, bg: ['#2b3a55', '#55607a'],
+    name: '1층 현관', floor: '1', icon: '🚪', kind: 'ambush', mx: 12, my: 50, lx: 11.5, ly: 64.5, bg: ['#2b3a55', '#55607a'],
     links: ['lockers', 'guard', 'gate'], event: 'entrance', mark: '이름표에 내 이름 대신 34라는 숫자가 적혀 있다',
     preview: '자물쇠는 정중한 인사를 좋아한다는 소문이 있다.',
     prompt: 'the front entrance hall at night. Left: tall wooden shoe lockers with rows of indoor slippers. Center: a small shelf with a dusty empty rectangle where a notebook used to lie. Top center: an old round wall speaker. Right: glass front doors showing a pale full moon with a hazy ring around it. Bottom left: an umbrella stand holding a big wooden protractor instead of umbrellas. Bottom center: a cork notice board with pinned papers',
@@ -104,7 +104,7 @@ export const ROOMS = {
     ],
   },
   lockers: {
-    name: '사물함 복도', floor: '1', icon: '🗄️', kind: 'after', mx: 38, my: 50, lx: 52, ly: 48, bg: ['#3a3550', '#6a6280'],
+    name: '사물함 복도', floor: '1', icon: '🗄️', kind: 'after', mx: 38, my: 50, lx: 36, ly: 64.5, bg: ['#3a3550', '#6a6280'],
     links: ['entrance', 'nurse', 'cafeteria', 'hall', 'landing', 'boiler'], event: 'lockers', mark: '손등에 사물함 번호가 도장처럼 찍혔다',
     preview: '두드리는 사물함 안에는 사람이 있다. 노크로 대답하면 좋아한다.',
     prompt: 'a long dim corridor lined with numbered metal student lockers. Center: one locker slightly bulging as if someone knocks from inside. Top left: rows of locker number plates. Top right: a red first-aid box on the wall. Bottom left: a mop leaning by itself and children\'s drawings taped to the wall. Bottom right: a basement door wrapped in a heavy chain, with stairs going down',
@@ -119,7 +119,7 @@ export const ROOMS = {
     ],
   },
   nurse: {
-    name: '보건실', floor: '1', icon: '🏥', kind: 'after', mx: 38, my: 15, lx: 31, ly: 31, bg: ['#2f5250', '#5f8a86'],
+    name: '보건실', floor: '1', icon: '🏥', kind: 'after', mx: 38, my: 15, lx: 36, ly: 29.5, bg: ['#2f5250', '#5f8a86'],
     links: ['lockers'], event: 'nurse', mark: '이마에 체온계 자국이 동그랗게 남았다',
     preview: '보건 선생님은 진짜 사람이다. 체온을 재 주면 믿어 준다.',
     prompt: 'the school nurse\'s office, the only warm and safe-feeling room, lit by a desk lamp. Left: a bed with a white curtain drawn and the shadow of a thermometer behind it. Top center: a hand-washing poster with pictures only. Top right: a height chart on the wall. Right: a glass medicine cabinet. Bottom center: an old dial scale. Bottom left: a row of waiting chairs',
@@ -133,7 +133,7 @@ export const ROOMS = {
     ],
   },
   cafeteria: {
-    name: '급식실', floor: '1', icon: '🍱', kind: 'ambush', mx: 62, my: 15, lx: 64, ly: 30, bg: ['#5a3c2b', '#8f6a4c'],
+    name: '급식실', floor: '1', icon: '🍱', kind: 'ambush', mx: 62, my: 15, lx: 60.5, ly: 29.5, bg: ['#5a3c2b', '#8f6a4c'],
     links: ['lockers'], event: 'cafeteria', mark: '손에 국자가 붙어서 떨어지지 않는다',
     preview: '배식 당번의 얼굴을 보면 안 된다. 사탕을 좋아한다.',
     prompt: 'a large school cafeteria. Left: stacks of metal lunch trays. Center: a big steaming soup pot on the serving counter. Top center: a cute rusty serving robot powered down behind the counter, seen from the back. Top right: a weekly menu board with food pictures. Bottom center: a cup of bent spoons. Bottom right: a wooden fish crate',
@@ -147,7 +147,7 @@ export const ROOMS = {
     ],
   },
   guard: {
-    name: '경비실', floor: '1', icon: '🔑', kind: 'after', mx: 12, my: 15, lx: 23.5, ly: 10, bg: ['#3d4a3a', '#6a7a64'],
+    name: '경비실', floor: '1', icon: '🔑', kind: 'after', mx: 12, my: 15, lx: 11, ly: 29.5, bg: ['#3d4a3a', '#6a7a64'],
     links: ['entrance'], event: 'guard', mark: '주머니에서 열쇠 짤랑이는 소리가 그치지 않는다',
     preview: '서랍은 힘으로도, 열쇠로도 열린다. 안에 정문 열쇠가 있다.',
     prompt: 'a small night guard room by the school gate. Top left: a wall of small CCTV monitors glowing blue, showing empty classrooms. Center: a desk with a locked drawer, keys peeking out. Right: an old school name sign leaning on the wall, its letters worn away. Bottom right: an open logbook. Bottom left: a thermos flask',
@@ -160,7 +160,7 @@ export const ROOMS = {
     ],
   },
   hall: {
-    name: '강당', floor: '1', icon: '🎤', kind: 'trap', mx: 62, my: 85, lx: 64, ly: 66, bg: ['#45304a', '#7a5a80'],
+    name: '강당', floor: '1', icon: '🎤', kind: 'trap', mx: 62, my: 85, lx: 59, ly: 97, bg: ['#45304a', '#7a5a80'],
     links: ['lockers'], event: 'hall', mark: '발에서 작은 뿌리가 자라 걸을 때마다 간지럽다',
     preview: '출석부에 없는 이름이 불리면 대답하면 안 된다.',
     prompt: 'a big school auditorium. Top center: a stage with a podium and an open attendance book under a spotlight. Left: rows of folding chairs. Right: an upright piano on the stage. Bottom right: heavy purple stage curtains. Bottom left: a flower bed along the stage edge, each flower with a tiny blank name tag',
@@ -175,7 +175,7 @@ export const ROOMS = {
   },
   /* ---------------- 2층 ---------------- */
   landing: {
-    name: '2층 계단참', floor: '2', icon: '🪜', kind: 'trap', mx: 12, my: 50, lx: 11, ly: 68, bg: ['#2e3d4f', '#5a6f86'],
+    name: '2층 계단참', floor: '2', icon: '🪜', kind: 'trap', mx: 12, my: 50, lx: 11, ly: 66.5, bg: ['#2e3d4f', '#5a6f86'],
     links: ['lockers', 'science', 'math', 'music', 'mirror'], event: 'landing', mark: '팔꿈치가 자꾸 45°로만 굽는다',
     preview: '계단을 세면 끝없이 이어진다. 13번째는 세지 말 것.',
     prompt: 'a stair landing between floors where the stairs loop up and down impossibly, like a gentle child-friendly Escher drawing, with numbers painted on the steps. Top left: three doors open at different angles. Top right: smeared reddish scribbles on the wall with no readable letters. Bottom left: one lost sock. Bottom right: a piece of chalk. Bottom center: a railing with a folded paper stuck in a gap',
@@ -189,7 +189,7 @@ export const ROOMS = {
     ],
   },
   science: {
-    name: '과학실', floor: '2', icon: '🧪', kind: 'after', mx: 38, my: 25, lx: 37, ly: 6, bg: ['#24433f', '#4f7a70'],
+    name: '과학실', floor: '2', icon: '🧪', kind: 'after', mx: 38, my: 25, lx: 37.5, ly: 41.5, bg: ['#24433f', '#4f7a70'],
     links: ['landing', 'prep'], event: 'science', mark: '그림자가 동그랗게 변했다',
     preview: '안에서 달그락거리는 건 고양이다. 노크하면 대답한다.',
     prompt: 'a school science room. Center: an inner door with scratch marks. Left: a classroom skeleton model. Right: a tall glass cabinet full of beakers. Top right: a triangular window. Bottom left: a balance scale with a moon-shaped weight. Bottom right: a notebook on a lab table, green glow from bottles',
@@ -203,7 +203,7 @@ export const ROOMS = {
     ],
   },
   prep: {
-    name: '과학 준비실', floor: '2', icon: '⚗️', kind: 'trap', mx: 62, my: 25, lx: 62, ly: 7, bg: ['#1f3a2e', '#3f6a55'], hidden: 'prep',
+    name: '과학 준비실', floor: '2', icon: '⚗️', kind: 'trap', mx: 62, my: 25, lx: 62, ly: 41.5, bg: ['#1f3a2e', '#3f6a55'], hidden: 'prep',
     links: ['science'], event: 'prep', mark: '숨 쉴 때마다 작은 거품이 뽀글 나온다',
     preview: '저절로 끓는 비커는 건드리지 말 것. 예비 배터리가 있다.',
     prompt: 'a cramped hidden science prep room. Center: shelves of beakers bubbling by themselves with green steam. Top left: a glowing spare flashlight battery on a shelf. Top right: safety goggles hanging on a hook. Bottom left: a specimen jar with a tiny moon floating inside. Bottom right: a dusty notebook',
@@ -216,7 +216,7 @@ export const ROOMS = {
     ],
   },
   math: {
-    name: '수학실', floor: '2', icon: '📐', kind: 'ambush', mx: 38, my: 75, lx: 37, ly: 95, bg: ['#3b3358', '#6b5f94'],
+    name: '수학실', floor: '2', icon: '📐', kind: 'ambush', mx: 38, my: 75, lx: 37, ly: 94.5, bg: ['#3b3358', '#6b5f94'],
     links: ['landing'], event: 'math', mark: '머리에 쓴 각도기가 떨어지지 않는다',
     preview: '각도 반장은 청소를 시키려 한다. 하람 언니가 청소도구함에 숨어 있다.',
     prompt: 'a math classroom. Top center: a chalkboard covered with angle drawings and protractor arcs, no numbers or letters. Left: a giant teacher\'s protractor leaning on the wall. Right: a cleaning closet door slightly ajar. Bottom: student desks, a dropped name badge at bottom left and a torn map piece at bottom center',
@@ -230,7 +230,7 @@ export const ROOMS = {
     ],
   },
   music: {
-    name: '음악실', floor: '2', icon: '🎵', kind: 'trap', mx: 62, my: 75, lx: 61, ly: 95, bg: ['#4a2f3f', '#86566f'],
+    name: '음악실', floor: '2', icon: '🎵', kind: 'trap', mx: 62, my: 75, lx: 61, ly: 94.5, bg: ['#4a2f3f', '#86566f'],
     links: ['landing', 'library'], event: 'music', mark: '말할 때마다 작은 피아노 소리가 난다',
     preview: '피아노는 혼자 운다. 피아노 속에 아이가 있다.',
     prompt: 'a school music room. Center: an upright piano whose keys press down by themselves, with floating music notes. Top left: a set of handbells. Top right: a wall clock just before 4:44. Bottom left: sheet music on a stand. Bottom right: a small drum',
@@ -244,7 +244,7 @@ export const ROOMS = {
     ],
   },
   library: {
-    name: '도서관', floor: '2', icon: '📚', kind: 'after', mx: 85, my: 75, lx: 86, ly: 95, bg: ['#3d3326', '#75644a'],
+    name: '도서관', floor: '2', icon: '📚', kind: 'after', mx: 85, my: 75, lx: 85.5, ly: 94.5, bg: ['#3d3326', '#75644a'],
     links: ['music'], event: 'library', mark: '등에 도서 번호 스티커가 붙어서 떨어지지 않는다',
     preview: '책장 사이에 지우가 숨어 있다. 이름을 부르면 나온다.',
     prompt: 'a quiet school library. Center: a narrow glowing gap between tall bookshelves that form a maze. Top left: a globe. Top center: a notebook lying on top of a shelf. Top right: card catalog drawers. Bottom left: a book return box. Bottom right: a cozy reading armchair',
@@ -259,7 +259,7 @@ export const ROOMS = {
   },
   /* ---------------- 4층 ---------------- */
   mirror: {
-    name: '거울 복도', floor: '4', icon: '🪞', kind: 'ambush', mx: 30, my: 50, lx: 28, ly: 67, bg: ['#2c2f4a', '#5c6390'],
+    name: '거울 복도', floor: '4', icon: '🪞', kind: 'ambush', mx: 30, my: 50, lx: 28.5, ly: 67.5, bg: ['#2c2f4a', '#5c6390'],
     links: ['landing', 'clock'], event: 'mirror', mark: '가르마가 반대쪽으로 바뀌었다',
     preview: '거울 속 내가 먼저 움직인다. 친절한 34번의 손은 차갑다.',
     prompt: 'a 4th floor corridor lined with tall mirrors on both sides, where the reflections look slightly wrong. Center: one huge mirror. Top right: a breath-fog doodle on a mirror, no letters. Bottom left: a broken mirror shard on the floor. Bottom right: a window with the haloed moon. Bottom center: one slightly crooked mirror',
@@ -272,7 +272,7 @@ export const ROOMS = {
     ],
   },
   clock: {
-    name: '시계탑', floor: '4', icon: '🕰️', kind: 'after', mx: 70, my: 50, lx: 68, ly: 68, bg: ['#3a3a2c', '#77745a'],
+    name: '시계탑', floor: '4', icon: '🕰️', kind: 'after', mx: 70, my: 50, lx: 68.5, ly: 67.5, bg: ['#3a3a2c', '#77745a'],
     links: ['mirror', 'roof'], event: 'clock', mark: '심장 소리가 똑딱똑딱 시계 소리로 들린다',
     preview: '멈춘 시계 뒤에 열기구 천이 있다. 매듭 묶는 법도 어딘가에.',
     prompt: 'inside a school clock tower. Center: giant brass gears with a folded colorful balloon fabric caught between them. Top left: the back of a big clock face frozen at 4:44. Top right: a ladder up to a rooftop hatch. Bottom right: coiled ropes. Bottom left: a pigeon on a beam, golden dusty light',
@@ -286,7 +286,7 @@ export const ROOMS = {
   },
   /* ---------------- 지하 ---------------- */
   boiler: {
-    name: '보일러실', floor: 'B', icon: '🔥', kind: 'after', mx: 30, my: 50, lx: 16, ly: 18, bg: ['#4a2a22', '#80503f'], lock: 'base',
+    name: '보일러실', floor: 'B', icon: '🔥', kind: 'after', mx: 30, my: 50, lx: 28.5, ly: 66.5, bg: ['#4a2a22', '#80503f'], lock: 'base',
     links: ['lockers', 'records', 'tunnel'], event: 'boiler', mark: '하품할 때마다 웅웅 소리가 난다',
     preview: '자장가 같은 웅웅 소리에 잠들면 안 된다. 배관 지도가 있다.',
     prompt: 'a warm basement boiler room. Center: a big humming boiler with an orange glow and steam. Pipes everywhere. Top left: mismatched socks drying on the pipes. Top right: a pipe map pinned to the wall, lines only. Bottom right: a rusty iron door. Bottom left: a kettle',
@@ -299,7 +299,7 @@ export const ROOMS = {
     ],
   },
   records: {
-    name: '기록실', floor: 'B', icon: '🗂️', kind: 'trap', mx: 70, my: 50, lx: 58, ly: 18, bg: ['#2f2a24', '#5f564a'],
+    name: '기록실', floor: 'B', icon: '🗂️', kind: 'trap', mx: 70, my: 50, lx: 70.5, ly: 66.5, bg: ['#2f2a24', '#5f564a'],
     links: ['boiler'], event: 'records', mark: '이름을 부르면 한 박자 늦게 대답한다',
     preview: '오래된 출석부를 펴면 이름이 불린다. 마지막 장이 여기 있다.',
     prompt: 'a dusty basement archive room. Center: an open old attendance book on a table with its pages floating up into the air. Top left: endless shelves of old attendance books. Top right: a framed old class photo with simple faceless figures. Bottom left: a rubber stamp. Bottom right: a torn notebook page on the floor',
@@ -312,9 +312,9 @@ export const ROOMS = {
     ],
   },
   /* ---------------- 출구 ---------------- */
-  gate:   { name: '정문',          floor: '1', icon: '🏫', kind: 'exit', mx: 12, my: 85, lx: 27, ly: 84, prompt: 'the school front gate seen from inside at night: a tall iron gate wrapped with two heavy chains and padlocks, warm lights of a neighborhood beyond it, the haloed moon above', links: ['entrance'], event: 'gate',   bg: ['#1f2b40', '#3d4c6a'] },
-  roof:   { name: '옥상 열기구',   floor: '4', icon: '🎈', kind: 'exit', mx: 88, my: 50, lx: 88, ly: 65, prompt: 'the school rooftop at night: an old patchwork hot-air balloon with its basket tied down in the center, ropes on the floor, far city lights, a big moon with a hazy ring', links: ['clock'],    event: 'roof',   bg: ['#2a2b4f', '#565a95'] },
-  tunnel: { name: '지하 비밀 통로', floor: 'B', icon: '🕳️', kind: 'exit', mx: 30, my: 85, lx: 46, ly: 85, prompt: 'a narrow secret tunnel behind the boiler room: a rusty iron door half open, pipes along brick walls, faint daylight at the far end', links: ['boiler'],   event: 'tunnel', bg: ['#2a1d18', '#523a30'] },
+  gate:   { name: '정문',          floor: '1', icon: '🏫', kind: 'exit', mx: 12, my: 85, lx: 11.5, ly: 97, prompt: 'the school front gate seen from inside at night: a tall iron gate wrapped with two heavy chains and padlocks, warm lights of a neighborhood beyond it, the haloed moon above', links: ['entrance'], event: 'gate',   bg: ['#1f2b40', '#3d4c6a'] },
+  roof:   { name: '옥상 열기구',   floor: '4', icon: '🎈', kind: 'exit', mx: 88, my: 50, lx: 87.5, ly: 67.5, prompt: 'the school rooftop at night: an old patchwork hot-air balloon with its basket tied down in the center, ropes on the floor, far city lights, a big moon with a hazy ring', links: ['clock'],    event: 'roof',   bg: ['#2a2b4f', '#565a95'] },
+  tunnel: { name: '지하 비밀 통로', floor: 'B', icon: '🕳️', kind: 'exit', mx: 30, my: 85, lx: 28.5, ly: 98, prompt: 'a narrow secret tunnel behind the boiler room: a rusty iron door half open, pipes along brick walls, faint daylight at the far end', links: ['boiler'],   event: 'tunnel', bg: ['#2a1d18', '#523a30'] },
 };
 /* 방 그림: 선생님이 만든 그림을 img/방이름.webp 로 넣고, 여기에 방 이름을 적으면 그 그림이 나와요.
    예) export const ROOM_IMAGES = ['entrance', 'lockers']; */
