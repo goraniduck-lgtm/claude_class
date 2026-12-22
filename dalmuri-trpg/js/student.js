@@ -248,7 +248,7 @@ function sceneHtml(s, roomId, { dim = false, hot = true } = {}) {
     ${ROOM_IMAGES.includes(roomId) ? '' : `<span class="roomicon" aria-hidden="true">${room.icon}</span>`}
     <span class="roomname">${esc(room.name)}</span>
     ${hot && room.kind !== 'exit' ? `<span class="looks">🔦 비추기 ${Math.max(0, maxLooks - looks)}/${maxLooks}</span>` : ''}
-    ${objs.map(o => `<button class="hot ${seen[o.id] ? 'seen' : ''} ${o.id === glintId ? 'glint' : ''}" style="left:${o.x}%;top:${o.y}%" data-obj="${o.id}" aria-label="${esc(o.name)}">${o.icon}<span class="lbl">${esc(o.name)}</span></button>`).join('')}
+    ${objs.map((o, i) => `<button class="hot ${seen[o.id] ? 'seen' : ''} ${o.id === glintId ? 'glint' : ''}" style="left:${o.x}%;top:${o.y}%;--d:${((i * 2.3 + o.x / 13) % 7).toFixed(1)}s" data-obj="${o.id}" aria-label="${esc(o.name)}"></button>`).join('')}
     ${hunt}
   </div>`;
 }
@@ -260,7 +260,7 @@ function renderRoom(s, head) {
   const room = ROOMS[s.room], done = !!s.visited?.[s.room]?.ev;
   const on = online(), ready = s.ready || {}, readyN = on.filter(p => ready[p]).length;
   const notes = Object.values(S.data.notes?.[s.room] || {}).filter(n => n.gid !== gid()).slice(-3);
-  const hint = room.kind === 'after' && !done ? '방 안의 물건을 눌러 살펴보세요. 무언가가 사건을 일으킬 것 같아요.' : room.kind === 'trap' && !done ? '물건을 눌러 살펴보세요. 함정이 숨어 있을지도 몰라요.' : '물건을 더 살펴보거나, 다 봤으면 이동 준비를 눌러요.';
+  const hint = room.kind === 'after' && !done ? '그림을 구석구석 눌러 보세요. 가끔 희미하게 빛나는 곳에 무언가가 있어요. 사건을 일으키는 물건도 숨어 있어요.' : room.kind === 'trap' && !done ? '그림을 구석구석 눌러 보세요. 희미하게 빛나는 곳 가운데 함정이 숨어 있을지도 몰라요.' : '희미하게 빛나는 곳을 더 살펴보거나, 다 봤으면 이동 준비를 눌러요.';
   const text = S.ui.text && S.ui.text.room === s.room ? S.ui.text.html : `<p>${esc(hint)}</p>`;
   app.innerHTML = `${head}<main class="stage">${sceneHtml(s, s.room)}
     <div class="paper torn" id="paper">${noticeHtml(s)}${text}
@@ -278,6 +278,13 @@ function renderRoom(s, head) {
 }
 function wireScene(s) {
   app.querySelectorAll('[data-obj]').forEach(b => b.onclick = () => tapObject(b.dataset.obj));
+  const sc = app.querySelector('.scene');
+  if (sc && ROOMS[s.room]?.kind !== 'exit') sc.onclick = e => {
+    if (e.target.closest('.hot')) return;
+    S.ui.plainN = (S.ui.plainN || 0) + 1;
+    S.ui.text = { room: s.room, html: `<p>${esc(F.plainLine(s.room, s.res.moon, S.ui.plainN + Math.floor(e.offsetX)))}</p>` };
+    render();
+  };
   app.querySelectorAll('[data-hunt]').forEach(b => b.onclick = async () => { const r = await gtx(c => F.findHunt(c, S.pid)); if (r?.committed) toast('달 조각을 찾았다! 선생님 화면에 우리 모둠이 켜졌어요.'); });
 }
 function objectText(s, o) {
@@ -366,11 +373,11 @@ function renderEvent(s, head) {
   app.innerHTML = `${head}<main class="stage">${roomScene}
     <div class="paper torn"><h2>${esc(ev.title)}</h2>${noticeHtml(s)}${ev.text.map(t => `<p>${esc(t)}</p>`).join('')}
       ${s.ev.id === 'gate' ? `<p class="pen">남은 쇠사슬 ${s.chains ?? 2}개</p>` : ''}
-      <div class="opts" role="radiogroup">${opts.map(o => {
+      <div class="opts" role="radiogroup">${opts.map((o, i) => {
         const clue = o.clue && s.pages?.[o.clue];
-        const tag = o.weird ? '<span class="tag w">엉뚱</span>' : clue ? '<span class="tag c">📜 규칙서에 있다</span>' : o.req?.ally ? `<span class="tag">${ALLIES[o.req.ally].icon} 동료</span>` : o.req?.role ? `<span class="tag">${ROLES[o.req.role].icon} ${ROLES[o.req.role].name}</span>` : o.req?.item ? `<span class="tag">${ITEMS[o.req.item].icon}</span>` : '';
+        const tag = clue ? '<span class="tag c">📜 규칙서에 있다</span>' : o.req?.ally ? `<span class="tag">${ALLIES[o.req.ally].icon} 동료</span>` : o.req?.role ? `<span class="tag">${ROLES[o.req.role].icon} ${ROLES[o.req.role].name}</span>` : o.req?.item ? `<span class="tag">${ITEMS[o.req.item].icon}</span>` : '';
         const st = o.stat && !clue ? `${STAT_NAME[o.stat]} 판정` : '';
-        return `<button class="opt ${mine === o.id ? 'mine' : ''}" role="radio" aria-checked="${mine === o.id}" data-opt="${o.id}">${tag}<span>${esc(o.t)}</span><span class="stk">${st} ${stakeIcons(o)}</span></button>`;
+        return `<button class="opt ${mine === o.id ? 'mine' : ''}" role="radio" aria-checked="${mine === o.id}" data-opt="${o.id}"><span class="num">${i + 1}</span>${tag}<span>${esc(o.t)}</span><span class="stk">${st} ${stakeIcons(o)}</span></button>`;
       }).join('')}</div>
       <p class="voted">${on.filter(p => votes[p]).length}/${on.length}명 골랐어요 · 모두 고르면 룰렛이 돌아가요 · <span id="timer"></span></p>
     </div></main>`;

@@ -289,3 +289,13 @@ export function takeObject(state, roomId, objId, pid, role, now) {
   const ended = checkInstant(s, now);
   return { state: ended || s, gave: give, personal };
 }
+
+/* 빈 곳을 눌렀을 때: 비추기 횟수를 쓰지 않는 평범한 문장 */
+const ida = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? w + '이다' : w + '다'; };
+export function plainLine(roomId, moon, n) {
+  const name = (ROOMS[roomId]?.name || '학교').replace(/^\d층\s*/, '').replace(/^지하\s*/, '');
+  const calm = [`정상적인 모습의 ${ida(name)}.`, `아무 일도 일어나지 않았다. 그냥 ${ida(name)}.`, '자세히 봐도 평범하다. 먼지가 조금 있을 뿐이다.', `${name}의 평범한 벽과 바닥이다. 특별한 건 없다.`];
+  const eerie = ['평범해 보이는데… 어디선가 시선이 느껴진다.', `정상적인 모습의 ${ida(name)}. …아마도.`, '아무것도 없다. 방금 뭔가 움직인 것 같은데.', '조용하다. 너무 조용하다.'];
+  const list = moon >= 5 ? eerie : calm;
+  return list[Math.abs(n) % list.length];
+}

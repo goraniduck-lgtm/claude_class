@@ -55,17 +55,22 @@ main.stage{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
   box-shadow:inset 0 0 80px rgba(0,0,0,.5)}
 .scene .roomicon{position:absolute;right:4%;bottom:2%;font-size:min(22vw,180px);opacity:.13;pointer-events:none}
 .scene .roomname{position:absolute;left:12px;top:10px;font-size:20px;background:rgba(0,0,0,.35);padding:4px 12px;border-radius:999px}
-.hot{position:absolute;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;background:rgba(241,234,214,.14);border:2px solid rgba(241,234,214,.45);
-  display:flex;align-items:center;justify-content:center;font-size:32px;padding:0;color:inherit}
-.hot.seen{opacity:.55;border-style:dashed}
-.hot.glint{border-color:var(--moon);box-shadow:0 0 0 6px rgba(242,207,98,.25)}
-.hot.huntmoon{background:rgba(242,207,98,.85);border-color:#fff;animation:pulse 1.4s ease-in-out infinite;z-index:3}
-@media (prefers-reduced-motion:reduce){.hot.huntmoon{animation:none}}
+.hot{position:absolute;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;background:transparent;border:0;padding:0;color:inherit}
+.hot::after{content:'';position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;
+  background:radial-gradient(circle,rgba(255,242,195,.95) 0,rgba(255,242,195,.45) 34%,transparent 68%);animation:glint 6s ease-in-out infinite;animation-delay:var(--d,0s)}
+@keyframes glint{0%,82%,100%{opacity:0}89%{opacity:1}}
+@keyframes glintsoft{0%,82%,100%{opacity:0}89%{opacity:.4}}
+.hot.seen::after{animation-name:glintsoft}
+.hot.glint::after{animation:none;opacity:.55}
+.hot.huntmoon{width:64px;height:64px;font-size:32px;display:flex;align-items:center;justify-content:center;background:rgba(242,207,98,.85);border:2px solid #fff;animation:pulse 1.4s ease-in-out infinite;z-index:3}
+.hot.huntmoon::after{display:none}
+@media (prefers-reduced-motion:reduce){.hot.huntmoon{animation:none}.hot::after{animation:none;opacity:.22}}
 @keyframes pulse{50%{transform:translate(-50%,-50%) scale(1.15)}}
-.hot .lbl{position:absolute;top:100%;margin-top:2px;font-size:13px;white-space:nowrap;background:rgba(0,0,0,.45);padding:1px 7px;border-radius:8px}
+.scene{cursor:pointer}
 .scene.dim{max-height:24vh;aspect-ratio:auto;height:24vh}
 .scene.dim::after{content:'';position:absolute;inset:0;background:rgba(27,33,64,.55)}
-.looks{position:absolute;right:12px;top:10px;background:rgba(0,0,0,.35);padding:4px 12px;border-radius:999px;font-size:17px}
+.looks{position:absolute;right:12px;top:10px;background:rgba(0,0,0,.35);padding:4px 12px;border-radius:999px;font-size:17px;pointer-events:none}
+.scene .roomname{pointer-events:none}
 
 .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .actions .grow{flex:1}
@@ -78,7 +83,9 @@ main.stage{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
 .opt.mine{border-color:var(--ink);background:rgba(242,207,98,.35)}
 .opt .stk{margin-left:auto;font-family:var(--ui);font-size:15px;color:var(--pencil);white-space:nowrap}
 .opt .tag{font-family:var(--ui);font-size:13px;border-radius:6px;padding:1px 6px;background:var(--chalk);color:#fff;white-space:nowrap}
-.opt .tag.w{background:#8a6fc2}.opt .tag.c{background:#b0503f}
+.opt .tag.c{background:#b0503f}
+.opt .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--paper);font-family:var(--ui);font-size:19px;display:flex;align-items:center;justify-content:center}
+.opt.mine .num{background:var(--moon);color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
 .timer{font-family:var(--ui);font-size:18px;color:var(--pencil)}
 .voted{font-family:var(--ui);font-size:16px;color:var(--pencil)}
 

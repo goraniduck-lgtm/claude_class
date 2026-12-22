@@ -265,3 +265,11 @@ test('달이 기운 뒤 정문에서는 돌아갈 수 없음 (수업 끝 안전�
   assert.ok(!F.optionsFor('gate', F.moveTo(inRoom('entrance'), 'gate', 0), {}).some(o => o.id === 'moongap'));
   assert.ok(F.optionsFor('gate', F.moveTo(inRoom('entrance'), 'gate', 0), {}).some(o => o.id === 'back'));
 });
+
+test('빈 곳을 누르면 방 이름에 맞는 평범한 문장 (받침에 따라 이다/다)', () => {
+  assert.equal(F.plainLine('nurse', 0, 0), '정상적인 모습의 보건실이다.');
+  assert.equal(F.plainLine('lockers', 0, 0), '정상적인 모습의 사물함 복도다.');
+  assert.equal(F.plainLine('entrance', 0, 0), '정상적인 모습의 현관이다.');
+  assert.ok(F.plainLine('nurse', 0, 1).length > 5);
+  assert.notEqual(F.plainLine('nurse', 7, 0), F.plainLine('nurse', 0, 0));
+});
