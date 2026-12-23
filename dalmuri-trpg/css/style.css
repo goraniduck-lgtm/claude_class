@@ -165,3 +165,19 @@ main.stage{flex:1;padding:12px;display:flex;flex-direction:column;gap:12px}
 .ending h2{font-size:30px}
 .marks li{font-family:var(--story)}
 .score{font-family:var(--ui);font-size:40px;color:var(--chalk)}
+
+/* 프롤로그 · 하는 법 */
+.paper.intro .tutstep{margin-bottom:2px}
+.paper.intro p+p{margin-top:2px}
+.tutbar{display:flex;flex-wrap:wrap;gap:6px;background:var(--night2);border-radius:12px;padding:8px;margin:6px 0 10px}
+.tutbar .pill{color:var(--paper);font-size:15px;padding:4px 10px}
+.tutscene{max-height:38vh;margin:6px 0 8px}
+.hot.tutglow::after{animation:glint 2.2s ease-in-out infinite;animation-delay:0s}
+.tutmsg{background:#fff7dc;border-radius:10px;padding:2px 10px;margin:4px 0}
+.dots{display:flex;justify-content:center;gap:8px;margin:10px 0 0}
+.dots i{width:10px;height:10px;border-radius:50%;background:var(--night3)}
+.dots i.done{background:var(--paper);opacity:.5}
+.dots i.on{background:var(--moon)}
+@media (prefers-reduced-motion:reduce){.hot.tutglow::after{animation:none;opacity:.5}}
+@keyframes tutpulse{0%,100%{opacity:.2}50%{opacity:.95}}
+.hot.tutglow::after{animation:tutpulse 1.8s ease-in-out infinite}

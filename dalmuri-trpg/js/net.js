@@ -53,6 +53,10 @@ async function fbNet() {
   };
 }
 
+// 연습용 저장소도 Firebase처럼 빈 칸(undefined)이 섞인 값은 저장을 거부해요.
+const emptySlot = (v, k = '') => { if (v === undefined) return k || '(전체)'; if (v && typeof v === 'object') for (const [kk, vv] of Object.entries(v)) { const r = emptySlot(vv, k + '/' + kk); if (r) return r; } return null; };
+const strict = (p, v) => { const b = emptySlot(v); if (b) throw new Error(`저장 거부: ${p}${b} 칸이 비어 있어요(undefined)`); };
+
 function localNet() {
   const K = 'dm-localdb';
   const read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch (e) { return {}; } };
@@ -69,12 +73,12 @@ function localNet() {
     kind: 'local',
     now: () => Date.now(),
     async get(p) { return clone(getAt(read(), p)); },
-    async set(p, v) { write(o => setAt(o, p, v)); },
-    async update(p, obj) { write(o => { for (const [k, v] of Object.entries(obj)) setAt(o, p + '/' + k, v); }); },
+    async set(p, v) { strict(p, v); write(o => setAt(o, p, v)); },
+    async update(p, obj) { strict(p, obj); write(o => { for (const [k, v] of Object.entries(obj)) setAt(o, p + '/' + k, v); }); },
     async remove(p) { write(o => setAt(o, p, null)); },
-    async push(p, v) { write(o => setAt(o, p + '/k' + Date.now().toString(36) + (n++), v)); },
+    async push(p, v) { strict(p, v); write(o => setAt(o, p + '/k' + Date.now().toString(36) + (n++), v)); },
     on(p, cb) { const l = { p, cb, last: undefined }; L.add(l); setTimeout(() => { const v = getAt(read(), p); l.last = JSON.stringify(v ?? null); cb(clone(v)); }, 0); return () => L.delete(l); },
-    async tx(p, fn) { let committed = false, value = null; write(o => { const cur = clone(getAt(o, p)); const nv = fn(cur); if (nv === undefined) { value = cur; return; } committed = true; value = nv; setAt(o, p, nv); }); return { committed, value }; },
+    async tx(p, fn) { let committed = false, value = null; write(o => { const cur = clone(getAt(o, p)); const nv = fn(cur); if (nv === undefined) { value = cur; return; } strict(p, nv); committed = true; value = nv; setAt(o, p, nv); }); return { committed, value }; },
     presence(p) {
       const off = () => write(o => { if (getAt(o, p)) { setAt(o, p + '/online', false); setAt(o, p + '/offAt', Date.now()); } });
       addEventListener('pagehide', off);

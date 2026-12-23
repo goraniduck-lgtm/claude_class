@@ -308,3 +308,21 @@ test('준비 안 한 친구의 태블릿이 꺼지면 남은 친구들이 다 �
   assert.deepEqual(m.ready, {});
   assert.equal(F.moveIfAllReady(s, []), undefined);
 });
+
+// Firebase는 값이 비어 있는(undefined) 칸이 하나라도 있으면 저장을 통째로 거부해요.
+const emptySlot = (v, path = '') => {
+  if (v === undefined) return path || '(전체)';
+  if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) { const r = emptySlot(x, `${path}/${k}`); if (r) return r; }
+  return null;
+};
+test('모든 사건의 모든 선택지: 결과와 결과 확인 뒤 상태에 빈 칸(undefined)이 없음', async () => {
+  const { EVENTS } = await import('../js/story.js');
+  for (const [id, ev] of Object.entries(EVENTS)) for (const o of ev.options) for (const r of [0.01, 0.5, 0.99]) {
+    const s = { ...inRoom('entrance'), phase: 'event', ev: { id, seq: 1, deadline: 0, votes: { a: o.id, b: o.id, c: o.id } } };
+    const res = F.resolveEvent(s, players, 1000, () => r);
+    if (!res) continue;
+    assert.equal(emptySlot(res), null, `${id}/${o.id} 결과: ${emptySlot(res)}`);
+    const after = F.confirmResult(res, 2000);
+    if (after) assert.equal(emptySlot(after), null, `${id}/${o.id} 확인 뒤: ${emptySlot(after)}`);
+  }
+});

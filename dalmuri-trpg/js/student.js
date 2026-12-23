@@ -1,7 +1,7 @@
 /* 달무리초 탐사대 — 학생 태블릿 화면 */
 import { getNet, ls, esc, cleanName, QS, ROOT } from './net.js';
 import * as F from './flow.js';
-import { ROOMS, EVENTS, ALLIES, ITEMS, PAGES, SECRETS, ENDINGS, PROLOGUE, GOALS, STAKES, NOTES, FLOORS, RESCUE, ROOM_IMAGES, MAP_IMAGES } from './story.js';
+import { ROOMS, EVENTS, ALLIES, ITEMS, PAGES, SECRETS, ENDINGS, PROLOGUE, INTRO_STORY, GOALS, STAKES, NOTES, FLOORS, RESCUE, ROOM_IMAGES, MAP_IMAGES } from './story.js';
 import { ROLES, STATS, STAT_NAME, makeStats, diceBonus, applyFx, rescuedCount, pageCount, secretCount, MAX, rollDie } from './engine.js';
 
 const $ = s => document.querySelector(s);
@@ -219,21 +219,66 @@ function memberList(showRole) {
   return `<div class="members">${members().map(m => { const p = S.data.players[m]; return `<span class="member ${p.online === false ? 'off' : ''}">${esc(p.name)}${showRole && p.role ? ` ${ROLES[p.role].icon}` : ''}${p.stats ? ' ✔' : ''}</span>`; }).join('')}</div>`;
 }
 
-/* ---------------- 프롤로그 ---------------- */
+/* ---------------- 프롤로그: 이야기 → 하는 법 → 탐사 시작 ---------------- */
+function introPages(s) {
+  const role = ROLES[me().role];
+  const demoObj = { x: 45, y: 68 };
+  const story = INTRO_STORY.map((pg, i) => ({ kind: 'story', html: `<h2>${esc(pg.title)}</h2>${pg.lines.map((l, j) => `<p class="${i === INTRO_STORY.length - 1 && j === pg.lines.length - 1 ? 'say' : ''}">${esc(l)}</p>`).join('')}` }));
+  return [
+    ...story,
+    { kind: 'story', html: `<h2>우리의 목표</h2>${GOALS.map((g, i) => `<p>${i + 1}. ${esc(g)}</p>`).join('')}
+      <p class="pen">공책 첫 장에 남은 규칙: ${esc(PAGES.p0.rule)}</p>
+      <p class="say">이제 탐사하는 법을 알아볼까요?</p>` },
+    { kind: 'how', html: `<h2>하는 법 1 · 화면 위쪽 막대</h2>
+      <div class="tutbar"><span class="pill">♥♥♥♥♥</span><span class="pill">🔦 10</span><span class="pill">🌙 0</span><span class="pill">📜 규칙서</span><span class="pill">🎒 가방</span><span class="pill">🧑 동료</span></div>
+      <p><b>♥ 용기</b> · 사건에서 다치거나 겁을 먹으면 줄어요. 다 없어지면 보건실에서 깨어나며 탐사가 끝나요.</p>
+      <p><b>🔦 배터리</b> · 방을 옮길 때마다 1씩 닳아요. 다 닳으면 어두워서 판정이 어려워지고, 그대로 나가면 실패예요.</p>
+      <p><b>🌙 달빛</b> · 이상한 선택을 하거나 규칙을 어기면 차올라요. 10이 되면 학교에 붙잡혀요.</p>
+      <p><b>📜 🎒 🧑</b> · 모은 규칙서, 주운 물건, 함께 다니는 동료를 볼 수 있어요.</p>` },
+    { kind: 'demo', html: `<h2>하는 법 2 · 방 살펴보기</h2>
+      <div class="scene tutscene" id="demo" style="background-image:url(img/entrance.webp)">
+        <span class="roomname">연습: 1층 현관</span><span class="looks">🔦 비추기 3/3</span>
+        <button class="hot tutglow" style="left:${demoObj.x}%;top:${demoObj.y}%" data-demo="hot" aria-label="빛나는 곳"></button></div>
+      <p class="tutmsg">${S.ui.demo === 'hot' ? '🔦 <b>손전등으로 비췄다!</b> 이렇게 물건 설명, 단서, 쓸 만한 물건이 나와요. 빛나는 곳 비추기는 한 방에 3번까지예요(탐정은 4번).' : S.ui.demo === 'plain' ? '"정상적인 모습의 현관이다." 빛나지 않는 곳은 아무리 눌러도 비추기 횟수가 줄지 않아요. 이제 <b>빛나는 곳</b>을 눌러 보세요.' : '👆 그림을 직접 눌러 보세요. 가끔 <b>희미하게 빛나는 곳</b>에 무언가가 있어요.'}</p>
+      <p class="pen">같은 물건이라도 역할마다 보이는 게 달라요. 찾은 것은 📣 <b>모둠에 알리기</b>로 친구들에게 알려 주세요.</p>` },
+    { kind: 'how', html: `<h2>하는 법 3 · 사건이 생기면</h2>
+      <p>1. 모둠 친구 모두 <b>선택지 하나</b>를 골라요. 30초 동안 서로 의논해요.</p>
+      <p>2. 많이 고른 선택지일수록 <b>룰렛</b>에서 칸이 넓어져요. 룰렛이 멈춘 선택지대로 해요.</p>
+      <p>3. 주사위 두 개에 그 선택지를 고른 친구들 중 <b>가장 높은 능력치</b>를 더해 성공인지 정해요. 같이 고른 친구가 많을수록 성공하기 쉬워져요.</p>
+      <p>4. 모든 선택지에는 <b>얻는 것과 잃는 것</b>이 있어요. 규칙서에 적힌 경고를 알고 고르면 저절로 성공해요.</p>` },
+    { kind: 'how', html: `<h2>하는 법 4 · 다른 방으로 가기</h2>
+      <p>1. 다 살펴봤으면 <b>이동 준비 완료</b>를 눌러요. 모두 누르면 지도가 열려요. 절반이 넘게 누르면 30초 뒤에 열려요.</p>
+      <p>2. 지도에서는 <b>이번 이동 담당</b>이 밝게 빛나는 이웃 방을 골라요. 이동 담당은 돌아가며 바뀌어요.</p>
+      <p>3. 이동 담당이 아니면 가고 싶은 방을 눌러 <b>핀</b>을 찍어 의견을 알려요.</p>
+      <p>4. 가 보지 않은 곳은 지도에서 어둡게 보여요. 가 본 방은 밝게 남아요.</p>` },
+    { kind: 'start', html: `<h2>준비됐나요?</h2>
+      <p>나는 <b>${role.icon} ${esc(role.name)}</b>. ${esc(role.special)}.</p>
+      <p>맨 처음 현관에서 바로 사건이 일어나요. 친구들과 의논해서 골라 보세요.</p>
+      <p class="say">모두 <b>탐사 시작</b>을 누르면 출발해요.</p>` },
+  ];
+}
 function renderIntro(s, head) {
   const ready = s.ready || {}, on = online();
-  app.innerHTML = `${head}<main class="stage"><div class="paper torn"><h2>전학 첫날 같은 밤</h2>
-    ${PROLOGUE.map((l, i) => `<p class="${i === PROLOGUE.length - 1 ? 'say' : ''}">${esc(l)}</p>`).join('')}
-    <h3 style="margin-top:12px">우리의 목표</h3>${GOALS.map((g, i) => `<p>${i + 1}. ${esc(g)}</p>`).join('')}
-    <p class="pen">첫 장의 규칙: ${esc(PAGES.p0.rule)}</p></div>
+  const pages = introPages(s), n = pages.length;
+  const i = S.ui.ip = Math.min(Math.max(S.ui.ip || 0, ready[S.pid] ? n - 1 : 0), n - 1);
+  const pg = pages[i], last = i === n - 1, nStory = pages.filter(x => x.kind === 'story').length;
+  app.innerHTML = `${head}<main class="stage"><div class="paper torn intro">
+    <p class="pen tutstep">${pg.kind === 'story' ? `이야기 ${i + 1} / ${nStory}` : pg.kind === 'start' ? '출발' : `하는 법 ${i - nStory + 1} / ${n - nStory - 1}`}</p>${pg.html}</div>
+    <div class="dots" aria-hidden="true">${pages.map((_, k) => `<i class="${k === i ? 'on' : k < i ? 'done' : ''}"></i>`).join('')}</div>
     <div class="actions">${memberList(true)}<span class="grow"></span>
-    <button id="go" ${ready[S.pid] ? 'disabled' : ''}>${ready[S.pid] ? `친구들을 기다려요 (${on.filter(p => ready[p]).length}/${on.length})` : '탐사 시작'}</button></div></main>`;
+    ${i > 0 && !ready[S.pid] ? '<button class="ghost" id="prev">이전</button>' : ''}
+    ${last ? `<button id="go" ${ready[S.pid] ? 'disabled' : ''}>${ready[S.pid] ? `친구들을 기다려요 (${on.filter(p => ready[p]).length}/${on.length})` : '탐사 시작'}</button>` : '<button id="next">다음</button>'}</div></main>`;
   wireBar();
-  $('#go').onclick = () => gtx(c => {
+  const step = d => { S.ui.ip = i + d; S.ui.demo = null; render(); window.scrollTo(0, 0); };
+  $('#prev') && ($('#prev').onclick = () => step(-1));
+  $('#next') && ($('#next').onclick = () => step(1));
+  const demo = $('#demo');
+  if (demo) demo.onclick = e => { S.ui.demo = e.target.closest('[data-demo]') ? 'hot' : 'plain'; render(); };
+  $('#go') && ($('#go').onclick = () => gtx(c => {
     if (c.phase !== 'intro') return undefined;
     c.ready = { ...(c.ready || {}), [S.pid]: true };
     return online().every(p => c.ready[p]) ? { ...F.finishIntro(c, now()), ready: {} } : c;
-  });
+  }));
 }
 
 /* ---------------- 방: 자유 탐색 ---------------- */

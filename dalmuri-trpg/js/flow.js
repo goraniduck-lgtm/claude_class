@@ -149,7 +149,7 @@ export function resolveEvent(state, players, now, rng) {
     if (holder) pocketUse = { pid: holder, item: o.req.item };
   }
   s.phase = 'result';
-  s.result = { ev: s.ev.id, opt: optId, outcome, t: out.t, fx, judge: j, dc, stat: o.stat || null, auto, weird: !!o.weird,
+  s.result = { ev: s.ev.id, opt: optId, outcome, t: out.t ?? null, fx, judge: j, dc: dc ?? null, stat: o.stat || null, auto, weird: !!o.weird,
     voters, slices: rouletteSlices(votes), pocketUse, at: now, flee: !!o.flee };
   return s;
 }
