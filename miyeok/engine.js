@@ -30,7 +30,17 @@ export const nextGrow = (cells, wet = []) => front(cells).filter(i => !wet.inclu
 
 function shuffle(a, rnd) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+/* 잘 둬도 초반에 바로 지는 배치면 다시 섞는다 (규칙과 난이도는 그대로, 억울한 시작만 거름) */
+const FAIR = 5;
 export function newGame(n, level, rnd = Math.random, first = 0) {
+  let g; for (let i = 0; i < 40; i++) { g = deal(n, level, rnd, first); if (fair(g, rnd) && fair(g, rnd)) break; }
+  return g;
+}
+function fair(g, rnd) {
+  for (let i = 0; i < FAIR && !g.end; i++) { const m = botMove(g, rnd); g = m.pass ? pass(g) : play(g, m.card, m.eat, m.drain); }
+  return !g.end || g.end === 'win';
+}
+function deal(n, level, rnd, first) {
   const L = LEVELS[level]; let cells, t;
   do { // 시작 미역은 늘 28~32
     const w = shuffle([1, 2, 3, 4].flatMap(v => Array(12).fill(v)), rnd);

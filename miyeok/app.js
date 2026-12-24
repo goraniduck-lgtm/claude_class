@@ -1,6 +1,6 @@
-import * as E from './engine.js?4';
+import * as E from './engine.js?6';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, house, feast, installTiles, soakScene } from './art.js?5';
+import { monster, house, feast, installTiles, soakScene } from './art.js?6';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -201,11 +201,12 @@ function intro(g) {
   const id = S.local ? S.gid : `${S.code}/${S.key}`; if (ls.get('my-intro') === id) return;
   ls.set('my-intro', id); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   introT.forEach(clearTimeout); e.className = 'on';
-  e.innerHTML = `<button data-a="skip" aria-label="시작 장면 건너뛰기">${soakScene()}<span class="cap"><b style="--d:.1s;--l:1.25s">미역을 조금만 넣고</b><b style="--d:1.35s;--l:1.5s">물에 불리면…</b><b class="big" style="--d:2.95s;--l:3s">어?</b></span><small>누르면 건너뛰어요</small></button>`;
-  for (let i = 0; i < 7; i++) tone(900 + i % 3 * 160, .75 + i * .07, .05, 500, 'triangle', .06);
-  for (let i = 0; i < 6; i++) tone(140 + i * 34, 1.5 + i * .22, .24, 240 + i * 60);
-  tone(90, 3.1, .7, 55, 'sawtooth', .08);
-  introT = [setTimeout(endIntro, 4600)];
+  e.innerHTML = `<button data-a="skip" aria-label="시작 장면 건너뛰기">${soakScene()}<span class="cap"><b style="--d:.2s;--l:2.2s">미역을 조금만 넣고</b><b style="--d:2.45s;--l:1.6s">물에 불리면…</b><b style="--d:4.1s;--l:1.6s">10분 뒤</b><b class="big" style="--d:5.95s;--l:1.25s">어?</b><b class="big end" style="--d:7.25s;--l:2s">50인분이었다</b></span><small>누르면 건너뛰어요</small></button>`;
+  for (let i = 0; i < 7; i++) tone(900 + i % 3 * 160, 1.15 + i * .17, .05, 500, 'triangle', .06); // 마른 미역 떨어지는 소리
+  for (let i = 0; i < 5; i++) tone(130 + i * 26, 2.7 + i * .33, .26, 220 + i * 44);
+  for (let i = 0; i < 7; i++) tone(200 + i * 40, 4.2 + i * .21, .2, 340 + i * 70);
+  tone(90, 6.05, .9, 50, 'sawtooth', .08); tone(65, 7.3, 1.5, 38, 'sawtooth', .09);
+  introT = [setTimeout(endIntro, 9100)];
 }
 function cover(g) { modal.innerHTML = `<div class="veil ${g.act ? 'late' : ''}"><div class="box"><h2>${esc(nameOf(g.turn))} 차례</h2><p>${lastLine(g)}</p><p>기기를 넘겨받았으면 눌러요.</p><button class="btn y" data-a="uncover">내 손패 보기</button></div></div>`; }
 function finish(g) {
