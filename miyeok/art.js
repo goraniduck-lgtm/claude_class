@@ -1,25 +1,116 @@
-/* 그림은 모두 SVG로 직접 그림 */
-const frond = (x, h, w, lean, c) => `<path d="M${x} 200 C${x - w} ${200 - h * .3},${x + w + lean * .4} ${200 - h * .55},${x + lean} ${200 - h} C${x + w * 1.7 + lean} ${200 - h * .6},${x + w * .4} ${200 - h * .3},${x + w * 1.3} 200Z" fill="${c}"/>`;
-/* 말린 미역 님. open: 0(잠듦)~3(각성) */
-export function eye(cx, cy, r, open) {
-  const h = [.07, .3, .6, .95][open];
-  return `<ellipse cx="${cx}" cy="${cy}" rx="${r}" ry="${r * .8}" fill="#10281c"/>` + (open ? `<ellipse cx="${cx}" cy="${cy}" rx="${r * .9}" ry="${r * .72 * h}" fill="#F5D65B"/><ellipse cx="${cx}" cy="${cy}" rx="${r * .16}" ry="${r * .68 * h}" fill="#131b17"/>` : `<path d="M${cx - r * .75} ${cy} q${r * .75} ${r * .5} ${r * 1.5} 0" stroke="#7fb08f" stroke-width="${r * .12}" fill="none" stroke-linecap="round"/>`);
+/* 그림은 모두 여기서 SVG로 그림. 미역 한 줄기는 ribbon()이 가장자리 주름까지 계산해 그린다 */
+const INK = '#0D2B22', f1 = n => n.toFixed(1);
+let uid = 0;
+const DEFS = `<defs>
+<linearGradient id="kA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3F9467"/><stop offset=".55" stop-color="#27694A"/><stop offset="1" stop-color="#174632"/></linearGradient>
+<linearGradient id="kB" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2B6E4E"/><stop offset="1" stop-color="#123B2B"/></linearGradient>
+<linearGradient id="kC" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7CC07F"/><stop offset="1" stop-color="#2F7D56"/></linearGradient>
+<radialGradient id="eyeG" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="#FFF3A6"/><stop offset=".45" stop-color="#F7CF45"/><stop offset=".8" stop-color="#DE8F1F"/><stop offset="1" stop-color="#8E4A12"/></radialGradient>
+<linearGradient id="bas" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#A5341F"/><stop offset=".22" stop-color="#E2654A"/><stop offset=".6" stop-color="#C5452E"/><stop offset="1" stop-color="#7E2417"/></linearGradient>
+<radialGradient id="wat" cx=".5" cy=".4" r=".7"><stop offset="0" stop-color="#C5EEEA"/><stop offset="1" stop-color="#4E9FAA"/></radialGradient>
+</defs>`;
+
+/* 점들을 부드럽게 잇는 곡선 위의 좌표 */
+function spline(p, n) {
+  const o = [], g = i => p[Math.max(0, Math.min(p.length - 1, i))];
+  for (let k = 0; k <= n; k++) {
+    const t = k / n * (p.length - 1), i = Math.min(p.length - 2, Math.floor(t)), u = t - i, a = g(i - 1), b = g(i), c = g(i + 1), d = g(i + 2);
+    o.push([0, 1].map(j => .5 * (2 * b[j] + (c[j] - a[j]) * u + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * u * u + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * u * u * u)));
+  }
+  return o;
 }
-export function monster(open = 3, basin = true) {
-  const g = '#1E4634', k = '#2F6A4B', l = '#478A62';
-  return `<svg class="mon" viewBox="0 0 320 ${basin ? 300 : 210}" role="img" aria-label="대야에서 솟아오른 미역">
-  ${frond(38, 120, 14, -26, k)}${frond(74, 165, 16, -18, g)}${frond(224, 168, 16, 26, g)}${frond(262, 118, 14, 32, k)}${frond(110, 192, 18, -10, l)}${frond(196, 188, 18, 18, l)}
-  <path d="M84 206 C70 110,110 52,160 52 S250 110,236 206Z" fill="${g}"/>
-  <path d="M104 206 C98 160,112 150,118 128 M216 206 C222 160,208 152,203 130 M160 206 V172" stroke="${l}" stroke-width="5" fill="none" stroke-linecap="round"/>
-  ${eye(160, 116, 44, open)}${eye(112, 172, 13, Math.max(0, open - 1))}${eye(207, 176, 11, Math.max(0, open - 1))}
-  ${basin ? `<path d="M18 200 H302 L272 284 Q268 296 254 296 H66 Q52 296 48 284Z" fill="#A8412F"/><path d="M40 262 H280 L274 280 H46Z" fill="#7A2A20"/><rect x="8" y="190" width="304" height="20" rx="10" fill="#C05440"/><path d="M96 210 q-5 38 -20 52 q-10 -26 2 -52Z M226 210 q2 26 14 36 q9 -16 2 -36Z" fill="${k}"/>` : ''}</svg>`;
+const smooth = q => { let s = ''; for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; s += i ? `Q${f1(a[0])} ${f1(a[1])} ${f1(m[0])} ${f1(m[1])}` : `M${f1(m[0])} ${f1(m[1])}`; } return s + `Q${f1(q[0][0])} ${f1(q[0][1])} ${f1((q[0][0] + q[1][0]) / 2)} ${f1((q[0][1] + q[1][1]) / 2)}Z`; };
+/* 미역 한 줄기: w 폭, r 주름 수, a 주름 깊이, base 뿌리 굵기(0~1) */
+export function ribbon(p, { w = 20, r = 7, a = .32, base = .5, fill = 'kA', sw = 3, seed = 0, rib = '#8FD09A', ro = .75 } = {}) {
+  const n = Math.max(24, r * 8), s = spline(p, n), L = [], R = [], hi = [];
+  s.forEach((c, i) => {
+    const u = i / n, d0 = s[Math.max(0, i - 1)], d1 = s[Math.min(n, i + 1)], dx = d1[0] - d0[0], dy = d1[1] - d0[1], l = Math.hypot(dx, dy) || 1, nx = -dy / l, ny = dx / l;
+    const body = Math.min(1, base + u * 2.2) * Math.pow(Math.max(0, 1 - u), .42), k = q => w * body * (1 - a + a * Math.abs(Math.sin(u * r * Math.PI + q)) * 1.7);
+    const x = k(seed), y = k(seed + 1.15);
+    L.push([c[0] + nx * x, c[1] + ny * x]); R.unshift([c[0] - nx * y, c[1] - ny * y]);
+    if (u > .08 && u < .86) hi.push([c[0] + nx * x * .56, c[1] + ny * x * .56]);
+  });
+  const line = q => 'M' + q.map(c => `${f1(c[0])} ${f1(c[1])}`).join('L');
+  return `<path d="${smooth([...L, ...R])}" fill="url(#${fill})" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/><path d="${line(s.slice(1, Math.ceil(n * .93)))}" fill="none" stroke="${INK}" stroke-opacity=".45" stroke-width="${f1(w * .2)}" stroke-linecap="round"/><path d="${line(hi)}" fill="none" stroke="${rib}" stroke-opacity="${ro}" stroke-width="${f1(Math.max(1.2, w * .1))}" stroke-linecap="round" stroke-dasharray="${f1(w * 1.3)} ${f1(w * .55)}"/>`;
 }
-const leaf = ['M50 92 C20 70,72 48,44 12 C86 42,46 66,64 92Z', 'M24 94 C4 66,44 44,20 10 C58 38,26 66,38 94Z M66 94 C52 68,88 48,70 14 C104 42,68 68,82 94Z', 'M14 96 C0 60,32 40,12 6 C46 36,20 66,30 96Z M46 96 C28 62,66 40,46 4 C82 36,50 66,62 96Z M76 96 C64 64,96 46,82 10 C112 42,80 68,92 96Z'];
-export const seaTile = v => v === 4 ? `<svg viewBox="0 0 100 100"><path d="${leaf[2]}" fill="#1E4634"/><ellipse cx="50" cy="16" rx="20" ry="11" fill="#F5D65B"/><ellipse cx="50" cy="16" rx="3.6" ry="10" fill="#131b17"/></svg>` : `<svg viewBox="0 0 100 100"><path d="${leaf[v - 1]}" fill="#1E4634"/></svg>`;
-export const waterTile = v => `<svg viewBox="0 0 100 100"><path d="M0 ${96 - v * 17} q12.5 -9 25 0 t25 0 t25 0 t25 0 V100 H0Z" fill="#7CC0C8"/></svg>`;
-export const centerTile = open => `<svg viewBox="0 0 100 100"><path d="M8 92 Q2 40 26 14 Q34 30 48 6 Q62 28 76 12 Q98 44 92 92Z" fill="#10281c"/>${eye(50, 54, 36, open)}</svg>`;
-export const dish = d => `<svg viewBox="0 0 80 62" aria-hidden="true">${[
-  '<path d="M28 18q-6-6 0-14M42 18q-6-6 0-14M56 18q-6-6 0-14" stroke="#9BB8B4" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M8 26H74Q72 58 52 58H30Q10 58 8 26Z" fill="#2C7F8A"/><ellipse cx="41" cy="26" rx="33" ry="7" fill="#D9E9D9"/><path d="M20 26q8-6 14 0t14 0t12 0" stroke="#1E4634" stroke-width="5" fill="none"/>',
-  '<ellipse cx="41" cy="46" rx="36" ry="11" fill="#E9E4DC"/><ellipse cx="41" cy="44" rx="28" ry="7" fill="#fff"/><path d="M18 42Q22 14 42 16T64 42Q42 50 18 42Z" fill="#2F6A4B"/><path d="M24 38q10-14 18-4t18-2M30 26q10-6 20 2" stroke="#CE3F34" stroke-width="5" fill="none" stroke-linecap="round"/>',
-  '<path d="M56 38 L80 24" stroke="#5b4630" stroke-width="7" stroke-linecap="round"/><path d="M4 30H64Q62 54 46 54H22Q6 54 4 30Z" fill="#353B3A"/><path d="M10 30q8-14 16-4q8-16 16-2q8-10 16 6Z" fill="#2F6A4B"/><circle cx="22" cy="24" r="3" fill="#F2C23E"/><circle cx="42" cy="22" r="3" fill="#F2C23E"/>',
-  '<path d="M26 22Q28 4 41 4T56 22" stroke="#6E418C" stroke-width="4" fill="none"/><path d="M12 20H70L66 58H16Z" fill="#8A5BA8"/><path d="M41 50C20 38 28 26 41 34C54 26 62 38 41 50Z" fill="#FBFCF7"/>'][d]}</svg>`;
+
+/* 눈. open 0(잠) ~ 3(활짝) */
+export function eye(cx, cy, r, open, sw = 4) {
+  const id = 'e' + (++uid), h = [0, .42, .85, 1.25][open] * r;
+  const lens = k => `M${f1(cx - r)} ${cy}Q${cx} ${f1(cy - k)} ${f1(cx + r)} ${cy}Q${cx} ${f1(cy + k * .92)} ${f1(cx - r)} ${cy}Z`;
+  const socket = `<ellipse cx="${cx}" cy="${cy}" rx="${f1(r * 1.2)}" ry="${f1(r * .86)}" fill="#0A231B" opacity=".55"/>`;
+  if (!open) return socket + `<path d="M${f1(cx - r)} ${f1(cy - r * .08)}Q${cx} ${f1(cy + r * .62)} ${f1(cx + r)} ${f1(cy - r * .08)}" fill="none" stroke="#A9DDAE" stroke-width="${f1(sw * 1.5)}" stroke-linecap="round"/>` + [-.62, 0, .62].map(k => `<path d="M${f1(cx + r * k)} ${f1(cy + r * (.27 - k * k * .3))}l${f1(r * k * .3)} ${f1(r * .24)}" stroke="#A9DDAE" stroke-width="${sw}" stroke-linecap="round"/>`).join('');
+  const veins = Array.from({ length: 14 }, (_, i) => { const a = i / 14 * Math.PI * 2 + .2; return `M${f1(cx + Math.cos(a) * r * .3)} ${f1(cy + Math.sin(a) * r * .34)}L${f1(cx + Math.cos(a) * r * .74)} ${f1(cy + Math.sin(a) * r * .7)}`; }).join('');
+  return socket + `<clipPath id="${id}"><path d="${lens(h)}"/></clipPath><g clip-path="url(#${id})"><rect x="${cx - r}" y="${cy - r}" width="${2 * r}" height="${2 * r}" fill="#F9EBC0"/><g class="pupil"><circle cx="${cx}" cy="${cy}" r="${f1(r * .74)}" fill="url(#eyeG)" stroke="#7A3D0E" stroke-width="${f1(sw * .6)}"/><path d="${veins}" stroke="#9A5414" stroke-opacity=".55" stroke-width="${f1(sw * .45)}"/><ellipse cx="${cx}" cy="${cy}" rx="${f1(r * (open === 3 ? .13 : .2))}" ry="${f1(r * .6)}" fill="#120E16"/><ellipse cx="${f1(cx - r * .27)}" cy="${f1(cy - r * .22)}" rx="${f1(r * .14)}" ry="${f1(r * .1)}" fill="#fff"/><circle cx="${f1(cx + r * .24)}" cy="${f1(cy + r * .2)}" r="${f1(r * .05)}" fill="#fff" opacity=".8"/></g><path d="M${cx - r} ${cy}Q${cx} ${f1(cy - h)} ${cx + r} ${cy}Q${cx} ${f1(cy - h * .45)} ${cx - r} ${cy}Z" fill="#3d1c05" opacity=".35"/></g><path d="${lens(h)}" fill="none" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round"/><path d="M${f1(cx - r * 1.04)} ${f1(cy - r * .1)}Q${cx} ${f1(cy - h - r * .26)} ${f1(cx + r * 1.04)} ${f1(cy - r * .1)}" fill="none" stroke="#5FAF7B" stroke-width="${f1(sw * 1.2)}" stroke-linecap="round"/>`;
+}
+
+/* 대야에서 솟는 미역 님 (첫 화면·결과 화면) */
+export function monster(open = 3) {
+  const back = [
+    [[[210, 400], [150, 300], [176, 210], [110, 130], [150, 78]], 25, 9], [[[430, 400], [500, 306], [462, 214], [534, 142], [486, 86]], 25, 9],
+    [[[258, 390], [226, 250], [262, 160], [224, 66], [262, 24]], 27, 10], [[[384, 390], [416, 250], [382, 160], [424, 74], [388, 30]], 27, 10],
+    [[[170, 410], [96, 350], [96, 280], [44, 250]], 20, 7], [[[470, 410], [548, 356], [544, 290], [600, 262]], 20, 7]];
+  const hair = [[[[322, 128], [262, 146], [214, 222], [206, 330], [180, 404]], 30, 9], [[[322, 128], [384, 146], [430, 222], [436, 330], [462, 404]], 30, 9], [[[318, 120], [286, 160], [246, 300], [252, 410]], 25, 8], [[[326, 120], [358, 160], [396, 300], [390, 410]], 25, 8]];
+  const drape = [[[[176, 412], [146, 436], [150, 500], [126, 548]], 21, 6], [[[250, 440], [236, 470], [262, 512], [244, 566]], 19, 6], [[[468, 412], [500, 440], [490, 506], [518, 552]], 21, 6], [[[404, 442], [420, 474], [396, 512], [410, 548]], 17, 5]];
+  const R = (a, o) => a.map(([p, w, r], i) => ribbon(p, { w, r, seed: i, ...o })).join('');
+  return `<svg class="mon" viewBox="0 0 640 640" role="img" aria-label="빨간 대야에서 미역이 눈을 뜨고 솟아오른다">${DEFS}
+  <ellipse cx="322" cy="608" rx="262" ry="20" fill="#0D2B22" opacity=".22"/>
+  <ellipse cx="320" cy="404" rx="268" ry="62" fill="url(#bas)" stroke="${INK}" stroke-width="6"/><ellipse cx="320" cy="408" rx="240" ry="48" fill="#6D1E13"/><ellipse cx="320" cy="414" rx="234" ry="42" fill="url(#wat)"/>
+  ${R(back, { fill: 'kB', ro: .4 })}
+  <path d="M196 428C176 300 224 116 322 110C420 116 468 300 446 428Q322 470 196 428Z" fill="url(#kB)" stroke="${INK}" stroke-width="5"/>
+  ${R([hair[2], hair[3]], { fill: 'kB', ro: .45 })}${R([hair[0], hair[1]], { fill: 'kA' })}
+  ${ribbon([[320, 122], [300, 96], [318, 66], [350, 62]], { w: 13, r: 4, fill: 'kC' })}
+  ${eye(321, 256, 82, open, 6)}${eye(262, 360, 21, Math.max(0, open - 1), 3.5)}${eye(384, 366, 18, Math.max(0, open - 1), 3.5)}
+  <path d="M118 420Q176 446 244 440M396 442Q470 444 524 420M176 432q24-10 44 2M428 436q26-10 50-2" fill="none" stroke="#EFFFFB" stroke-width="5" stroke-linecap="round" opacity=".85"/>
+  <path d="M52 404A268 62 0 0 0 588 404L548 572Q540 604 500 606Q320 622 140 606Q100 604 92 572Z" fill="url(#bas)" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M74 498Q320 566 566 498L560 520Q320 588 80 520Z" fill="#7E2417" opacity=".45"/><path d="M110 456Q112 520 134 574" fill="none" stroke="#FFB49C" stroke-width="13" stroke-linecap="round" opacity=".75"/><path d="M142 470q2 24 6 42" fill="none" stroke="#FFD3C4" stroke-width="7" stroke-linecap="round" opacity=".7"/>
+  <path d="M52 404A268 62 0 0 0 588 404" fill="none" stroke="${INK}" stroke-width="24" stroke-linecap="round"/><path d="M52 404A268 62 0 0 0 588 404" fill="none" stroke="#E2654A" stroke-width="13" stroke-linecap="round"/><path d="M92 432Q170 460 260 463" fill="none" stroke="#FFC2AE" stroke-width="4" stroke-linecap="round"/>
+  ${R(drape, { fill: 'kA' })}
+  <g stroke="${INK}" stroke-width="3" fill="#DFF7F3">${[[92, 372, 9], [560, 366, 7], [300, 432, 7], [354, 436, 5], [66, 340, 5]].map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>
+  <g transform="translate(486 520) rotate(9)"><path d="M0 0L104-4L108 98Q54 106-2 100Z" fill="#F6E9C8" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><path d="M0 0l9-9 10 8 10-9 10 8 11-9 10 8 11-9 10 8 11-9 12 8" fill="#F6E9C8" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><rect x="10" y="16" width="86" height="42" rx="6" fill="#1F5A41"/><text x="53" y="47" text-anchor="middle" font-family="Bagel Fat One" font-size="28" fill="#F7CF45">건미역</text><text x="53" y="82" text-anchor="middle" font-family="IBM Plex Sans KR" font-weight="700" font-size="17" fill="${INK}">50인분</text></g></svg>`;
+}
+/* 집이 삼켜진 그림 */
+export function house() {
+  const out = [[[[250, 330], [150, 330], [110, 420], [40, 430]], 24, 8], [[[400, 330], [500, 320], [540, 420], [606, 420]], 24, 8], [[[320, 150], [250, 100], [262, 40], [200, 16]], 24, 8], [[[330, 150], [398, 104], [386, 44], [450, 20]], 24, 8], [[[320, 470], [270, 510], [180, 500], [120, 550]], 26, 9], [[[330, 470], [390, 520], [470, 500], [540, 556]], 26, 9]];
+  return `<svg class="mon" viewBox="0 0 640 600" role="img" aria-label="미역이 창문과 지붕을 뚫고 나온 집">${DEFS}<ellipse cx="320" cy="566" rx="280" ry="22" fill="#000" opacity=".3"/>
+  <path d="M150 260H490V560H150Z" fill="#F0DDB4" stroke="${INK}" stroke-width="6"/><path d="M150 420H490V560H150Z" fill="#D9BE8A" opacity=".6"/>
+  <path d="M110 272L320 104L530 272Z" fill="url(#bas)" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M176 236H464M226 196H414M276 156H364" stroke="#7E2417" stroke-width="5" opacity=".6"/>
+  <path d="M186 296h92v76h-92zM362 296h92v76h-92zM262 414h116v146H262z" fill="#0A231B" stroke="${INK}" stroke-width="6"/>
+  ${out.map(([p, w, r], i) => ribbon(p, { w, r, seed: i })).join('')}
+  <path d="M210 300q-20 40 0 72M430 300q20 40 0 72" stroke="#27694A" stroke-width="16" fill="none"/>
+  ${eye(320, 480, 48, 3, 5)}${eye(233, 334, 30, 2, 4)}${eye(407, 334, 30, 2, 4)}</svg>`;
+}
+/* 밥상 그림: n = 남은 그릇 수 */
+export function feast(n, sleepy = true) {
+  const bowl = (x, y, s, fullB) => `<g transform="translate(${x} ${y}) scale(${s})">${fullB ? '<path d="M-26-54q-14-16 0-32t0-32M4-58q-14-16 0-32t0-32M34-54q-14-16 0-32t0-32" stroke="#fff" stroke-opacity=".75" stroke-width="7" fill="none" stroke-linecap="round"/>' : ''}<ellipse cx="0" cy="66" rx="58" ry="10" fill="#000" opacity=".25"/><path d="M-84-22Q-76 62-30 66H30Q76 62 84-22Z" fill="#F9F6EA" stroke="${INK}" stroke-width="6"/><path d="M-78 4Q0 34 78 4L74 20Q0 50-74 20Z" fill="#3E8FA0"/><ellipse cx="0" cy="-22" rx="84" ry="22" fill="${fullB ? '#CFE5B4' : '#E7E0CC'}" stroke="${INK}" stroke-width="6"/>${fullB ? ribbon([[-56, -20], [-24, -34], [8, -14], [52, -26]], { w: 13, r: 6, sw: 3 }) + ribbon([[-30, -12], [4, -6], [34, -14]], { w: 9, r: 4, sw: 2.5, fill: 'kC' }) : '<path d="M-40-20q40 14 80 0" stroke="#C9BF9F" stroke-width="4" fill="none"/>'}</g>`;
+  const spot = [[150, 320], [490, 320], [240, 420], [400, 420]];
+  return `<svg class="mon" viewBox="0 0 640 540" role="img" aria-label="${n}그릇이 놓인 밥상">${DEFS}<g transform="translate(150 26) scale(.53)">${ribbon([[250, 430], [160, 340], [190, 230], [130, 170]], { w: 26, r: 8, fill: 'kB' })}${ribbon([[390, 430], [480, 340], [450, 230], [510, 170]], { w: 26, r: 8, fill: 'kB', seed: 1 })}<path d="M170 470C160 320 210 150 322 140C434 150 480 320 470 470Z" fill="url(#kB)" stroke="${INK}" stroke-width="8"/>${ribbon([[322, 150], [250, 180], [206, 300], [196, 440]], { w: 30, r: 8 })}${ribbon([[322, 150], [394, 180], [438, 300], [448, 440]], { w: 30, r: 8, seed: 1 })}${eye(321, 290, 74, sleepy ? 0 : 1, 8)}</g><ellipse cx="320" cy="396" rx="300" ry="112" fill="#0D2B22" opacity=".3"/><ellipse cx="320" cy="376" rx="300" ry="110" fill="#B97A3E" stroke="${INK}" stroke-width="7"/><ellipse cx="320" cy="368" rx="278" ry="96" fill="#D89A55"/><path d="M86 350q120-34 250-22M120 410q180 40 380-6M300 366q100-14 210 4" stroke="#A86A30" stroke-width="5" fill="none" opacity=".6"/>
+  ${spot.map(([x, y], i) => bowl(x, y, i < 2 ? .78 : .95, i < n)).join('')}</svg>`;
+}
+
+/* ---- 판 타일: 한 번 그려 배경 그림으로 돌려써서 느린 태블릿에서도 가볍다 ---- */
+const css = s => `url("data:image/svg+xml,${encodeURIComponent(s)}")`;
+const svg = b => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${DEFS}${b}</svg>`;
+const water = v => svg(`<defs><linearGradient id="q" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${['#D9F5F0', '#C3EBEA', '#A6DCE1', '#88CBD6'][v - 1]}"/><stop offset="1" stop-color="${['#A5DADC', '#83C6CF', '#5FADBD', '#3E92A8'][v - 1]}"/></linearGradient></defs><rect x="3" y="3" width="114" height="114" rx="27" fill="url(#q)" stroke="#1D5966" stroke-width="5"/><path d="M16 36Q18 17 40 16H66" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".9"/><circle cx="80" cy="17" r="3.8" fill="#fff" opacity=".9"/>${Array.from({ length: v }, (_, i) => `<path d="M${16 + i % 2 * 6} ${104 - i * 12}q11-9 22 0t22 0t22 0t${18 - i % 2 * 4} 0" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity="${.75 - i * .13}"/>`).join('')}<g fill="none" stroke="#fff" stroke-width="3" opacity=".7">${[[96, 40, 5], [22, 62, 4], [102, 60, 3]].slice(0, v - 1).map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`);
+const seaPts = [
+  [[[[44, 112], [36, 84], [64, 58], [50, 14]], 15, 6]],
+  [[[[36, 114], [22, 80], [46, 52], [32, 10]], 14, 6], [[[82, 114], [96, 84], [72, 56], [90, 12]], 14, 6]],
+  [[[[24, 114], [10, 78], [34, 48], [20, 8]], 13, 6], [[[98, 114], [112, 80], [88, 48], [102, 8]], 13, 6], [[[60, 116], [46, 84], [74, 54], [60, 6]], 16, 7]],
+  [[[[18, 114], [6, 76], [30, 44], [14, 8]], 14, 6], [[[104, 114], [116, 78], [92, 44], [108, 8]], 14, 6], [[[42, 116], [30, 88], [52, 60], [36, 30]], 15, 6], [[[80, 116], [92, 88], [68, 60], [86, 30]], 15, 6]]];
+const sea = v => svg(`<defs><clipPath id="c"><rect x="5" y="5" width="110" height="110" rx="25"/></clipPath></defs><rect x="3" y="3" width="114" height="114" rx="27" fill="${['#8CCB92', '#6DB481', '#4F9A6E', '#3B8059'][v - 1]}" stroke="${INK}" stroke-width="5"/><g clip-path="url(#c)">${seaPts[v - 1].map(([p, w, r], i) => ribbon(p, { w, r, seed: i * .8, sw: 3 })).join('')}${v === 4 ? eye(60, 24, 25, 2, 3.5) : ''}</g><path d="M14 34Q17 15 36 14H54" fill="none" stroke="#E4FFE4" stroke-width="5" stroke-linecap="round" opacity=".6"/>`);
+const core = o => svg(`<rect x="3" y="3" width="114" height="114" rx="27" fill="#143D2D" stroke="${INK}" stroke-width="5"/>${ribbon([[24, 112], [6, 76], [22, 40], [10, 8]], { w: 14, r: 6, fill: 'kB' })}${ribbon([[96, 112], [114, 76], [98, 40], [110, 8]], { w: 14, r: 6, fill: 'kB' })}${ribbon([[60, 40], [42, 28], [46, 12], [34, 4]], { w: 11, r: 4 })}${ribbon([[62, 40], [80, 28], [74, 12], [88, 4]], { w: 11, r: 4 })}<path d="M12 116Q8 36 60 30Q112 36 108 116Z" fill="url(#kB)" stroke="${INK}" stroke-width="4"/>${eye(60, 70, 40, o, 4.5)}`);
+export function installTiles() {
+  let s = ''; for (let v = 1; v <= 4; v++) s += `.w${v}{background-image:${css(water(v))}}.s${v}{background-image:${css(sea(v))}}`;
+  for (let o = 0; o < 4; o++) s += `.k${o}{background-image:${css(core(o))}}`;
+  [0, 1, 2, 3].forEach(d => { s += `.p${d}{background-image:${css(plate(d))}}`; });
+  const e = document.createElement('style'); e.textContent = s; document.head.append(e);
+}
+
+/* ---- 요리 카드 그림 (160×110) ---- */
+const steam = '<path d="M56 34q-9-9 0-18M80 30q-9-9 0-18M104 34q-9-9 0-18" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>';
+const PL = [
+  `${steam}<ellipse cx="80" cy="102" rx="44" ry="6" fill="#0002"/><path d="M20 50Q26 100 60 102H100Q134 100 140 50Z" fill="#FBF8EC" stroke="${INK}" stroke-width="4"/><path d="M24 66Q80 88 136 66L133 76Q80 98 27 76Z" fill="#2C7F8A"/><ellipse cx="80" cy="50" rx="60" ry="16" fill="#DDEBB5" stroke="${INK}" stroke-width="4"/>${ribbon([[36, 52], [58, 42], [82, 56], [122, 46]], { w: 9, r: 6, sw: 2.5 })}${ribbon([[56, 58], [76, 60], [104, 56]], { w: 6, r: 4, sw: 2, fill: 'kC' })}<path d="M88 41l15-3 6 7-16 4zM52 45l11-4 7 5-12 4z" fill="#8E5038" stroke="${INK}" stroke-width="2.5"/><circle cx="116" cy="54" r="3" fill="#F2C23E"/><circle cx="46" cy="58" r="2.6" fill="#F2C23E"/>`,
+  `<ellipse cx="80" cy="96" rx="66" ry="9" fill="#0002"/><ellipse cx="80" cy="82" rx="70" ry="19" fill="#FBF8EC" stroke="${INK}" stroke-width="4"/><ellipse cx="80" cy="79" rx="52" ry="12" fill="#E8DFC8"/><path d="M34 78Q36 34 78 26Q124 32 128 78Q80 94 34 78Z" fill="#C63A28" stroke="${INK}" stroke-width="4"/>${ribbon([[40, 74], [52, 50], [80, 62], [118, 48]], { w: 11, r: 6, sw: 2.5 })}${ribbon([[56, 42], [80, 34], [98, 48], [122, 72]], { w: 10, r: 6, sw: 2.5 })}${ribbon([[46, 80], [74, 72], [106, 82]], { w: 8, r: 5, sw: 2.5, fill: 'kC' })}<path d="M62 60q12-10 26-2M92 72q10-8 20-2" stroke="#F0583E" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="106" cy="42" r="10" fill="#CFE8A0" stroke="${INK}" stroke-width="3"/><circle cx="106" cy="42" r="4.5" fill="#EEF8D0"/><g fill="#FFE9A8">${[[60, 38], [72, 52], [90, 40], [84, 68], [54, 64], [110, 62], [98, 56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3.2" ry="2" transform="rotate(30 ${x} ${y})"/>`).join('')}</g>`,
+  `<path d="M36 100q-6-14 8-24q14 10 18-2q12 12 16-2q6 14 18 0q12 12 10 28q-34 14-70 0Z" fill="#F07F22" stroke="${INK}" stroke-width="3.5" stroke-linejoin="round"/><path d="M52 101q0-8 8-12q6 6 12-4q8 10 14 2q8 6 6 14q-20 6-40 0Z" fill="#FFE27A"/><path d="M122 52L154 34" stroke="${INK}" stroke-width="14" stroke-linecap="round"/><path d="M124 51L153 35" stroke="#A8693A" stroke-width="7" stroke-linecap="round"/><path d="M12 48H132Q126 88 92 90H54Q20 88 12 48Z" fill="#3C4645" stroke="${INK}" stroke-width="4"/><path d="M24 60Q32 80 52 82" stroke="#8FA09D" stroke-width="5" fill="none" stroke-linecap="round"/><ellipse cx="72" cy="48" rx="60" ry="13" fill="#232A29" stroke="${INK}" stroke-width="4"/>${ribbon([[26, 48], [46, 34], [66, 48], [94, 36]], { w: 10, r: 6, sw: 2.5 })}${ribbon([[52, 52], [80, 46], [116, 50]], { w: 9, r: 6, sw: 2.5 })}${ribbon([[70, 30], [82, 14], [102, 20]], { w: 8, r: 4, sw: 2.5, fill: 'kC' })}<g stroke="${INK}" stroke-width="2.5"><circle cx="58" cy="40" r="6" fill="#F7E3A0"/><circle cx="100" cy="42" r="5" fill="#F7E3A0"/><path d="M40 26l9 3-4 8-8-3z" fill="#EE7A3B"/><path d="M112 24l9 1-2 8-9-1z" fill="#EE7A3B"/></g>`,
+  `<ellipse cx="80" cy="102" rx="58" ry="7" fill="#0002"/><path d="M24 46H136L128 94Q127 102 118 102H42Q33 102 32 94Z" fill="#EAF7F3" stroke="${INK}" stroke-width="4"/><g opacity=".9">${ribbon([[36, 66], [58, 56], [84, 70], [122, 60]], { w: 10, r: 6, sw: 2 })}${ribbon([[40, 88], [66, 80], [94, 90], [120, 82]], { w: 10, r: 6, sw: 2 })}</g><path d="M34 54L42 94" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".9"/><rect x="16" y="32" width="128" height="18" rx="7" fill="#A36CC6" stroke="${INK}" stroke-width="4"/><path d="M70 32H90L88 102H72Z" fill="#F0597A" stroke="${INK}" stroke-width="3.5"/><path d="M80 30Q48 34 46 16Q60 4 80 30Q100 4 114 16Q112 34 80 30Z" fill="#F0597A" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="80" cy="28" r="6.5" fill="#FF8FA8" stroke="${INK}" stroke-width="3"/>`];
+const plate = d => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 110">${DEFS}${PL[d]}</svg>`;

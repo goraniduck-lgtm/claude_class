@@ -1,6 +1,6 @@
 import * as E from './engine.js';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js';
-import { monster, seaTile, waterTile, centerTile, dish } from './art.js';
+import { monster, house, feast, installTiles } from './art.js?3';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -152,18 +152,18 @@ function game() {
   const needDrain = sel.card != null && g.phase === 'cook' && E.hasDrain(sel.card) && f.length > 0;
   const gone = fresh && g.act ? new Map([...g.act.eat, ...(g.act.drain ? [g.act.drain] : [])]) : new Map(), grew = fresh && g.act ? g.act.grow : [];
   const tiles = g.cells.map((v, i) => {
-    if (v === 99) return `<div class="c k" aria-label="말린 미역">${centerTile(d)}</div>`;
-    if (!v) { const o = gone.get(i); return `<div class="c x">${o ? `<div class="c ghost ${o > 10 ? 's' : 'w'}" style="position:absolute;inset:0">${o > 10 ? seaTile(o - 10) : waterTile(o)}</div>` : ''}</div>`; }
+    if (v === 99) return `<div class="c k k${d}" role="img" aria-label="말린 미역"></div>`;
+    if (!v) { const o = gone.get(i); return `<div class="c x">${o ? `<div class="c ghost ${o > 10 ? `s s${o - 10}` : `w w${o}`}"></div>` : ''}</div>`; }
     const sea = E.isSea(v), n = sea ? v - 10 : v, pk = sel.eat.includes(i) || sel.drain === i;
     const can = mine && sel.card != null && (pk || (sea ? sum + n <= num : needDrain && f.includes(i)));
-    const cls = ['c', sea ? 's' : 'w', pk && 'pick', can && 'can', sel.card != null && mine && sea && !can && 'dim', grow.includes(i) && 'next', grew.includes(i) && 'grew'].filter(Boolean).join(' ');
-    return `<button class="${cls}" data-a="tile" data-i="${i}" ${can ? '' : 'disabled'} aria-label="${sea ? '미역' : '물'} ${n}${pk ? ' 고름' : ''}">${sea ? seaTile(n) : waterTile(n)}<span>${n}</span></button>`;
+    const cls = ['c', sea ? `s s${n}` : `w w${n}`, pk && 'pick', can && 'can', sel.card != null && mine && sea && !can && 'dim', grow.includes(i) && 'next', grew.includes(i) && 'grew'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-a="tile" data-i="${i}" ${can ? '' : 'disabled'} aria-label="${sea ? '미역' : '물'} ${n}${pk ? ' 고름' : ''}">${grew.includes(i) ? `<div class="c ghost wait w w${n}"></div>` : ''}<span>${n}</span></button>`;
   }).join('');
   const now = S.net ? S.net.now() : 0, sig = (S.room && S.room.sig) || {};
   const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${esc(nameOf(i))}</b><span>${!S.local && !p.online ? '자리 비움' : `손패 ${h.length}장`}</span>${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
   const hand = (S.cover ? [] : g.hands[me()] || []).map(c => {
     const dd = E.dishOf(c), ok = mine && E.playable(g, c), why = dd === g.last ? '방금 나온 요리' : '맞출 수 없음';
-    return `<button class="card d${dd} ${sel.card === c ? 'sel' : ''}" data-a="card" data-c="${c}" ${mine && !ok ? 'disabled' : ''}><span class="n">${E.numOf(c)}</span>${dish(dd)}<span class="t">${E.DISHES[dd]}</span>${mine && !ok ? `<span class="no">${why}</span>` : E.hasDrain(c) && g.phase === 'cook' ? '<span class="dr">물 버리기</span>' : ''}</button>`;
+    return `<button class="card d${dd} ${sel.card === c ? 'sel' : ''}" data-a="card" data-c="${c}" ${mine && !ok ? 'disabled' : ''}><span class="n">${E.numOf(c)}</span><span class="pic p${dd}"></span><span class="t">${E.DISHES[dd]}</span>${mine && !ok ? `<span class="no">${why}</span>` : E.hasDrain(c) && g.phase === 'cook' ? '<span class="dr">물\n버리기</span>' : ''}</button>`;
   }).join('');
   let msg = '', act = '';
   const awayTurn = !S.local && !g.end && !myTurn() && !(players()[order()[g.turn]] || {}).online;
@@ -181,7 +181,7 @@ function game() {
   if (!act) act = `<button class="btn" disabled>${mine ? '카드를 골라요' : '차례를 기다려요'}</button>`;
   const sc = $('.sig') ? $('.sig').scrollLeft : 0;
   app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}<small>한계 ${g.limit}</small></div>
-      <div class="icons"><button data-a="rules">규칙</button><button data-a="mute">${mute ? '소리 꺼짐' : '소리 켜짐'}</button><button data-a="full">전체</button><button data-a="askleave">나가기</button></div>
+      <div class="icons"><button data-a="rules">규칙</button><button data-a="mute" class="${mute ? 'mt' : ''}" aria-pressed="${!mute}">소리</button><button data-a="full">전체</button><button data-a="askleave">나가기</button></div>
       <div class="meter" role="img" aria-label="미역 ${t}, 한계 ${g.limit}"><i style="width:${Math.min(100, t / g.limit * 100)}%"></i><u style="left:${E.GOAL / g.limit * 100}%"></u></div></header>
     <div class="crew">${crew}</div><div class="board">${tiles}</div>
     <section class="hand"><div class="msg">${msg}</div><div class="cards">${hand}</div><div class="act">${act}</div>
@@ -193,7 +193,7 @@ function game() {
 function cover(g) { modal.innerHTML = `<div class="veil ${g.act ? 'late' : ''}"><div class="box"><h2>${esc(nameOf(g.turn))} 차례</h2><p>${lastLine(g)}</p><p>기기를 넘겨받았으면 눌러요.</p><button class="btn y" data-a="uncover">내 손패 보기</button></div></div>`; }
 function finish(g) {
   const v = E.verdict(g), t = E.total(g.cells), lose = v.rank === 0, can = S.local || leader() === S.pid;
-  modal.innerHTML = `<div class="veil late"><div class="fin ${lose ? 'lose' : ''}">${monster(lose ? 3 : v.rank >= 4 ? 0 : 1)}
+  modal.innerHTML = `<div class="veil late"><div class="fin ${lose ? 'lose' : ''}">${g.end === 'over' ? house() : lose ? monster(3) : feast(Math.min(4, t), v.rank >= 3)}
     <h2>${v.title}</h2><p>${v.text}</p><p><b>남은 미역 ${t}${lose ? '' : '인분'}, 요리 ${g.count}번</b></p>
     <div class="row">${can ? '<button class="btn y" data-a="again">한 번 더 붓기</button>' : '<p>방장이 다시 부으면 이어져요.</p>'}${S.local ? '' : can ? '<button class="btn w" data-a="tolobby">대기실로</button>' : ''}<button class="btn w" data-a="leave">나가기</button></div></div></div>`;
 }
@@ -225,7 +225,12 @@ document.addEventListener('click', async ev => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cd') { e.preventDefault(); $('[data-a=join]').click(); } });
 
 /* 새로고침하면 하던 방으로 */
-home();
+installTiles(); home();
+document.addEventListener('pointermove', look); document.addEventListener('pointerdown', look);
+function look(e) { // 첫 화면의 눈이 손가락을 따라본다
+  const s = $('.home .mon'); if (!s) return; const b = s.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height * .4), l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 260);
+  s.querySelectorAll('.pupil').forEach((p, i) => { const m = i ? 4 : 17; p.style.transform = `translate(${dx / l * k * m}px,${dy / l * k * m * .55}px)`; });
+}
 (async () => {
   const old = ls.get('my-room'), r = QS.get('r'); if (!old || (r && r !== old.code)) return;
   try { S.net = await getNet(); const room = await S.net.get(`${ROOT}/${old.code}`); if (S.mode !== 'home') return; if (room && room.players && room.players[old.pid]) enter(old.code, old.pid); else ls.del('my-room'); } catch (e) { console.warn(e); }
