@@ -1,7 +1,7 @@
-import * as E from './engine.js?6';
+import * as E from './engine.js?10';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, feast, installTiles, soakScene, creep } from './art.js?9';
-import { defeat } from './story.js?9';
+import { monster, feast, installTiles, soakScene, creep } from './art.js?10';
+import { defeat } from './story.js?10';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -50,7 +50,7 @@ const rules = () => box(`<h2>규칙</h2><ol>
   <li><b>요리하기</b> 카드를 한 장 내고, 합이 카드 숫자를 넘지 않게 미역을 골라요. 고른 미역은 <b>같은 숫자의 물로 되돌아가요.</b> 칸이 없어지지는 않으니 다음에 또 불 수 있어요.</li>
   <li><b>물 부수기</b> 작은 카드는 미역에 닿은 물 칸을 아주 없애요. <b>1은 3칸, 2는 2칸, 3은 1칸</b>이에요. 물길을 끊는 방법은 이것뿐이에요.</li>
   <li><b>불어나기</b> 미역과 상하좌우로 닿은 물 중 큰 숫자부터 2칸이 미역이 돼요. 방금 되돌린 물은 이번 턴에는 불지 않아요. 노란 테두리가 이번에 불어날 물이에요.</li>
-  <li>카드를 한 장 뽑고 차례를 넘겨요. <b>방금 나온 요리는 바로 또 낼 수 없어요.</b></li></ol>
+<li><b>차례 넘기기</b> 다음 내 차례가 오면 카드를 한 장 뽑아 3장을 만들고 시작해요. <b>방금 나온 요리는 바로 또 낼 수 없어요.</b></li></ol>
   <p><b>매운맛</b> 두 턴마다 가장 작은 미역 하나가 1씩 커져요. 5까지 자라요.</p>
   <p><b>이기려면</b> 미역을 10 이하로 줄여요. 그 순간 불을 끄고 상을 차려서 더는 붇지 않아요. 그다음 '마지막 한 입'이 두 번 주어지고, 이때는 카드 숫자와 똑같이 먹어야 해요. <b>딱 4인분</b>이 남으면 최고 칭호예요.</p>
   <p><b>지는 때</b> 미역이 한계까지 불었거나, 차례인 사람이 낼 카드가 없거나, 모두의 손패가 떨어졌을 때예요.</p>
@@ -122,7 +122,7 @@ async function start() {
   await S.net.tx(`${base()}/game`, c => (c && c.v >= v) ? undefined : { v, order: ids, s: JSON.stringify(g) });
 }
 async function commit(g) {
-  if (S.local) { S.g = g; S.sel = blank(); S.cover = g.n > 1 && !g.end && g.phase !== null; ls.set('my-local', { g, names: S.names, level: S.level }); if (g.end) ls.del('my-local'); return game(); }
+  if (S.local) { S.cover = g.n > 1 && !g.end && g.count !== S.g.count; S.g = g; S.sel = blank(); ls.set('my-local', { g, names: S.names, level: S.level }); if (g.end) ls.del('my-local'); return game(); }
   S.busy = true; const v = S.key, s = JSON.stringify(g);
   const r = await S.net.tx(`${base()}/game`, c => c == null ? null : c.v === v ? { ...c, v: v + 1, s } : undefined);
   if (!r.committed) { S.busy = false; toast('이미 처리된 차례예요'); }
@@ -161,7 +161,8 @@ function lastLine(g) {
   return `<span><b>${nm}</b> 님의 ${E.DISHES[E.dishOf(a.card)]} ${E.numOf(a.card)}. ${ate} ${a.bite ? '먹고' : '물로 되돌리고'}${a.drain.length ? ` 물 ${a.drain.length}칸 부수고` : ''} ${grew ? `${grew} 불었어요` : '더 불지 않았어요'}.</span>`;
 }
 function game() {
-  const g = S.g, sel = S.sel, mine = myTurn() && !S.busy && !S.cover, t = E.total(g.cells), fresh = S.seen !== `${S.key}/${g.count}/${g.turn}` ;
+  const g = S.g, sel = S.sel, mine = myTurn() && !S.busy && !S.cover, t = E.total(g.cells), stamp = `${S.local ? S.gid : S.code}/${g.count}/${g.turn}`, fresh = S.seen !== stamp;
+  const drawing = !g.end && g.step === 'draw', stage = `${stamp}/${g.step}/${S.cover}`, newStage = S.stage !== stage, drew = S.stage === `${stamp}/draw/false` && g.step === 'play'; S.stage = stage;
   const d = dreadOf(g); dread(d);
   const num = sel.card != null ? E.numOf(sel.card) : 0, sum = sumSel(), f = E.front(g.cells);
   const pre = E.after(g, sel.card, sel.eat, sel.drain), grow = g.end ? [] : pre.grow;
@@ -179,13 +180,20 @@ function game() {
   const now = S.net ? S.net.now() : 0, sig = (S.room && S.room.sig) || {};
   const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${esc(nameOf(i))}</b>${!S.local && !p.online ? '<span>자리 비움</span>' : g.deck.length ? '' : `<span>손패 ${h.length}장</span>`}${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
   const left = g.deck.length, pile = `<div class="pile ${left ? left <= 5 ? 'low' : '' : 'none'}" aria-label="남은 카드 ${left}장"><i></i><span>남은 카드</span><b>${left}</b></div>`;
-  const hand = (S.cover ? [] : g.hands[me()] || []).map(c => {
-    const dd = E.dishOf(c), ok = mine && E.playable(g, c), why = dd === g.last ? '방금 나온 요리' : '맞출 수 없음';
-    return `<button class="card d${dd} ${sel.card === c ? 'sel' : ''}" data-a="card" data-c="${c}" ${mine && !ok ? 'disabled' : ''}><span class="n">${E.numOf(c)}</span><span class="pic p${dd}"></span><span class="t">${E.DISHES[dd]}</span>${mine && !ok ? `<span class="no">${why}</span>` : E.hasDrain(c) && g.phase === 'cook' ? `<span class="dr">물 ${E.drainOf(c)}칸\n부수기</span>` : ''}</button>`;
-  }).join('');
+  const cardsNow = S.cover ? [] : g.hands[me()] || [];
+  const hand = cardsNow.map((c, i) => {
+    const dd = E.dishOf(c), bad = mine && !E.playable(g, c), why = dd === g.last ? '방금 나온 요리' : '맞출 수 없음', got = mine && drew && i === cardsNow.length - 1;
+    return `<button class="card d${dd} ${sel.card === c ? 'sel' : ''} ${bad ? 'bad' : ''} ${bad && newStage ? 'nope' : ''} ${got ? 'got' : ''}" data-a="card" data-c="${c}" ${bad ? 'aria-disabled="true"' : ''}><span class="n">${E.numOf(c)}</span><span class="pic p${dd}"></span><span class="t">${E.DISHES[dd]}</span>${bad ? `<span class="no">${why}</span>` : E.hasDrain(c) && g.phase === 'cook' ? `<span class="dr">물 ${E.drainOf(c)}칸\n부수기</span>` : ''}</button>`;
+  }).join('') + (!S.cover && !g.end && cardsNow.length < E.HAND && left ? (mine && drawing ? '<button class="card slot now" data-a="draw"><i></i><span>눌러서 뽑기</span></button>' : '<div class="card slot"><span>다음 차례에 뽑아요</span></div>') : '');
   let msg = '', act = '';
   const awayTurn = !S.local && !g.end && !myTurn() && !(players()[order()[g.turn]] || {}).online;
-  if (mine) {
+  if (mine && drawing) {
+    msg = `<span><b>내 차례예요.</b> 카드를 한 장 뽑아요.</span>`; act = '<button class="btn y" data-a="draw">카드 뽑기</button>';
+  } else if (g.jam && !g.end && !S.cover) {
+    const h = g.hands[g.turn], same = h.length && h.every(c => E.dishOf(c) === g.last), who = mine ? '' : `<b>${esc(nameOf(g.turn))}</b> 님: `;
+    msg = `<span>${who}<b>낼 카드가 없어요!</b> ${same ? `손패가 모두 방금 나온 ${E.DISHES[g.last]}이에요.` : h.length ? '덜어낼 수 있는 미역이 없어요.' : '손패가 다 떨어졌어요.'}</span>`;
+    if (mine) act = '<button class="btn red" data-a="quit">어쩔 수 없다, 폐업한다</button>';
+  } else if (mine) {
     if (sel.card == null) msg = g.phase === 'bite' ? `<span><b>마지막 한 입 ${g.bites}번 남음.</b> 숫자와 똑같이 먹어요. 목표는 ${E.MEAL}인분!</span>` : `<span><b>내 차례예요.</b> ${m === 'doom' ? '빨간 테두리 물이 불면 집이 잠겨요!' : `카드를 골라요. ${g.act ? '' : '노란 테두리가 다음에 불어날 물이에요.'}`}</span>`;
     else {
       const to = E.total(pre.cells), bad = E.check(g, sel.card, sel.eat, sel.drain);
@@ -195,7 +203,7 @@ function game() {
     if (g.phase === 'bite') act = `<button class="btn w" data-a="pass">배불러요, 넘기기</button>` + act;
   } else if (!g.end) msg = `${lastLine(g)}`;
   if (!act && awayTurn) act = `<button class="btn w" data-a="bot">${esc(nameOf(g.turn))} 님 대신 내 주기</button>`;
-  if (!act && !g.end && !mine && !S.cover) act = `<button class="btn" disabled>${S.busy ? '내는 중' : `${esc(nameOf(g.turn))} 님 차례`}</button>`;
+  if (!act && !g.end && !mine && !S.cover) act = `<button class="btn" disabled>${S.busy ? '내는 중' : `${esc(nameOf(g.turn))} 님${g.jam ? '이 고민 중' : drawing ? '이 카드 뽑는 중' : ' 차례'}`}</button>`;
   if (!act) act = `<button class="btn" disabled>${mine ? '카드를 골라요' : '차례를 기다려요'}</button>`;
   const pct = x => Math.max(0, Math.min(100, x / g.limit * 100)), cook = !g.end && g.phase === 'cook';
   const note = m === 'doom' ? `이대로면 ${fore}!` : m === 'goal' ? `밥상까지 ${t - E.GOAL}` : m === 'feast' ? `목표 ${E.MEAL}인분` : m === 'near' ? `한계까지 ${g.limit - t}` : `한계 ${g.limit}`;
@@ -210,7 +218,12 @@ function game() {
   if ($('.sig')) $('.sig').scrollLeft = sc;
   if (from !== S.bar) { const b = $('.meter i'); b.offsetWidth; b.style.width = S.bar + '%'; }
   intro(g);
-  if (fresh) { moodEnter(g, m); S.seen = `${S.key}/${g.count}/${g.turn}`; sound(g); if (g.end) finish(g); else if (S.cover) cover(g); }
+  if (fresh) { moodEnter(g, m); S.seen = stamp; sound(g); if (S.cover && !g.end) cover(g); }
+  if (newStage && g.step === 'play' && g.count && !S.cover && !g.end) { // 뽑은 직후: 낼 수 없으면 크게 알린다
+    if (drew) tone(420, 0, .12, 900, 'triangle', .1);
+    if (g.jam) { [0, .22, .44].forEach((d, i) => tone(300 - i * 60, .35 + d, .2, 200 - i * 50, 'square', .05)); const p = $('#pop'); clearTimeout(popT); p.className = ''; popT = setTimeout(() => { p.textContent = '메뉴 고갈!'; p.className = 'on doom'; }, fresh ? 1100 : 350); }
+  }
+  if (g.end && !S.ended) { S.ended = true; if (!fresh) sound({ end: g.end, act: { eat: [], grow: [] } }); finish(g); } else if (!g.end) S.ended = false;
   clearTimeout(S.sigT); const live = Object.values(sig).filter(m => m && now - m.at < 7000); if (live.length) S.sigT = setTimeout(() => S.g && S.mode === 'room' && game(), 7100 - (now - Math.min(...live.map(m => m.at))));
 }
 /* 새 판이 시작될 때 한 번만: 고무대야에 담긴 미역이 불어 넘치는 장면. 누르면 건너뜀 */
@@ -234,7 +247,7 @@ function finish(g) {
   const btns = `<div class="row">${can ? '<button class="btn y" data-a="again">한 번 더 붓기</button>' : '<p>방장이 다시 부으면 이어져요.</p>'}${S.local ? '' : can ? '<button class="btn w" data-a="tolobby">대기실로</button>' : ''}<button class="btn w" data-a="leave">나가기</button></div>`;
   if (lose) {
     const d = defeat(g, S.local && g.n === 1 ? '내' : `${esc(nameOf(g.turn))} 님의`);
-    modal.innerHTML = `<div class="veil late"><div class="fin lose">${d.art}<div class="tale"><h2>${d.title}</h2>
+    modal.innerHTML = `<div class="veil late ${g.end === 'over' ? 'slow' : ''}"><div class="fin lose">${d.art}<div class="tale"><h2>${d.title}</h2>
       <div class="note ${d.kind}"><b>${d.head}</b>${d.kind === 'review' ? '<i role="img" aria-label="별점 1점">★<s>★★★★</s></i>' : ''}<p>${d.line}</p></div>
       <p class="why">${d.why} <span>요리는 ${g.count}번 했어요.</span></p>${btns}</div></div></div>`;
   } else modal.innerHTML = `<div class="veil late"><div class="fin">${feast(Math.min(4, t), v.rank >= 3)}
@@ -252,11 +265,18 @@ const ACT = {
   resume() { const s = ls.get('my-local'); close(); S.gid = 'R' + Date.now(); ls.set('my-intro', S.gid); S.local = true; S.mode = 'local'; S.g = s.g; S.names = s.names; S.level = s.level; S.sel = blank(); S.seen = null; S.cover = s.g.n > 1; game(); },
   uncover() { S.cover = false; close(); game(); },
   mute() { mute = !mute; ls.set('my-mute', mute); game(); },
-  card(e) { const c = +e.dataset.c; if (!myTurn() || S.busy) return; S.sel = S.sel.card === c ? blank() : { ...blank(), card: c }; game(); },
+  card(e) {
+    const c = +e.dataset.c; if (!myTurn() || S.busy) return;
+    if (S.g.step === 'draw') return toast('먼저 카드를 한 장 뽑아요');
+    if (!E.playable(S.g, c)) { e.classList.remove('nope'); e.offsetWidth; e.classList.add('nope'); tone(170, 0, .14, 120, 'square', .05); return toast(E.dishOf(c) === S.g.last ? `${E.DISHES[S.g.last]}은 방금 나왔어요. 다른 요리를 내야 해요` : '이 숫자로는 덜어낼 수 없어요'); }
+    S.sel = S.sel.card === c ? blank() : { ...blank(), card: c }; game();
+  },
   tile(e) { const i = +e.dataset.i, s = S.sel; if (E.isSea(S.g.cells[i])) s.eat = s.eat.includes(i) ? s.eat.filter(x => x !== i) : [...s.eat, i]; else s.drain = s.drain.includes(i) ? s.drain.filter(x => x !== i) : [...s.drain, i]; game(); },
   play() { const { card, eat, drain } = S.sel; if (S.busy || E.check(S.g, card, eat, drain)) return; return commit(E.play(S.g, card, eat, drain)); },
   pass() { if (!S.busy) return commit(E.pass(S.g)); },
-  bot() { if (S.busy) return; const m = E.botMove(S.g); return commit(m.pass ? E.pass(S.g) : E.play(S.g, m.card, m.eat, m.drain)); },
+  bot() { if (S.busy) return; const m = E.botMove(S.g); return commit(E.move(S.g, m)); },
+  draw() { if (!S.busy && myTurn() && S.g.step === 'draw') return commit(E.draw(S.g)); },
+  quit() { if (!S.busy && myTurn() && S.g.jam) return commit(E.giveUp(S.g)); },
   again() { if (S.local) return local(S.g.n); return start(); },
   async tolobby() { await S.net.remove(`${base()}/game`); },
   askleave() { box(`<h2>나갈까요?</h2><p>${S.local ? '하던 판은 이 기기에 남아 있어요.' : '남은 사람이 내 차례를 대신 내 줄 수 있어요.'}</p><button class="btn y" data-a="leave">나가기</button><button class="btn w" data-a="close">계속하기</button>`); },

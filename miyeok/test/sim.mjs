@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import * as E from '../engine.js';
 const N = +process.argv[2] || 400;
 const rnd = Math.random;
-const rand = g => { // 아무렇게나 두기
+const rand = g => { if (g.step === 'draw') return { draw: true }; if (g.jam) return { quit: true }; // 아무렇게나 두기
   const cs = g.hands[g.turn].filter(c => E.playable(g, c));
   if (g.phase === 'bite') return { pass: true };
   const c = cs[Math.floor(rnd() * cs.length)], f = E.front(g.cells); let sum = 0; const eat = [];
@@ -16,7 +16,7 @@ for (const lv of Object.keys(E.LEVELS)) for (let n = 1; n <= 4; n++) for (const 
     let g = E.newGame(n, lv, rnd);
     while (!g.end) {
       const m = mode === '막' ? rand(g) : E.botMove(g, rnd), b = E.total(g.cells);
-      const h = m.pass ? E.pass(g) : E.play(g, m.card, m.eat, m.drain);
+      const h = E.move(g, m); if (m.draw || m.quit) { assert.equal(E.total(h.cells), b); g = h; continue; }
       const a = h.act; // 미역 양 장부가 맞는지, 카드 28장이 그대로인지
       assert.equal(E.total(h.cells), b - a.eat.reduce((x, [, v]) => x + v - 10, 0) + a.grow.reduce((x, i) => x + h.cells[i] - 10, 0) + a.old.length);
       const holes = x => x.cells.filter(v => !v).length; // 요리로는 칸이 부서지지 않는다

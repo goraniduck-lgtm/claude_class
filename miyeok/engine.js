@@ -1,7 +1,7 @@
 /* 미역의 불음 — 규칙 엔진 (화면과 무관, 순수 계산)
    칸 값: 0 부서진 칸 / 1~5 물 / 11~15 불린 미역 / 99 말린 미역(가운데)
    카드 값: 요리(0~3)*10 + 숫자(1~7) */
-export const SIZE = 7, CENTER = 24, HAND = 3, GROW = 2, GOAL = 10, MAX = 7, MEAL = 4, BITES = 2, OLD = 5, RV = 2;
+export const SIZE = 7, CENTER = 24, HAND = 3, GROW = 2, GOAL = 10, MAX = 7, MEAL = 4, BITES = 2, OLD = 5, RV = 3;
 export const DISHES = ['미역국', '미역무침', '미역볶음', '이웃 나눔'];
 /* age: 몇 턴마다 방치된 미역(가장 작은 것) 한 칸이 1 커지는가. 0이면 안 커짐. 최대 OLD */
 export const LEVELS = {
@@ -37,7 +37,7 @@ export function newGame(n, level, rnd = Math.random, first = 0) {
   return g;
 }
 function fair(g, rnd) {
-  for (let i = 0; i < FAIR && !g.end; i++) { const m = botMove(g, rnd); g = m.pass ? pass(g) : play(g, m.card, m.eat, m.drain); }
+  while (g.count < FAIR && !g.end) g = move(g, botMove(g, rnd));
   return !g.end || g.end === 'win';
 }
 function deal(n, level, rnd, first) {
@@ -48,7 +48,7 @@ function deal(n, level, rnd, first) {
   } while (t < 28 || t > 32);
   const deck = shuffle([0, 1, 2, 3].flatMap(d => Array.from({ length: MAX }, (_, k) => d * 10 + k + 1)), rnd);
   const hands = Array.from({ length: n }, () => deck.splice(-HAND));
-  return settle({ rv: RV, n, level, limit: L.limit, age: L.age, cells, deck, hands, turn: first, last: -1, phase: 'cook', bites: 0, count: 0, act: null, end: null });
+  return settle({ rv: RV, n, level, limit: L.limit, age: L.age, cells, deck, hands, turn: first, step: 'play', jam: false, last: -1, phase: 'cook', bites: 0, count: 0, act: null, end: null });
 }
 
 /* 낼 수 있는 카드인가 */
@@ -63,6 +63,7 @@ function canSum(xs, t) { const s = new Set([0]); for (const x of xs) for (const 
 /* 이 수가 맞는지 검사. 문제가 없으면 null, 있으면 까닭 */
 export function check(g, card, eat, drain = []) {
   if (g.end) return '끝난 판이에요';
+  if (g.step === 'draw') return '먼저 카드를 뽑아요';
   if (!g.hands[g.turn].includes(card)) return '손에 없는 카드예요';
   if (dishOf(card) === g.last) return '방금 나온 요리예요';
   if (new Set(eat).size !== eat.length || eat.some(i => !isSea(g.cells[i]))) return '미역만 덜어낼 수 있어요';
@@ -98,33 +99,47 @@ export function play(g0, card, eat, drain = []) {
   g.act = { p, card, eat: eat.map(i => [i, g.cells[i]]), drain: g.phase === 'cook' ? drain.map(i => [i, g.cells[i]]) : [], grow: r.grow, old: r.old, bite: g.phase === 'bite', from: before, to: total(r.cells) };
   g.cells = r.cells; g.last = dishOf(card); g.count++;
   g.hands[p].splice(g.hands[p].indexOf(card), 1);
-  if (g.phase === 'cook' && g.deck.length) g.hands[p].push(g.deck.pop());
   if (g.phase === 'bite') g.bites--;
-  g.turn = (p + 1) % g.n;
-  return settle(g);
+  return settle(next(g));
 }
 export function pass(g0) {
-  if (g0.end || g0.phase !== 'bite') throw new Error('지금은 넘길 수 없어요');
+  if (g0.end || g0.phase !== 'bite' || g0.step === 'draw') throw new Error('지금은 넘길 수 없어요');
   const g = JSON.parse(JSON.stringify(g0)); const t = total(g.cells);
   g.act = { p: g.turn, pass: true, eat: [], drain: [], grow: [], old: [], from: t, to: t };
-  g.bites--; g.count++; g.turn = (g.turn + 1) % g.n;
+  g.bites--; g.count++;
+  return settle(next(g));
+}
+/* 차례 넘기기: 손패가 3장보다 적고 더미가 남았으면 뽑기부터 */
+function next(g) { g.turn = (g.turn + 1) % g.n; g.step = g.deck.length && g.hands[g.turn].length < HAND ? 'draw' : 'play'; return g; }
+export function draw(g0) {
+  if (g0.end || g0.step !== 'draw') throw new Error('지금은 뽑을 수 없어요');
+  const g = JSON.parse(JSON.stringify(g0)); g.hands[g.turn].push(g.deck.pop()); g.step = 'play';
   return settle(g);
 }
+/* 낼 카드가 없을 때(jam) 스스로 끝내기 */
+export function giveUp(g0) {
+  if (g0.end || !g0.jam) throw new Error('아직 낼 수 있는 카드가 있어요');
+  return end(JSON.parse(JSON.stringify(g0)), 'stuck');
+}
+export const move = (g, m) => m.draw ? draw(g) : m.quit ? giveUp(g) : m.pass ? pass(g) : play(g, m.card, m.eat, m.drain);
 function settle(g) {
   const t = total(g.cells);
   if (g.phase === 'cook') {
     if (t >= g.limit) return end(g, 'over');
     if (t <= GOAL) { g.phase = 'bite'; g.bites = BITES; }
   }
+  g.jam = false;
   if (g.phase === 'bite') return (t <= MEAL || g.bites <= 0) ? end(g, 'win') : g;
   if (!g.hands.some(h => h.length)) return end(g, 'cards');
-  if (!g.hands[g.turn].some(c => playable(g, c))) return end(g, 'stuck');
+  g.jam = g.step === 'play' && !g.hands[g.turn].some(c => playable(g, c));
   return g;
 }
 function end(g, why) { g.end = why; return g; }
 
 /* 자리를 비운 사람 대신 두기 + 모의실험용 */
 export function botMove(g, rnd = Math.random) {
+  if (g.step === 'draw') return { draw: true };
+  if (g.jam) return { quit: true };
   const sea = g.cells.map((v, i) => [i, v - 10]).filter(([i]) => isSea(g.cells[i])), t = total(g.cells);
   const cards = g.hands[g.turn].filter(c => playable(g, c));
   if (g.phase === 'bite') {
