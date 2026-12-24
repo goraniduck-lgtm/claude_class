@@ -27,7 +27,7 @@ b{font-weight:800}
 /* 첫 화면 */
 .home{min-height:100dvh;display:grid;grid-template-columns:1.1fr 1fr;align-items:center;gap:4vw;max-width:1120px;margin:0 auto;padding:24px}
 .home .art svg{width:100%;max-height:78dvh;display:block}
-.home h1{font-size:clamp(56px,9.2vw,112px);letter-spacing:-.05em}
+.home h1{white-space:nowrap;font-size:clamp(56px,8vw,92px);letter-spacing:-.05em}
 .home .lead{font-size:20px;line-height:1.6;margin:14px 0 26px;max-width:24em}
 .field{display:block;font-weight:800;margin-bottom:12px}
 .field input{display:block;width:100%;margin-top:6px;border:3px solid var(--kelp);border-radius:10px;background:var(--paper);color:var(--ink);padding:12px 14px;font-size:20px;font-weight:800}
