@@ -1,0 +1,233 @@
+import * as E from './engine.js';
+import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js';
+import { monster, seaTile, waterTile, centerTile, dish } from './art.js';
+
+const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
+const SHORT = ['국', '무침', '볶음', '나눔'];
+const SIGS = ['물 버릴 수 있어', '큰 숫자 있어', '작은 숫자뿐이야', ...SHORT.map(s => `${s} 빼고 내줘`), '살려 줘'];
+const blank = () => ({ card: null, eat: [], drain: null });
+const S = { mode: 'home', net: null, code: null, pid: null, room: null, g: null, names: [], local: false, cover: false, sel: blank(), seen: null, busy: false, level: ls.get('my-level') || 'easy', offs: [] };
+
+/* ---------- 도우미 ---------- */
+let toastT; const toast = t => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 2600); };
+const base = () => `${ROOT}/${S.code}`;
+const players = () => (S.room && S.room.players) || {};
+const roster = () => Object.entries(players()).filter(([, p]) => p && p.name).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0) || (a[0] < b[0] ? -1 : 1));
+const order = () => (S.room && S.room.game && S.room.game.order) || [];
+const leader = () => { const m = S.room.meta || {}, ps = players(); if (ps[m.host] && ps[m.host].online) return m.host; const f = roster().find(([, p]) => p.online); return f ? f[0] : m.host; };
+const me = () => S.local ? S.g.turn : order().indexOf(S.pid);
+const myTurn = () => S.g && !S.g.end && S.g.turn === me();
+const nameOf = i => S.local ? S.names[i] : (players()[order()[i]] || {}).name || '나간 사람';
+const full = () => { const d = document; if (d.fullscreenElement) d.exitFullscreen(); else if (d.documentElement.requestFullscreen) d.documentElement.requestFullscreen({ navigationUI: 'hide' }).catch(() => toast('이 기기에서는 전체 화면을 쓸 수 없어요')); else toast('이 기기에서는 전체 화면을 쓸 수 없어요'); };
+
+/* 소리: 작은 물방울·씹는 소리만 */
+let AC, mute = !!ls.get('my-mute');
+const tone = (f, t, d, to, type = 'sine', v = .12) => { if (mute) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), s = AC.currentTime + t; o.type = type; o.frequency.setValueAtTime(f, s); o.frequency.exponentialRampToValueAtTime(to, s + d); g.gain.setValueAtTime(v, s); g.gain.exponentialRampToValueAtTime(.001, s + d); o.connect(g).connect(AC.destination); o.start(s); o.stop(s + d); } catch (e) {} };
+function sound(g) {
+  const a = g.act; if (!a) return;
+  if (a.eat.length) { tone(190, 0, .09, 80, 'triangle'); tone(170, .13, .09, 70, 'triangle'); }
+  a.grow.forEach((_, i) => tone(260 + i * 60, .6 + i * .09, .16, 620 + i * 80));
+  if (g.end === 'win') [392, 494, 587, 784].forEach((f, i) => tone(f, .9 + i * .13, .4, f, 'triangle')); else if (g.end) tone(110, 1.2, 1.6, 38, 'sawtooth', .1);
+}
+
+/* ---------- 첫 화면 ---------- */
+function home() {
+  S.mode = 'home'; dread(0);
+  const r = (QS.get('r') || '').replace(/\D/g, '').slice(0, 4);
+  app.innerHTML = `<main class="home"><div class="art">${monster(2)}</div><div>
+    <h1>미역의 불음</h1>
+    <p class="lead">말린 미역 한 봉지를 다 부어 버렸다. 대야 속 무언가가 부르고, 또 붇는다. 집을 삼키기 전에 다 함께 먹어 치우자.</p>
+    <label class="field">닉네임<input id="nm" maxlength="8" autocomplete="off" value="${esc(ls.get('my-name') || '')}"></label>
+    ${r ? `<div class="row"><button class="btn y" data-a="join" data-r="${r}">${r}번 방 들어가기</button></div>` : `<div class="row"><button class="btn" data-a="make">방 만들기</button><button class="btn y" data-a="askjoin">방 들어가기</button></div>`}
+    <div class="more"><button class="lnk" data-a="asklocal">한 기기로 하기</button><button class="lnk" data-a="rules">규칙 보기</button><button class="lnk" data-a="full">전체 화면</button></div>
+  </div></main>`;
+}
+const box = h => { modal.innerHTML = `<div class="veil"><div class="box" role="dialog" aria-modal="true">${h}</div></div>`; };
+const close = () => { modal.innerHTML = ''; };
+const levelSeg = on => `<div class="seg">${Object.entries(E.LEVELS).map(([k, l]) => `<button data-a="level" data-k="${k}" aria-pressed="${k === S.level}" ${on ? '' : 'disabled'}><b>${l.name}</b><span>미역 ${l.limit}이면 패배</span></button>`).join('')}</div>`;
+const rules = () => box(`<h2>규칙</h2><ol>
+  <li><b>요리하기</b> 카드를 한 장 내고, 합이 카드 숫자를 넘지 않게 미역을 골라 덜어내요. 7이면 4와 3을 덜 수 있어요.</li>
+  <li><b>물 버리기</b> 1과 2 카드는 미역에 닿은 물도 한 칸 없애요.</li>
+  <li><b>불어나기</b> 그다음 미역과 상하좌우로 닿은 물 중 큰 숫자부터 3칸이 미역이 돼요. 노란 테두리가 다음에 불어날 물이에요.</li>
+  <li>카드를 한 장 뽑고 차례를 넘겨요. <b>방금 나온 요리는 바로 또 낼 수 없어요.</b></li></ol>
+  <p><b>이기려면</b> 미역에 닿은 물을 모두 없애고 미역을 10 이하로 줄여요. 그러면 '마지막 한 입'이 두 번 주어져요. 이때는 카드 숫자와 똑같이 덜어내야 해요. <b>딱 4인분</b>이 남으면 최고 칭호예요.</p>
+  <p><b>지는 때</b> 미역이 한계까지 불었거나, 차례인 사람이 낼 카드가 없거나, 모두의 손패가 떨어졌을 때예요.</p>
+  <p><b>약속</b> 의논은 마음껏 하되 손패의 정확한 숫자는 말하지 않아요.</p>
+  <button class="btn" data-a="close">닫기</button>`);
+
+/* ---------- 방 ---------- */
+function takeName() { const n = cleanName($('#nm') ? $('#nm').value : ls.get('my-name')); if (!n) { toast('닉네임을 먼저 적어 주세요'); $('#nm') && $('#nm').focus(); return null; } ls.set('my-name', n); return n; }
+const netFail = e => { console.error(e); toast(/permission/i.test(String(e)) ? '방 저장소가 아직 열리지 않았어요. 한 기기로는 할 수 있어요' : '서버에 연결하지 못했어요. 인터넷을 확인해 주세요'); };
+const newPid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+async function make() {
+  const name = takeName(); if (!name) return;
+  S.net = await getNet(); let code;
+  for (let i = 0; i < 20; i++) { code = String(1000 + Math.floor(Math.random() * 9000)); const m = await S.net.get(`${ROOT}/${code}/meta`); if (!m || S.net.now() - m.created > 864e5) break; code = null; }
+  if (!code) return toast('빈 방을 찾지 못했어요. 다시 눌러 주세요');
+  const pid = newPid(), now = S.net.now();
+  await S.net.set(`${ROOT}/${code}`, { meta: { created: now, host: pid, level: S.level }, players: { [pid]: { name, joinedAt: now, online: true } } });
+  enter(code, pid);
+}
+async function join(code) {
+  const name = takeName(); if (!name) return;
+  S.net = await getNet();
+  const room = await S.net.get(`${ROOT}/${code}`);
+  if (!room || !room.meta) return toast(`${code}번 방이 없어요. 번호를 확인해 주세요`);
+  const old = ls.get('my-room'), ps = room.players || {};
+  if (old && old.code === code && ps[old.pid]) return enter(code, old.pid);
+  if (room.game) return toast('이미 시작한 방이에요. 판이 끝나고 대기실로 돌아오면 들어갈 수 있어요');
+  if (Object.values(ps).filter(p => p && p.name).length >= 4) return toast('네 명이 다 찼어요');
+  const pid = newPid();
+  await S.net.set(`${ROOT}/${code}/players/${pid}`, { name, joinedAt: S.net.now(), online: true });
+  enter(code, pid);
+}
+function enter(code, pid) {
+  leaveSubs(); close(); S.code = code; S.pid = pid; S.local = false; S.g = null; S.seen = null; S.sel = blank(); S.room = null; S.mode = 'room';
+  ls.set('my-room', { code, pid });
+  S.offs.push(S.net.on(base(), onRoom), S.net.presence(`${base()}/players/${pid}`));
+}
+const leaveSubs = () => { S.offs.forEach(f => { try { f && f(); } catch (e) {} }); S.offs = []; };
+async function leave() {
+  leaveSubs(); close(); ls.del('my-room');
+  if (!S.local && S.net) { try { if (S.g) await S.net.update(`${base()}/players/${S.pid}`, { online: false }); else await S.net.remove(`${base()}/players/${S.pid}`); } catch (e) {} }
+  S.g = null; S.room = null; S.local = false; home();
+}
+function onRoom(room) {
+  if (S.mode !== 'room') return;
+  if (!room || !room.meta || !(room.players || {})[S.pid]) { leaveSubs(); ls.del('my-room'); toast('방이 닫혔어요'); S.g = null; return home(); }
+  S.room = room; S.level = room.meta.level || 'easy';
+  if (!room.game) { S.g = null; S.seen = null; close(); return lobby(); }
+  const key = room.game.v;
+  if (key !== S.key || !S.g) { S.key = key; S.g = JSON.parse(room.game.s); S.sel = blank(); S.busy = false; close(); }
+  game();
+}
+function lobby() {
+  dread(0); const ps = roster(), host = leader() === S.pid, on = ps.filter(([, p]) => p.online).length;
+  const url = location.origin + location.pathname + `?r=${S.code}` + (LOCAL ? '&localnet' : '');
+  let qr = ''; try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
+  app.innerHTML = `<main class="lobby"><h2>식탁에 둘러앉는 중</h2>
+    <div><div class="qr">${qr}</div><p>카메라로 찍거나 방 번호를 넣어요</p><div class="code">${S.code}</div></div>
+    <div><h3>모인 사람 ${ps.length}/4</h3><ul class="people">${ps.map(([id, p]) => `<li class="${p.online ? '' : 'off'}"><b>${esc(p.name)}</b>${id === leader() ? ' (방장)' : ''}${p.online ? '' : ' 연결 끊김'}</li>`).join('')}</ul>
+    <h3>난이도</h3>${levelSeg(host)}
+    ${host ? `<button class="btn y" style="width:100%" data-a="start" ${on < 2 ? 'disabled' : ''}>${on < 2 ? '두 명부터 시작할 수 있어요' : '미역 붓기'}</button>` : '<p><b>방장이 미역을 부으면 시작해요.</b></p>'}
+    <div class="more"><button class="lnk" data-a="rules">규칙 보기</button><button class="lnk" data-a="leave">나가기</button></div></div></main>`;
+}
+async function start() {
+  const ids = roster().filter(([, p]) => p.online).map(([id]) => id).slice(0, 4); if (ids.length < 2) return toast('두 명부터 시작할 수 있어요');
+  const again = S.room.game, v = again ? again.v + 1 : 1;
+  const g = E.newGame(ids.length, E.LEVELS[S.level].limit, Math.random, Math.floor(Math.random() * ids.length));
+  await S.net.tx(`${base()}/game`, c => (c && c.v >= v) ? undefined : { v, order: ids, s: JSON.stringify(g) });
+}
+async function commit(g) {
+  if (S.local) { S.g = g; S.sel = blank(); S.cover = g.n > 1 && !g.end && g.phase !== null; ls.set('my-local', { g, names: S.names, level: S.level }); if (g.end) ls.del('my-local'); return game(); }
+  S.busy = true; const v = S.key, s = JSON.stringify(g);
+  const r = await S.net.tx(`${base()}/game`, c => c == null ? null : c.v === v ? { ...c, v: v + 1, s } : undefined);
+  if (!r.committed) { S.busy = false; toast('이미 처리된 차례예요'); }
+}
+
+/* ---------- 한 기기 ---------- */
+function askLocal() {
+  const sv = ls.get('my-local');
+  box(`<h2>한 기기로 하기</h2><p>여럿이면 차례마다 기기를 넘겨요. 혼자서도 할 수 있어요.</p>${levelSeg(true)}
+  <h3>몇 명이 하나요?</h3><div class="row" style="margin-top:8px">${[1, 2, 3, 4].map(n => `<button class="btn y" style="flex:1 1 60px" data-a="local" data-n="${n}">${n}명</button>`).join('')}</div>
+  ${sv && sv.g ? '<button class="btn" data-a="resume">하던 판 이어서 하기</button>' : ''}<button class="btn w" data-a="close">닫기</button>`);
+}
+function local(n) { close(); S.local = true; S.mode = 'local'; S.seen = null; S.names = n === 1 ? ['나'] : Array.from({ length: n }, (_, i) => `${i + 1}번 요리사`); S.g = E.newGame(n, E.LEVELS[S.level].limit); S.sel = blank(); S.cover = n > 1; game(); }
+
+/* ---------- 게임 화면 ---------- */
+const dread = d => { if (document.body.dataset.dread !== String(d)) document.body.dataset.dread = d; };
+const dreadOf = g => { const r = E.total(g.cells) / g.limit; return g.end === 'over' ? 3 : r < .54 ? 0 : r < .7 ? 1 : r < .85 ? 2 : 3; };
+const sumSel = () => S.sel.eat.reduce((a, i) => a + S.g.cells[i] - 10, 0);
+function lastLine(g) {
+  const a = g.act; if (!a) return '미역에 닿은 물은 턴마다 3칸씩 불어나요.';
+  const nm = esc(nameOf(a.p)); if (a.pass) return `<b>${nm}</b> 님은 배부르다며 넘겼어요.`;
+  const ate = a.eat.reduce((x, [, v]) => x + v - 10, 0), grew = a.to - a.from + ate;
+  return `<span><b>${nm}</b> 님의 ${E.DISHES[E.dishOf(a.card)]} ${E.numOf(a.card)}. ${ate} 덜고${a.drain ? ' 물 한 칸 버리고' : ''} ${grew ? `${grew} 불었어요` : '더 불지 않았어요'}.</span>`;
+}
+function game() {
+  const g = S.g, sel = S.sel, mine = myTurn() && !S.busy && !S.cover, t = E.total(g.cells), fresh = S.seen !== `${S.key}/${g.count}/${g.turn}` ;
+  const d = dreadOf(g); dread(d);
+  const num = sel.card != null ? E.numOf(sel.card) : 0, sum = sumSel(), f = E.front(g.cells);
+  const pre = E.after(g, sel.card, sel.eat, sel.drain), grow = g.end ? [] : pre.grow;
+  const needDrain = sel.card != null && g.phase === 'cook' && E.hasDrain(sel.card) && f.length > 0;
+  const gone = fresh && g.act ? new Map([...g.act.eat, ...(g.act.drain ? [g.act.drain] : [])]) : new Map(), grew = fresh && g.act ? g.act.grow : [];
+  const tiles = g.cells.map((v, i) => {
+    if (v === 99) return `<div class="c k" aria-label="말린 미역">${centerTile(d)}</div>`;
+    if (!v) { const o = gone.get(i); return `<div class="c x">${o ? `<div class="c ghost ${o > 10 ? 's' : 'w'}" style="position:absolute;inset:0">${o > 10 ? seaTile(o - 10) : waterTile(o)}</div>` : ''}</div>`; }
+    const sea = E.isSea(v), n = sea ? v - 10 : v, pk = sel.eat.includes(i) || sel.drain === i;
+    const can = mine && sel.card != null && (pk || (sea ? sum + n <= num : needDrain && f.includes(i)));
+    const cls = ['c', sea ? 's' : 'w', pk && 'pick', can && 'can', sel.card != null && mine && sea && !can && 'dim', grow.includes(i) && 'next', grew.includes(i) && 'grew'].filter(Boolean).join(' ');
+    return `<button class="${cls}" data-a="tile" data-i="${i}" ${can ? '' : 'disabled'} aria-label="${sea ? '미역' : '물'} ${n}${pk ? ' 고름' : ''}">${sea ? seaTile(n) : waterTile(n)}<span>${n}</span></button>`;
+  }).join('');
+  const now = S.net ? S.net.now() : 0, sig = (S.room && S.room.sig) || {};
+  const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${esc(nameOf(i))}</b><span>${!S.local && !p.online ? '자리 비움' : `손패 ${h.length}장`}</span>${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
+  const hand = (S.cover ? [] : g.hands[me()] || []).map(c => {
+    const dd = E.dishOf(c), ok = mine && E.playable(g, c), why = dd === g.last ? '방금 나온 요리' : '맞출 수 없음';
+    return `<button class="card d${dd} ${sel.card === c ? 'sel' : ''}" data-a="card" data-c="${c}" ${mine && !ok ? 'disabled' : ''}><span class="n">${E.numOf(c)}</span>${dish(dd)}<span class="t">${E.DISHES[dd]}</span>${mine && !ok ? `<span class="no">${why}</span>` : E.hasDrain(c) && g.phase === 'cook' ? '<span class="dr">물 버리기</span>' : ''}</button>`;
+  }).join('');
+  let msg = '', act = '';
+  const awayTurn = !S.local && !g.end && !myTurn() && !(players()[order()[g.turn]] || {}).online;
+  if (mine) {
+    if (sel.card == null) msg = g.phase === 'bite' ? `<span><b>마지막 한 입 ${g.bites}번 남음.</b> 숫자와 똑같이 덜어내요. 목표는 ${E.MEAL}인분!</span>` : `<span><b>내 차례예요.</b> 카드를 골라요. ${g.act ? '' : '노란 테두리가 다음에 불어날 물이에요.'}</span>`;
+    else {
+      const to = E.total(pre.cells), bad = E.check(g, sel.card, sel.eat, sel.drain);
+      msg = `<span><b>${num} 중 ${sum}</b> 덜어냄${needDrain ? (sel.drain == null ? ', 버릴 물도 골라요' : ', 물 한 칸 버림') : ''}<br>내고 나면 미역 ${t} <span aria-label="에서">▸</span> ${to >= g.limit && g.phase === 'cook' ? `<span class="warn">${to} 집을 삼켜요</span>` : `<b>${to}</b>`}</span>`;
+      act = `<button class="btn y" data-a="play" ${bad ? 'disabled' : ''}>${bad && !(needDrain && sel.drain == null) && !sel.eat.length ? '미역을 골라요' : bad || '요리 내기'}</button>`;
+    }
+    if (g.phase === 'bite') act = `<button class="btn w" data-a="pass">배불러요, 넘기기</button>` + act;
+  } else if (!g.end) msg = `${lastLine(g)}`;
+  if (!act && awayTurn) act = `<button class="btn w" data-a="bot">${esc(nameOf(g.turn))} 님 대신 내 주기</button>`;
+  if (!act && !g.end && !mine && !S.cover) act = `<button class="btn" disabled>${S.busy ? '내는 중' : `${esc(nameOf(g.turn))} 님 차례`}</button>`;
+  if (!act) act = `<button class="btn" disabled>${mine ? '카드를 골라요' : '차례를 기다려요'}</button>`;
+  const sc = $('.sig') ? $('.sig').scrollLeft : 0;
+  app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}<small>한계 ${g.limit}</small></div>
+      <div class="icons"><button data-a="rules">규칙</button><button data-a="mute">${mute ? '소리 꺼짐' : '소리 켜짐'}</button><button data-a="full">전체</button><button data-a="askleave">나가기</button></div>
+      <div class="meter" role="img" aria-label="미역 ${t}, 한계 ${g.limit}"><i style="width:${Math.min(100, t / g.limit * 100)}%"></i><u style="left:${E.GOAL / g.limit * 100}%"></u></div></header>
+    <div class="crew">${crew}</div><div class="board">${tiles}</div>
+    <section class="hand"><div class="msg">${msg}</div><div class="cards">${hand}</div><div class="act">${act}</div>
+    ${S.local ? '' : `<div class="sig">${SIGS.map((s, i) => `<button data-a="sig" data-i="${i}">${s}</button>`).join('')}</div>`}</section></main>`;
+  if ($('.sig')) $('.sig').scrollLeft = sc;
+  if (fresh) { S.seen = `${S.key}/${g.count}/${g.turn}`; sound(g); if (g.end) finish(g); else if (S.cover) cover(g); }
+  clearTimeout(S.sigT); const live = Object.values(sig).filter(m => m && now - m.at < 7000); if (live.length) S.sigT = setTimeout(() => S.g && S.mode === 'room' && game(), 7100 - (now - Math.min(...live.map(m => m.at))));
+}
+function cover(g) { modal.innerHTML = `<div class="veil ${g.act ? 'late' : ''}"><div class="box"><h2>${esc(nameOf(g.turn))} 차례</h2><p>${lastLine(g)}</p><p>기기를 넘겨받았으면 눌러요.</p><button class="btn y" data-a="uncover">내 손패 보기</button></div></div>`; }
+function finish(g) {
+  const v = E.verdict(g), t = E.total(g.cells), lose = v.rank === 0, can = S.local || leader() === S.pid;
+  modal.innerHTML = `<div class="veil late"><div class="fin ${lose ? 'lose' : ''}">${monster(lose ? 3 : v.rank >= 4 ? 0 : 1)}
+    <h2>${v.title}</h2><p>${v.text}</p><p><b>남은 미역 ${t}${lose ? '' : '인분'}, 요리 ${g.count}번</b></p>
+    <div class="row">${can ? '<button class="btn y" data-a="again">한 번 더 붓기</button>' : '<p>방장이 다시 부으면 이어져요.</p>'}${S.local ? '' : can ? '<button class="btn w" data-a="tolobby">대기실로</button>' : ''}<button class="btn w" data-a="leave">나가기</button></div></div></div>`;
+}
+
+/* ---------- 누르기 ---------- */
+const ACT = {
+  make, start, leave, rules, close, full, asklocal: askLocal,
+  askjoin() { if (!takeName()) return; box(`<h2>방 들어가기</h2><label class="field">방 번호 네 자리<input id="cd" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="btn y" data-a="join">들어가기</button><button class="btn w" data-a="close">닫기</button>`); $('#cd').focus(); },
+  join(e) { const c = e.dataset.r || $('#cd').value.replace(/\D/g, ''); if (c.length !== 4) return toast('방 번호는 숫자 네 자리예요'); return join(c); },
+  async level(e) { S.level = e.dataset.k; ls.set('my-level', S.level); if (S.mode === 'room') await S.net.update(`${base()}/meta`, { level: S.level }); else e.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e)); },
+  local(e) { local(+e.dataset.n); },
+  resume() { const s = ls.get('my-local'); close(); S.local = true; S.mode = 'local'; S.g = s.g; S.names = s.names; S.level = s.level; S.sel = blank(); S.seen = null; S.cover = s.g.n > 1; game(); },
+  uncover() { S.cover = false; close(); game(); },
+  mute() { mute = !mute; ls.set('my-mute', mute); game(); },
+  card(e) { const c = +e.dataset.c; if (!myTurn() || S.busy) return; S.sel = S.sel.card === c ? blank() : { ...blank(), card: c }; game(); },
+  tile(e) { const i = +e.dataset.i, s = S.sel; if (E.isSea(S.g.cells[i])) s.eat = s.eat.includes(i) ? s.eat.filter(x => x !== i) : [...s.eat, i]; else s.drain = s.drain === i ? null : i; game(); },
+  play() { const { card, eat, drain } = S.sel; if (S.busy || E.check(S.g, card, eat, drain)) return; return commit(E.play(S.g, card, eat, drain)); },
+  pass() { if (!S.busy) return commit(E.pass(S.g)); },
+  bot() { if (S.busy) return; const m = E.botMove(S.g); return commit(m.pass ? E.pass(S.g) : E.play(S.g, m.card, m.eat, m.drain)); },
+  again() { if (S.local) return local(S.g.n); return start(); },
+  async tolobby() { await S.net.remove(`${base()}/game`); },
+  askleave() { box(`<h2>나갈까요?</h2><p>${S.local ? '하던 판은 이 기기에 남아 있어요.' : '남은 사람이 내 차례를 대신 내 줄 수 있어요.'}</p><button class="btn y" data-a="leave">나가기</button><button class="btn w" data-a="close">계속하기</button>`); },
+  sig(e) { return S.net.set(`${base()}/sig/${S.pid}`, { t: SIGS[+e.dataset.i], at: S.net.now() }); },
+};
+document.addEventListener('click', async ev => {
+  const e = ev.target.closest('[data-a]'); if (!e || e.disabled) return;
+  try { await ACT[e.dataset.a](e); } catch (x) { S.busy = false; netFail(x); }
+});
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cd') { e.preventDefault(); $('[data-a=join]').click(); } });
+
+/* 새로고침하면 하던 방으로 */
+home();
+(async () => {
+  const old = ls.get('my-room'), r = QS.get('r'); if (!old || (r && r !== old.code)) return;
+  try { S.net = await getNet(); const room = await S.net.get(`${ROOT}/${old.code}`); if (S.mode !== 'home') return; if (room && room.players && room.players[old.pid]) enter(old.code, old.pid); else ls.del('my-room'); } catch (e) { console.warn(e); }
+})();
+if (LOCAL) window.__S = S, window.__E = E;
