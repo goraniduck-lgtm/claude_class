@@ -134,3 +134,6 @@ export function soakScene() {
   ${drape.map(([p, w, r, d], i) => g('grow-down', d, rb(p, w, r, { seed: i }))).join('')}</g>
   <g class="pack"><g transform="translate(372 196) rotate(-128)"><path d="M0 0L104-4L108 128Q54 136-2 130Z" fill="#F6E9C8" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><rect x="10" y="24" width="86" height="48" rx="6" fill="#1F5A41"/><text x="53" y="58" text-anchor="middle" font-family="Bagel Fat One" font-size="28" fill="#F7CF45">건미역</text><text x="53" y="104" text-anchor="middle" font-family="IBM Plex Sans KR" font-weight="700" font-size="18" fill="${INK}">50인분</text></g></g></svg>`;
 }
+
+/* 한계에 가까워지면 화면 양옆에서 기어 나오는 미역 (오른쪽은 CSS로 뒤집음) */
+export const creep = () => `<svg viewBox="0 0 260 900" preserveAspectRatio="xMinYMax slice" aria-hidden="true">${DEFS}${[[[[-10, 900], [70, 760], [20, 640], [110, 520]], 34, 10], [[[-20, 700], [80, 560], [40, 430], [150, 330]], 32, 10], [[[-20, 480], [60, 360], [20, 250], [100, 150]], 30, 9], [[[-20, 260], [70, 180], [50, 90], [130, 20]], 28, 8], [[[30, 910], [140, 830], [130, 730], [230, 660]], 32, 9]].map(([p, w, r], i) => ribbon(p, { w, r, seed: i, sw: 4, fill: i % 2 ? 'kA' : 'kB' })).join('')}</svg>`;

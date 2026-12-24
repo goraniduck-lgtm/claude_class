@@ -47,7 +47,7 @@ b{font-weight:700}
 .top{width:min(100%,760px);display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 10px}
 .amt{font-family:var(--song);font-size:34px;line-height:1;white-space:nowrap}.amt small{font-family:'IBM Plex Sans KR';font-weight:700;font-size:15px;margin-left:4px}
 .icons{display:flex;gap:4px}.icons button{border:0;background:#17261f22;color:var(--fg);border-radius:8px;min-width:44px;height:40px;font-weight:700;font-size:14px;padding:0 10px}
-.meter{grid-column:1/-1;height:14px;border-radius:7px;background:#17261f33;position:relative;overflow:hidden}
+.meter{grid-column:1/-1;height:20px;border-radius:10px;background:#17261f33;position:relative;overflow:hidden}
 .meter i{position:absolute;inset:0 auto 0 0;background:var(--kelp2);transition:width .8s .5s}
 .meter u{position:absolute;top:0;bottom:0;width:3px;background:var(--gourd)}
 body[data-dread="3"] .meter i{background:#C95BA6}
@@ -112,7 +112,7 @@ body[data-dread="2"] .meter,body[data-dread="3"] .meter{background:#fff3}
   .lobby{grid-template-columns:1fr;gap:16px}.lobby .qr{width:150px}.code{font-size:60px}
 }
 @media (max-width:480px){.cards{height:112px}.card .n{font-size:38px;left:6px}.card .t{font-size:14px;padding:5px 2px 6px}.card .dr{top:43px;left:4px;font-size:11px;padding:1px 3px}.card .pic{margin-left:22px}}
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;animation-delay:0s!important;animation-iteration-count:1!important;transition:none!important}}
 @media (max-width:480px){.amt{font-size:27px}.icons{gap:3px}.icons button{min-width:40px;padding:0 6px;font-size:13px}.game{gap:5px}}
 @media (orientation:landscape) and (min-width:700px) and (max-height:480px){.game{gap:4px 12px}.cards{height:92px}.card .n{font-size:32px;top:2px}.card .dr{top:35px;font-size:10px;padding:1px 3px}.card .t{font-size:13px;padding:4px 2px 5px}.act .btn{min-height:42px;padding:8px}.sig{flex-wrap:nowrap}.crew{flex-wrap:nowrap;min-height:36px}.who{flex:1 1 0;font-size:13px;padding:3px 6px}.hand{gap:4px}.amt{font-size:26px}}
 .icons .mt{text-decoration:line-through;opacity:.6}
@@ -140,3 +140,37 @@ body[data-dread="2"] .meter,body[data-dread="3"] .meter{background:#fff3}
 .soak .bowl{transform-origin:50% 100%;animation:jig .3s 5.6s 6 both}@keyframes jig{25%{transform:rotate(-1.4deg)}75%{transform:rotate(1.4deg)}}
 #intro.on .soak{transform-origin:50% 47.8%;animation:zoom 1.15s 8s both cubic-bezier(.7,0,.9,.6)}@keyframes zoom{to{transform:scale(3.4)}}
 #intro .cap{position:relative;z-index:1}#intro .cap .end{text-shadow:0 0 14px #2C2147,0 0 14px #2C2147,0 3px 0 #2C2147}
+
+/* ---- 미역 양에 따른 효과 ---- */
+.meter b{position:absolute;top:0;line-height:20px;font-size:13px;padding-left:6px;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}.meter .lim{right:7px}
+.meter em{position:absolute;top:0;bottom:0}.meter .up{background:repeating-linear-gradient(115deg,#E2654A 0 6px,#F2C23E 6px 12px);opacity:.75;animation:show 1s .9s backwards}.meter .cut{background:#ffffff8c}
+@keyframes show{from{opacity:0}}
+.amt small{display:inline-block;transition:none}
+#creep{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#creep svg{position:absolute;left:0;bottom:0;height:100%;width:min(34vw,260px);transform:translateX(-105%);transition:transform 1.4s cubic-bezier(.3,1.3,.5,1)}
+#creep svg+svg{left:auto;right:0;transform:translateX(105%) scaleX(-1)}
+[data-mood=near] #creep svg{transform:translateX(-52%)}[data-mood=near] #creep svg+svg{transform:translateX(52%) scaleX(-1)}
+[data-mood=doom] #creep svg{transform:translateX(-8%)}[data-mood=doom] #creep svg+svg{transform:translateX(8%) scaleX(-1)}
+#vig{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .5s}
+#vig::before,#vig::after{content:'';position:absolute;inset:0;opacity:0;transition:opacity .5s}
+#vig::before{box-shadow:inset 0 0 120px 40px #A3123A}#vig::after{box-shadow:inset 0 0 130px 46px #F7C63F}
+[data-mood=near] #vig,[data-mood=doom] #vig,[data-mood=goal] #vig,[data-mood=feast] #vig{opacity:1}
+[data-mood=near] #vig::before{opacity:.35}[data-mood=doom] #vig::before{opacity:1;animation:beat 1.7s infinite}
+[data-mood=goal] #vig::after{opacity:.45}[data-mood=feast] #vig::after{opacity:.85}
+@keyframes beat{0%,100%{opacity:.5}12%{opacity:1}26%{opacity:.62}38%{opacity:.95}70%{opacity:.5}}
+[data-mood=near] .meter{box-shadow:0 0 0 3px #E2654A}body[data-mood=near] .meter i.v{background:#D06A35}
+[data-mood=doom] .meter{box-shadow:0 0 0 4px #D3203F}body[data-mood=doom] .meter i.v{background:#D3203F}
+[data-mood=near] .amt small{background:#E2654A;color:#2a0d06;border-radius:6px;padding:4px 8px}
+[data-mood=doom] .amt small{background:#D3203F;color:#fff;border-radius:6px;padding:4px 8px;animation:throb 1.7s infinite}
+@keyframes throb{0%,30%,100%{transform:none}12%{transform:scale(1.1)}}
+[data-mood=doom] .board{box-shadow:0 0 0 3px #0D2B22,0 0 0 8px #D3203F,0 10px 26px 8px #D3203F99,inset 0 0 0 3px #0D2B22,inset 0 8px 16px #0008}
+[data-mood=doom] .next{box-shadow:0 0 0 calc(var(--b)*.011) #FF3B54}[data-mood=doom] .next span::after{background:#D3203F}
+[data-mood=goal] .meter,[data-mood=feast] .meter{box-shadow:0 0 0 3px #F2C23E,0 0 16px 3px #F7C63F}[data-mood=goal] .meter i,[data-mood=feast] .meter i{background:#3F9467}
+[data-mood=goal] .meter u,[data-mood=feast] .meter u{width:6px}
+[data-mood=goal] .amt small,[data-mood=feast] .amt small{background:var(--gourd);color:var(--ink);border-radius:6px;padding:4px 8px}
+[data-mood=feast] .board{box-shadow:0 0 0 3px #0D2B22,0 0 0 8px #F2C23E,0 8px 30px 8px #F7C63F99,inset 0 0 0 3px #0D2B22,inset 0 8px 16px #0008}
+#pop{position:fixed;left:0;right:0;top:38%;z-index:16;text-align:center;pointer-events:none;font:400 clamp(34px,8vw,64px)/1.1 var(--song);color:#fff;opacity:0;text-shadow:0 0 18px #2C2147,0 0 6px #2C2147,0 4px 0 #2C2147}
+#pop.on{animation:pop 1.7s both}#pop.doom{color:#FFD9DE;text-shadow:0 0 22px #D3203F,0 0 6px #7A0F2E,0 4px 0 #7A0F2E}#pop.goal,#pop.feast{color:#FFE587;text-shadow:0 0 20px #8a5a00,0 0 6px #6b4300,0 4px 0 #6b4300}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}12%{opacity:1;transform:scale(1.08)}20%,72%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-18px)}}
+@media (orientation:landscape) and (min-width:700px){#pop{right:auto;width:var(--b)}}
+@media (max-width:480px){.amt small{font-size:13px}[data-mood] .amt small{padding:3px 5px;margin-left:3px}}

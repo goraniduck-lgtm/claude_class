@@ -1,6 +1,6 @@
 import * as E from './engine.js?6';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, house, feast, installTiles, soakScene } from './art.js?6';
+import { monster, house, feast, installTiles, soakScene, creep } from './art.js?7';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -32,7 +32,7 @@ function sound(g) {
 
 /* ---------- 첫 화면 ---------- */
 function home() {
-  S.mode = 'home'; dread(0);
+  S.mode = 'home'; dread(0); mood(''); S.bar = null;
   const r = (QS.get('r') || '').replace(/\D/g, '').slice(0, 4);
   app.innerHTML = `<main class="home"><div class="art">${monster(2)}</div><div>
     <h1>미역의 불음</h1>
@@ -104,7 +104,7 @@ function onRoom(room) {
   game();
 }
 function lobby() {
-  dread(0); const ps = roster(), host = leader() === S.pid, on = ps.filter(([, p]) => p.online).length;
+  dread(0); mood(''); S.bar = null; const ps = roster(), host = leader() === S.pid, on = ps.filter(([, p]) => p.online).length;
   const url = location.origin + location.pathname + `?r=${S.code}` + (LOCAL ? '&localnet' : '');
   let qr = ''; try { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); qr = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); } catch (e) {}
   app.innerHTML = `<main class="lobby"><h2>식탁에 둘러앉는 중</h2>
@@ -139,6 +139,19 @@ function local(n) { close(); S.gid = 'L' + Date.now(); S.local = true; S.mode = 
 /* ---------- 게임 화면 ---------- */
 const dread = d => { if (document.body.dataset.dread !== String(d)) document.body.dataset.dread = d; };
 const dreadOf = g => { const r = (E.total(g.cells) - E.GOAL) / (g.limit - E.GOAL); return g.end === 'over' ? 3 : r < .5 ? 0 : r < .72 ? 1 : r < .88 ? 2 : 3; };
+/* 미역 양에 따른 화면 효과: near 한계 가까움 / doom 이대로면 다음에 넘침 / goal 목표 가까움 / feast 마지막 한 입 */
+const NEAR = 10, CLOSE = 6;
+const moodOf = (g, t, fore) => g.end ? '' : g.phase === 'bite' ? 'feast' : fore >= g.limit ? 'doom' : t >= g.limit - NEAR ? 'near' : t <= E.GOAL + CLOSE ? 'goal' : '';
+const POP = { near: '미역이 꿈틀거린다', doom: '다음 턴에 넘친다!', goal: '밥상이 보인다', feast: '불 끄고 밥 먹자!' };
+let popT; const mood = m => { if ((document.body.dataset.mood || '') !== m) document.body.dataset.mood = m; if (!m) { clearTimeout(popT); $('#pop').className = ''; } };
+function moodEnter(g, m) { // 턴이 바뀔 때: 새 단계에 들어서면 한마디, 위험하면 심장 소리
+  const was = g.count ? S.mood : m; S.mood = m; if (!g.count || !m) return;
+  if (m === 'doom') [1.1, 1.38, 2.1, 2.38].forEach((t, i) => tone(i % 2 ? 58 : 72, t, .2, 36, 'sine', .3));
+  if (was === m) return;
+  if (m === 'goal') [523, 659, 784].forEach((f, i) => tone(f, 1.1 + i * .12, .3, f, 'triangle', .1)); if (m === 'feast') [392, 523, 659, 784, 1047].forEach((f, i) => tone(f, 1.1 + i * .1, .35, f, 'triangle', .12));
+  if (was === 'doom' && m === 'near') return; // 한숨 돌린 때에는 겁주지 않는다
+  const p = $('#pop'); clearTimeout(popT); p.className = ''; popT = setTimeout(() => { p.textContent = POP[m]; p.className = 'on ' + m; }, 1100);
+}
 const sumSel = () => S.sel.eat.reduce((a, i) => a + S.g.cells[i] - 10, 0);
 function lastLine(g) {
   const a = g.act; if (!a) return '미역에 닿은 물은 턴마다 2칸씩 불어나요.';
@@ -151,6 +164,7 @@ function game() {
   const d = dreadOf(g); dread(d);
   const num = sel.card != null ? E.numOf(sel.card) : 0, sum = sumSel(), f = E.front(g.cells);
   const pre = E.after(g, sel.card, sel.eat, sel.drain), grow = g.end ? [] : pre.grow;
+  const fore = E.total(pre.cells), m = moodOf(g, t, fore); mood(m);
   const need = sel.card != null && g.phase === 'cook' ? Math.min(E.drainOf(sel.card), f.length) : 0;
   const gone = fresh && g.act ? new Map([...g.act.eat, ...g.act.drain]) : new Map(), grew = fresh && g.act ? g.act.grow : [];
   const tiles = g.cells.map((v, i) => {
@@ -170,7 +184,7 @@ function game() {
   let msg = '', act = '';
   const awayTurn = !S.local && !g.end && !myTurn() && !(players()[order()[g.turn]] || {}).online;
   if (mine) {
-    if (sel.card == null) msg = g.phase === 'bite' ? `<span><b>마지막 한 입 ${g.bites}번 남음.</b> 숫자와 똑같이 먹어요. 목표는 ${E.MEAL}인분!</span>` : `<span><b>내 차례예요.</b> 카드를 골라요. ${g.act ? '' : '노란 테두리가 다음에 불어날 물이에요.'}</span>`;
+    if (sel.card == null) msg = g.phase === 'bite' ? `<span><b>마지막 한 입 ${g.bites}번 남음.</b> 숫자와 똑같이 먹어요. 목표는 ${E.MEAL}인분!</span>` : `<span><b>내 차례예요.</b> ${m === 'doom' ? '빨간 테두리 물이 불면 집이 잠겨요!' : `카드를 골라요. ${g.act ? '' : '노란 테두리가 다음에 불어날 물이에요.'}`}</span>`;
     else {
       const to = E.total(pre.cells), bad = E.check(g, sel.card, sel.eat, sel.drain);
       msg = `<span><b>${num} 중 ${sum}</b> ${g.phase === 'bite' ? '먹기' : '되돌리기'}${need ? `, 물 <b>${need}칸 중 ${sel.drain.length}</b> 부수기` : ''}<br>내고 나면 미역 ${t} <span aria-label="에서">▸</span> ${to >= g.limit && g.phase === 'cook' ? `<span class="warn">${to} 집을 삼켜요</span>` : `<b>${to}</b>`}</span>`;
@@ -181,16 +195,20 @@ function game() {
   if (!act && awayTurn) act = `<button class="btn w" data-a="bot">${esc(nameOf(g.turn))} 님 대신 내 주기</button>`;
   if (!act && !g.end && !mine && !S.cover) act = `<button class="btn" disabled>${S.busy ? '내는 중' : `${esc(nameOf(g.turn))} 님 차례`}</button>`;
   if (!act) act = `<button class="btn" disabled>${mine ? '카드를 골라요' : '차례를 기다려요'}</button>`;
+  const pct = x => Math.max(0, Math.min(100, x / g.limit * 100)), cook = !g.end && g.phase === 'cook';
+  const note = m === 'doom' ? `이대로면 ${fore}!` : m === 'goal' ? `밥상까지 ${t - E.GOAL}` : m === 'feast' ? `목표 ${E.MEAL}인분` : m === 'near' ? `한계까지 ${g.limit - t}` : `한계 ${g.limit}`;
+  const from = S.bar == null || !g.count ? pct(t) : S.bar; S.bar = pct(t);
   const sc = $('.sig') ? $('.sig').scrollLeft : 0;
-  app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}<small>한계 ${g.limit}</small></div>
+  app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}<small>${note}</small></div>
       <div class="icons"><button data-a="rules">규칙</button><button data-a="mute" class="${mute ? 'mt' : ''}" aria-pressed="${!mute}">소리</button><button data-a="full">전체</button><button data-a="askleave">나가기</button></div>
-      <div class="meter" role="img" aria-label="미역 ${t}, 한계 ${g.limit}"><i style="width:${Math.min(100, t / g.limit * 100)}%"></i><u style="left:${E.GOAL / g.limit * 100}%"></u></div></header>
+      <div class="meter" role="img" aria-label="미역 ${t}, 한계 ${g.limit}${cook ? `, 다음 예상 ${fore}` : ''}"><i class="v" style="width:${from}%"></i>${cook && fore > t ? `<em class="up" style="left:${pct(t)}%;width:${pct(fore) - pct(t)}%"></em>` : cook && fore < t ? `<em class="cut" style="left:${pct(fore)}%;width:${pct(t) - pct(fore)}%"></em>` : ''}<u style="left:${pct(E.GOAL)}%"></u><b style="left:${pct(E.GOAL)}%">${E.GOAL}</b><b class="lim">${g.limit}</b></div></header>
     <div class="crew">${crew}</div><div class="board">${tiles}</div>
     <section class="hand"><div class="msg">${msg}</div><div class="cards">${hand}</div><div class="act">${act}</div>
     ${S.local ? '' : `<div class="sig">${SIGS.map((s, i) => `<button data-a="sig" data-i="${i}">${s}</button>`).join('')}</div>`}</section></main>`;
   if ($('.sig')) $('.sig').scrollLeft = sc;
+  if (from !== S.bar) { const b = $('.meter i'); b.offsetWidth; b.style.width = S.bar + '%'; }
   intro(g);
-  if (fresh) { S.seen = `${S.key}/${g.count}/${g.turn}`; sound(g); if (g.end) finish(g); else if (S.cover) cover(g); }
+  if (fresh) { moodEnter(g, m); S.seen = `${S.key}/${g.count}/${g.turn}`; sound(g); if (g.end) finish(g); else if (S.cover) cover(g); }
   clearTimeout(S.sigT); const live = Object.values(sig).filter(m => m && now - m.at < 7000); if (live.length) S.sigT = setTimeout(() => S.g && S.mode === 'room' && game(), 7100 - (now - Math.min(...live.map(m => m.at))));
 }
 /* 새 판이 시작될 때 한 번만: 볼에 담긴 미역이 불어 넘치는 장면. 누르면 건너뜀 */
@@ -244,7 +262,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'cd') { e.preventDefault(); $('[data-a=join]').click(); } });
 
 /* 새로고침하면 하던 방으로 */
-installTiles(); home();
+installTiles(); $('#creep').innerHTML = creep() + creep(); home();
 document.addEventListener('pointermove', look); document.addEventListener('pointerdown', look);
 function look(e) { // 첫 화면의 눈이 손가락을 따라본다
   const s = $('.home .mon'); if (!s) return; const b = s.getBoundingClientRect(), dx = e.clientX - (b.left + b.width / 2), dy = e.clientY - (b.top + b.height * .4), l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / 260);
