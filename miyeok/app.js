@@ -178,7 +178,7 @@ function game() {
     return `<button class="${cls}" data-a="tile" data-i="${i}" ${can ? '' : 'disabled'} aria-label="${sea ? '미역' : '물'} ${n}${pk ? ' 고름' : ''}">${gone.has(i) && !sea ? `<div class="c ghost s s${gone.get(i) - 10}"></div>` : ''}${grew.includes(i) ? `<div class="c ghost wait w w${n}"></div>` : ''}<span>${n}</span></button>`;
   }).join('');
   const now = S.net ? S.net.now() : 0, sig = (S.room && S.room.sig) || {};
-  const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${esc(nameOf(i))}</b>${!S.local && !p.online ? '<span>자리 비움</span>' : g.deck.length ? '' : `<span>손패 ${h.length}장</span>`}${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
+  const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${S.local && g.n > 1 ? `${i + 1}번` : esc(nameOf(i))}</b>${!S.local && !p.online ? '<span>자리 비움</span>' : g.deck.length ? '' : `<span>손패 ${h.length}장</span>`}${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
   const left = g.deck.length, pile = `<div class="pile ${left ? left <= 5 ? 'low' : '' : 'none'}" aria-label="남은 카드 ${left}장"><i></i><span>남은 카드</span><b>${left}</b></div>`;
   const cardsNow = S.cover ? [] : g.hands[me()] || [];
   const hand = cardsNow.map((c, i) => {
@@ -194,7 +194,7 @@ function game() {
     msg = `<span>${who}<b>낼 카드가 없어요!</b> ${same ? `손패가 모두 방금 나온 ${E.DISHES[g.last]}이에요.` : h.length ? '덜어낼 수 있는 미역이 없어요.' : '손패가 다 떨어졌어요.'}</span>`;
     if (mine) act = '<button class="btn red" data-a="quit">어쩔 수 없다, 폐업한다</button>';
   } else if (mine) {
-    if (sel.card == null) msg = g.phase === 'bite' ? `<span><b>마지막 한 입 ${g.bites}번 남음.</b> 숫자와 똑같이 먹어요. 목표는 ${E.MEAL}인분!</span>` : `<span><b>내 차례예요.</b> ${m === 'doom' ? '빨간 테두리 물이 불면 집이 잠겨요!' : `카드를 골라요. ${g.act ? '' : '노란 테두리가 다음에 불어날 물이에요.'}`}</span>`;
+    if (sel.card == null) msg = g.phase === 'bite' ? `<span><b>${t - E.MEAL}인분만 더 먹으면 완벽한 밥상!</b><br>카드 숫자와 똑같이 먹어요. 기회 ${g.bites}번 남음</span>` : `<span><b>내 차례예요.</b> ${m === 'doom' ? '빨간 테두리 물이 불면 집이 잠겨요!' : `카드를 골라요. ${g.act ? '' : '노란 테두리가 다음에 불어날 물이에요.'}`}</span>`;
     else {
       const to = E.total(pre.cells), bad = E.check(g, sel.card, sel.eat, sel.drain);
       msg = `<span><b>${num} 중 ${sum}</b> ${g.phase === 'bite' ? '먹기' : '되돌리기'}${need ? `, 물 <b>${need}칸 중 ${sel.drain.length}</b> 부수기` : ''}<br>내고 나면 미역 ${t} <span aria-label="에서">▸</span> ${to >= g.limit && g.phase === 'cook' ? `<span class="warn">${to} 집을 삼켜요</span>` : `<b>${to}</b>`}</span>`;
@@ -206,17 +206,22 @@ function game() {
   if (!act && !g.end && !mine && !S.cover) act = `<button class="btn" disabled>${S.busy ? '내는 중' : `${esc(nameOf(g.turn))} 님${g.jam ? '이 고민 중' : drawing ? '이 카드 뽑는 중' : ' 차례'}`}</button>`;
   if (!act) act = `<button class="btn" disabled>${mine ? '카드를 골라요' : '차례를 기다려요'}</button>`;
   const pct = x => Math.max(0, Math.min(100, x / g.limit * 100)), cook = !g.end && g.phase === 'cook';
-  const note = m === 'doom' ? `이대로면 ${fore}!` : m === 'goal' ? `밥상까지 ${t - E.GOAL}` : m === 'feast' ? `목표 ${E.MEAL}인분` : m === 'near' ? `한계까지 ${g.limit - t}` : `한계 ${g.limit}`;
+  const note = m === 'doom' ? `이대로면 ${fore}!` : g.phase === 'bite' ? (t > E.MEAL ? `${t - E.MEAL} 더 먹기` : '') : m === 'near' ? `집 잠김까지 ${g.limit - t}` : t > E.GOAL ? `밥상까지 ${t - E.GOAL}` : '';
   const from = S.bar == null || !g.count ? pct(t) : S.bar; S.bar = pct(t);
+  /* 평소: 0~한계 바에 밥상 구역과 집 잠김 표시 / 마지막 한 입: 1인분이 한 칸인 10칸 바 */
+  const meter = g.phase === 'bite' ? `<div class="bowls" role="img" aria-label="미역 ${t}인분, 남길 양 ${E.MEAL}인분${sum ? `, 먹고 나면 ${t - sum}인분` : ''}">${Array.from({ length: E.GOAL }, (_, i) => `<i class="${i < E.MEAL ? 'keep' : 'eat'} ${i < t ? 'has' : ''} ${i < t && i >= t - sum ? 'bye' : ''}">${i < t ? i + 1 : ''}</i>`).join('')}</div>
+      <div class="marks bite"><span class="keep">남길 ${E.MEAL}인분</span>${t > E.MEAL ? `<span class="eat" style="width:${Math.max(3, t - E.MEAL) * 10}%">먹을 ${t - E.MEAL}인분</span>` : ''}</div>`
+    : `<div class="meter" role="img" aria-label="미역 ${t}. ${E.GOAL} 이하면 밥상, ${g.limit}이면 집이 잠김${cook ? `. 다음 예상 ${fore}` : ''}"><s style="width:${pct(E.GOAL)}%">밥상</s><i class="v" style="width:${from}%"><b>${t}</b></i>${cook && fore > t ? `<em class="up" style="left:${pct(t)}%;width:${pct(fore) - pct(t)}%"></em>` : cook && fore < t ? `<em class="cut" style="left:${pct(fore)}%;width:${pct(t) - pct(fore)}%"></em>` : ''}<u style="left:${pct(E.GOAL)}%"></u></div>
+      <div class="marks"><span class="goal"><b>${E.GOAL}</b> 이하면 밥상!</span><span class="lim"><b>${g.limit}</b> 되면 집 잠김</span></div>`;
   const sc = $('.sig') ? $('.sig').scrollLeft : 0;
-  app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}<small>${note}</small></div>
+  app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}${note ? `<small>${note}</small>` : ''}</div>
       <div class="icons"><button data-a="rules">규칙</button><button data-a="mute" class="${mute ? 'mt' : ''}" aria-pressed="${!mute}">소리</button><button data-a="full">전체</button><button data-a="askleave">나가기</button></div>
-      <div class="meter" role="img" aria-label="미역 ${t}, 한계 ${g.limit}${cook ? `, 다음 예상 ${fore}` : ''}"><i class="v" style="width:${from}%"></i>${cook && fore > t ? `<em class="up" style="left:${pct(t)}%;width:${pct(fore) - pct(t)}%"></em>` : cook && fore < t ? `<em class="cut" style="left:${pct(fore)}%;width:${pct(t) - pct(fore)}%"></em>` : ''}<u style="left:${pct(E.GOAL)}%"></u><b style="left:${pct(E.GOAL)}%">${E.GOAL}</b><b class="lim">${g.limit}</b></div></header>
+      ${meter}</header>
     <div class="crew">${crew}${pile}</div><div class="board">${tiles}</div>
     <section class="hand"><div class="msg">${msg}</div><div class="cards">${hand}</div><div class="act">${act}</div>
     ${S.local ? '' : `<div class="sig">${SIGS.map((s, i) => `<button data-a="sig" data-i="${i}">${s}</button>`).join('')}</div>`}</section></main>`;
   if ($('.sig')) $('.sig').scrollLeft = sc;
-  if (from !== S.bar) { const b = $('.meter i'); b.offsetWidth; b.style.width = S.bar + '%'; }
+  if (from !== S.bar && $('.meter i')) { const b = $('.meter i'); b.offsetWidth; b.style.width = S.bar + '%'; }
   intro(g);
   if (fresh) { moodEnter(g, m); S.seen = stamp; sound(g); if (S.cover && !g.end) cover(g); }
   if (newStage && g.step === 'play' && g.count && !S.cover && !g.end) { // 뽑은 직후: 낼 수 없으면 크게 알린다
