@@ -1,6 +1,6 @@
 import * as E from './engine.js?6';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, house, feast, installTiles, soakScene, creep } from './art.js?7';
+import { monster, house, feast, installTiles, soakScene, creep } from './art.js?8';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -176,7 +176,8 @@ function game() {
     return `<button class="${cls}" data-a="tile" data-i="${i}" ${can ? '' : 'disabled'} aria-label="${sea ? '미역' : '물'} ${n}${pk ? ' 고름' : ''}">${gone.has(i) && !sea ? `<div class="c ghost s s${gone.get(i) - 10}"></div>` : ''}${grew.includes(i) ? `<div class="c ghost wait w w${n}"></div>` : ''}<span>${n}</span></button>`;
   }).join('');
   const now = S.net ? S.net.now() : 0, sig = (S.room && S.room.sig) || {};
-  const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${esc(nameOf(i))}</b><span>${!S.local && !p.online ? '자리 비움' : `손패 ${h.length}장`}</span>${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
+  const crew = g.hands.map((h, i) => { const id = S.local ? null : order()[i], p = players()[id] || {}, m = id && sig[id]; return `<div class="who ${g.turn === i && !g.end ? 'on' : ''} ${S.local || p.online ? '' : 'off'}"><b>${esc(nameOf(i))}</b>${!S.local && !p.online ? '<span>자리 비움</span>' : g.deck.length ? '' : `<span>손패 ${h.length}장</span>`}${m && now - m.at < 7000 ? `<div class="say">${esc(m.t)}</div>` : ''}</div>`; }).join('');
+  const left = g.deck.length, pile = `<div class="pile ${left ? left <= 5 ? 'low' : '' : 'none'}" aria-label="남은 카드 ${left}장"><i></i><span>남은 카드</span><b>${left}</b></div>`;
   const hand = (S.cover ? [] : g.hands[me()] || []).map(c => {
     const dd = E.dishOf(c), ok = mine && E.playable(g, c), why = dd === g.last ? '방금 나온 요리' : '맞출 수 없음';
     return `<button class="card d${dd} ${sel.card === c ? 'sel' : ''}" data-a="card" data-c="${c}" ${mine && !ok ? 'disabled' : ''}><span class="n">${E.numOf(c)}</span><span class="pic p${dd}"></span><span class="t">${E.DISHES[dd]}</span>${mine && !ok ? `<span class="no">${why}</span>` : E.hasDrain(c) && g.phase === 'cook' ? `<span class="dr">물 ${E.drainOf(c)}칸\n부수기</span>` : ''}</button>`;
@@ -202,7 +203,7 @@ function game() {
   app.innerHTML = `<main class="game"><header class="top"><div class="amt">미역 ${t}<small>${note}</small></div>
       <div class="icons"><button data-a="rules">규칙</button><button data-a="mute" class="${mute ? 'mt' : ''}" aria-pressed="${!mute}">소리</button><button data-a="full">전체</button><button data-a="askleave">나가기</button></div>
       <div class="meter" role="img" aria-label="미역 ${t}, 한계 ${g.limit}${cook ? `, 다음 예상 ${fore}` : ''}"><i class="v" style="width:${from}%"></i>${cook && fore > t ? `<em class="up" style="left:${pct(t)}%;width:${pct(fore) - pct(t)}%"></em>` : cook && fore < t ? `<em class="cut" style="left:${pct(fore)}%;width:${pct(t) - pct(fore)}%"></em>` : ''}<u style="left:${pct(E.GOAL)}%"></u><b style="left:${pct(E.GOAL)}%">${E.GOAL}</b><b class="lim">${g.limit}</b></div></header>
-    <div class="crew">${crew}</div><div class="board">${tiles}</div>
+    <div class="crew">${crew}${pile}</div><div class="board">${tiles}</div>
     <section class="hand"><div class="msg">${msg}</div><div class="cards">${hand}</div><div class="act">${act}</div>
     ${S.local ? '' : `<div class="sig">${SIGS.map((s, i) => `<button data-a="sig" data-i="${i}">${s}</button>`).join('')}</div>`}</section></main>`;
   if ($('.sig')) $('.sig').scrollLeft = sc;
@@ -211,7 +212,7 @@ function game() {
   if (fresh) { moodEnter(g, m); S.seen = `${S.key}/${g.count}/${g.turn}`; sound(g); if (g.end) finish(g); else if (S.cover) cover(g); }
   clearTimeout(S.sigT); const live = Object.values(sig).filter(m => m && now - m.at < 7000); if (live.length) S.sigT = setTimeout(() => S.g && S.mode === 'room' && game(), 7100 - (now - Math.min(...live.map(m => m.at))));
 }
-/* 새 판이 시작될 때 한 번만: 볼에 담긴 미역이 불어 넘치는 장면. 누르면 건너뜀 */
+/* 새 판이 시작될 때 한 번만: 고무대야에 담긴 미역이 불어 넘치는 장면. 누르면 건너뜀 */
 let introT = [];
 function endIntro() { introT.forEach(clearTimeout); introT = []; const e = $('#intro'); if (!e.firstChild || e.classList.contains('bye')) return; e.classList.add('bye'); introT.push(setTimeout(() => { e.innerHTML = ''; e.className = ''; }, 380)); }
 function intro(g) {
