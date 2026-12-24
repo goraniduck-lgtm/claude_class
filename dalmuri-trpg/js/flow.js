@@ -1,7 +1,7 @@
 /* 달무리초 탐사대 — 모둠 진행 규칙 (순수 함수)
    모든 함수는 상태를 바꾸지 않고 새 상태를 돌려준다. 할 일이 없으면 undefined (트랜잭션 취소용). */
 import { ROOMS, EVENTS, ALLY_ENTER } from './story.js';
-import { applyFx, judge, roulette, rouletteSlices, votersFor, instantEnding, finalEnding, score, MAX } from './engine.js';
+import { applyFx, judge, roulette, rouletteSlices, votersFor, instantEnding, finalEnding, score, MAX, newGroupState } from './engine.js';
 
 export const VOTE_MS = 30000;   // 의논·선택 시간
 export const GRACE_MS = 10000;  // 시간이 끝난 뒤 덜 고른 사람에게 주는 시간
@@ -321,3 +321,24 @@ export function mapVisible(s, roomId) {
   return mapRevealAll(s);
 }
 export const floorKnown = (s, floor) => Object.keys(ROOMS).some(id => ROOMS[id].floor === floor && mapVisible(s, id));
+
+/* ---------- 다시 하기: 결말이 난 모둠이 역할 고르기부터 새로 ---------- */
+export function pressAgain(state, pid) {
+  state = norm(state);
+  if (state.phase !== 'ending') return undefined;
+  const s = cp(state); s.again = { ...(s.again || {}), [pid]: true }; return s;
+}
+export const allAgain = (s, online) => online.length > 0 && online.every(p => s.again?.[p]);
+export function restartGroup(state, now) {
+  state = norm(state);
+  const history = [...(state.history || [])];
+  if (state.phase === 'ending' && state.ending) history.push({ ending: state.ending, score: state.score ?? 0, at: state.endedAt ?? now });
+  return { ...newGroupState(now), phase: 'setup', ready: {}, round: (state.round || 1) + 1, history };
+}
+export function bestRecord(s) {
+  const list = [...(s.history || [])];
+  if (s.phase === 'ending' && s.ending) list.push({ ending: s.ending, score: s.score ?? 0, at: s.endedAt ?? 0 });
+  if (!list.length) return null;
+  const top = list.reduce((a, b) => (b.score > a.score ? b : a));
+  return { ...top, tries: list.length };
+}

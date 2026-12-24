@@ -132,18 +132,16 @@ function renderMonitor(body) {
   body.querySelectorAll('[data-p]').forEach(c => c.onclick = e => { e.stopPropagation(); T.sel = T.sel === c.dataset.p ? null : c.dataset.p; render(); });
   body.querySelectorAll('.gcard[data-g]').forEach(c => c.onclick = async e => { if (e.target.closest('button')) return; if (!T.sel) return; const p = T.sel; T.sel = null; await T.net.update(`${base()}/players/${p}`, { group: c.dataset.g }); });
   body.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
-    if (!(await ask(`${T.data.groups[b.dataset.reset].name}을 처음부터?`, '역할과 능력치는 그대로 두고 이야기를 프롤로그부터 다시 시작해요.', '다시 시작'))) return;
-    const g = b.dataset.reset, upd = {};
-    for (const [id, p] of players()) if (p.group === g) { upd[`players/${id}/looks`] = null; upd[`players/${id}/pocket`] = null; upd[`players/${id}/used`] = null; }
-    upd[`groups/${g}/state`] = { ...newGroupState(now()), phase: 'intro', ready: {}, startedAt: now() };
-    await T.net.update(base(), upd);
+    if (!(await ask(`${T.data.groups[b.dataset.reset].name}을 처음부터?`, '역할 고르기부터 새 판을 시작해요. 이미 난 결말과 점수는 기록으로 남아요.', '다시 시작'))) return;
+    const g = b.dataset.reset;
+    await T.net.tx(`${base()}/groups/${g}/state`, c => F.restartGroup(c || {}, now()));
   });
 }
 function card(g, grp, ps) {
   const s = grp.state, mem = ps.filter(([, p]) => p.group === g);
   const r = s?.res;
   return `<div class="gcard ${T.sel ? 'drop' : ''}" data-g="${g}"><h3>${esc(grp.name)}${s?.hunt && s.hunt.seq === T.data.meta.hunt?.seq && s.hunt.found ? ' 🌙' : ''}</h3>
-    <div class="pool">${mem.map(([id, p]) => `<span class="chip ${p.online === false ? 'off' : ''}">${esc(p.name)}${p.role ? ' ' + ROLES[p.role].icon : ''}</span>`).join('')}</div>
+    <div class="pool">${mem.map(([id, p]) => `<span class="chip ${p.online === false ? 'off' : ''}">${esc(p.name)}${p.role && (p.round || 1) === (s?.round || 1) ? ' ' + ROLES[p.role].icon : ''}</span>`).join('')}</div>
     <p class="ph">${esc(phaseText(s))}</p>
     ${r ? `<div class="stats"><span class="pill">♥ ${r.heart}</span><span class="pill">🔦 ${r.battery}</span><span class="pill ${r.moon >= 5 ? 'warn' : ''}">🌙 ${r.moon}</span><span class="pill">📜 ${pageCount(s)}/6</span><span class="pill">🧑 구출 ${rescuedCount(s)}</span><span class="pill">🔮 ${secretCount(s)}</span></div>` : ''}
     <div class="actions" style="margin-top:8px"><span class="grow"></span><button class="ghost small" data-reset="${g}">처음부터</button></div></div>`;
@@ -176,12 +174,12 @@ async function closeHunt() {
 
 /* ---------------- 순위·도감 ---------------- */
 function renderRank(body) {
-  const gs = groups().filter(([, g]) => g.state?.phase === 'ending').sort((a, b) => (b[1].state.score - a[1].state.score) || (a[1].state.endedAt - b[1].state.endedAt));
+  const gs = groups().map(([g, grp]) => [g, grp, grp.state && F.bestRecord(grp.state)]).filter(([, , b]) => b).sort((a, b) => (b[2].score - a[2].score) || (a[2].at - b[2].at));
   const going = groups().filter(([, g]) => g.state && g.state.phase !== 'ending');
   const all = groups().filter(([, g]) => g.state);
   const best = (fn, label) => { if (!all.length) return ''; const top = [...all].sort((a, b) => fn(b[1].state) - fn(a[1].state))[0]; return fn(top[1].state) > 0 ? `<span class="pill">${label}: ${esc(top[1].name)}</span>` : ''; };
   body.innerHTML = `<div class="panel paper torn"><h2>🏆 탈출 순위</h2>
-    <table class="rank">${gs.map(([g, grp], i) => `<tr><td>${i + 1}위</td><td>${esc(grp.name)}</td><td>${esc(ENDINGS[grp.state.ending].name)}</td><td><b>${grp.state.score}점</b></td></tr>`).join('') || '<tr><td>아직 결말에 닿은 모둠이 없어요.</td></tr>'}</table>
+    <table class="rank">${gs.map(([g, grp, b], i) => `<tr><td>${i + 1}위</td><td>${esc(grp.name)}${b.tries > 1 ? ` <small>(${b.tries}판 중 최고)</small>` : ''}</td><td>${esc(ENDINGS[b.ending].name)}</td><td><b>${b.score}점</b></td></tr>`).join('') || '<tr><td>아직 결말에 닿은 모둠이 없어요.</td></tr>'}</table>
     ${going.length ? `<p class="pen">아직 탐사 중: ${going.map(([, g]) => esc(g.name)).join(', ')}</p>` : ''}</div>
     <div class="panel actions">${best(s => Object.values(s.marks || {}).reduce((a, x) => a + x.length, 0), '🌀 가장 이상한 모둠')}${best(s => s.res.battery, '🔦 가장 밝은 모둠')}${best(s => rescuedCount(s), '🧑 가장 많이 구한 모둠')}</div>`;
 }

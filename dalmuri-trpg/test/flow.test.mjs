@@ -326,3 +326,37 @@ test('모든 사건의 모든 선택지: 결과와 결과 확인 뒤 상태에 �
     if (after) assert.equal(emptySlot(after), null, `${id}/${o.id} 확인 뒤: ${emptySlot(after)}`);
   }
 });
+
+test('다시 하기: 켜져 있는 친구가 모두 눌러야 하고, 결말이 난 뒤에만 누를 수 있음', () => {
+  const end = { ...inRoom('gate'), phase: 'ending', ending: 'esc_gate', score: 61, endedAt: 500 };
+  assert.equal(F.pressAgain(inRoom('nurse'), 'a'), undefined);
+  const one = F.pressAgain(end, 'a');
+  assert.deepEqual(one.again, { a: true });
+  assert.equal(F.allAgain(one, ['a', 'b']), false);
+  assert.equal(F.allAgain(F.pressAgain(one, 'b'), ['a', 'b']), true);
+  assert.equal(F.allAgain(one, ['a']), true);
+  assert.equal(F.allAgain(one, []), false);
+});
+
+test('다시 하기: 역할 고르기부터 새로 시작하고 지난 결말은 기록으로 남음', () => {
+  const end = { ...inRoom('gate', { res: { heart: 1, battery: 2, moon: 7 } }), phase: 'ending', ending: 'esc_gate', score: 61, endedAt: 500, again: { a: true } };
+  const r = F.restartGroup(end, 900);
+  assert.equal(r.phase, 'setup');
+  assert.equal(r.round, 2);
+  assert.deepEqual(r.res, { heart: 5, battery: 10, moon: 0 });
+  assert.equal(r.again, undefined);
+  assert.equal(r.ending, undefined);
+  assert.deepEqual(r.history, [{ ending: 'esc_gate', score: 61, at: 500 }]);
+  const r2 = F.restartGroup({ ...r, phase: 'ending', ending: 'fail_nurse', score: 20, endedAt: 1500 }, 2000);
+  assert.equal(r2.round, 3);
+  assert.equal(r2.history.length, 2);
+  // 선생님이 진행 중에 다시 시작하면 결말이 없으니 기록은 그대로
+  assert.deepEqual(F.restartGroup({ ...r2, phase: 'room' }, 3000).history, r2.history);
+});
+
+test('최고 기록: 지난 기록과 지금 결말 중 점수가 가장 높은 것', () => {
+  assert.equal(F.bestRecord(inRoom('nurse')), null);
+  const s = { ...inRoom('nurse'), history: [{ ending: 'esc_gate', score: 61, at: 500 }, { ending: 'fail_nurse', score: 20, at: 900 }] };
+  assert.deepEqual(F.bestRecord(s), { ending: 'esc_gate', score: 61, at: 500, tries: 2 });
+  assert.deepEqual(F.bestRecord({ ...s, phase: 'ending', ending: 'true_dawn', score: 180, endedAt: 1200 }), { ending: 'true_dawn', score: 180, at: 1200, tries: 3 });
+});

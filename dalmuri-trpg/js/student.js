@@ -27,7 +27,11 @@ function members() {
   const g = gid(); if (!g) return [];
   return Object.entries(S.data.players || {}).filter(([, p]) => p.group === g).sort((a, b) => (a[1].joinedAt || 0) - (b[1].joinedAt || 0)).map(([id]) => id);
 }
-const online = () => members().filter(p => S.data.players[p]?.online !== false && S.data.players[p]?.stats);
+// 다시 하기를 하면 모둠의 판(round)이 바뀌어요. 지난 판에 정한 역할·능력치는 이번 판에는 없는 것으로 봐요.
+const curRound = () => S.data?.groups?.[gid()]?.state?.round || 1;
+const fresh = p => !!p && (p.round || 1) === curRound();
+const hasStats = p => fresh(p) && !!p.stats;
+const online = () => members().filter(p => S.data.players[p]?.online !== false && hasStats(S.data.players[p]));
 const memberPlayers = () => Object.fromEntries(members().map(p => [p, S.data.players[p]]));
 const roles = () => members().map(p => S.data.players[p]?.role).filter(Boolean);
 const pname = p => S.data.players?.[p]?.name || '누군가';
@@ -96,7 +100,7 @@ async function tick() {
     updateTimers(s, t);
     const cev = S.data.meta?.cev;
     if (cev && !s.cevDone?.[cev.seq] && !['setup', 'intro', 'ending'].includes(s.phase) && cev.at > (s.startedAt || 0)) { await gtx(c => F.classEvent(c, cev, now())); return; }
-    if (s.phase === 'setup' && members().some(p => S.data.players[p]?.stats) && members().every(p => S.data.players[p]?.stats || S.data.players[p]?.online === false)) { await gtx(c => (c.phase === 'setup' ? { ...c, phase: 'intro', ready: {}, startedAt: now() } : undefined)); return; }
+    if (s.phase === 'setup' && members().some(p => hasStats(S.data.players[p])) && members().every(p => hasStats(S.data.players[p]) || S.data.players[p]?.online === false)) { await gtx(c => (c.phase === 'setup' ? { ...c, phase: 'intro', ready: {}, startedAt: now() } : undefined)); return; }
     if (s.phase === 'event') {
       const votes = s.ev?.votes || {};
       if ((on.length && on.every(p => votes[p])) || t > s.ev.deadline + F.GRACE_MS) await gtx(c => F.resolveEvent(c, memberPlayers(), now(), Math.random));
@@ -107,6 +111,7 @@ async function tick() {
       if ((on.length && on.every(p => ack[p])) || t > (s.result?.at || 0) + F.RESULT_MS) await confirm();
       return;
     }
+    if (s.phase === 'ending' && F.allAgain(s, on)) { await gtx(c => (c.phase === 'ending' && F.allAgain(c, online()) ? F.restartGroup(c, now()) : undefined)); return; }
     if (s.phase === 'intro' && on.length && on.every(p => s.ready?.[p])) { await gtx(c => (c.phase === 'intro' && online().every(p => c.ready?.[p]) ? { ...F.finishIntro(c, now()), ready: {} } : undefined)); return; }
     if (s.phase === 'room' && on.length && on.every(p => s.ready?.[p])) { await gtx(c => F.moveIfAllReady(c, online())); return; }
     if (s.phase === 'room' && s.readyAt) await gtx(c => F.forceMoveReady(c, now()));
@@ -136,7 +141,8 @@ function draw() {
   if (!me()) { ls.del('dm-pid-' + S.code); return renderJoin('선생님이 방을 새로 만들었어요. 다시 들어와 주세요.'); }
   const s = gs();
   if (!gid() || !s) return renderWait();
-  if (s.phase === 'setup' || !me().stats) return renderSetup(s);
+  if ((s.round || 1) !== (me().round || 1)) newRound(s);
+  if (s.phase === 'setup' || !hasStats(me())) return renderSetup(s);
   if (s.shared && s.shared.at !== S.ui.sharedAt) { S.ui.sharedAt = s.shared.at; if (s.shared.pid !== S.pid) toast(`${s.shared.name}: ${s.shared.text}`); }
   if (s.phase === 'ending') return renderEnding(s);
   const head = bar(s);
@@ -173,19 +179,19 @@ function wireBar() {
 
 /* ---------------- 역할·주사위 ---------------- */
 function renderSetup(s) {
-  const p = me(), mem = members();
+  const p = fresh(me()) ? me() : {}, mem = members();
   if (p.stats) {
     app.innerHTML = `<main class="stage"><div class="paper torn"><h2>준비 완료</h2><p>${esc(ROLES[p.role].icon)} ${esc(ROLES[p.role].name)}로 탐사에 나서요.</p>
       ${statGrid(p.stats, p.role)}<p class="pen">모둠 친구들이 다 고르면 이야기가 시작돼요.</p></div>${memberList(true)}</main>`;
     return;
   }
-  const taken = {}; for (const m of mem) { const r = S.data.players[m]?.role; if (r) (taken[r] = taken[r] || []).push(pname(m)); }
+  const taken = {}; for (const m of mem) { const r = fresh(S.data.players[m]) && S.data.players[m]?.role; if (r) (taken[r] = taken[r] || []).push(pname(m)); }
   if (!p.role || S.ui.changeRole) {
     app.innerHTML = `<main class="stage"><h2 class="sec">${esc(group().name)} · 역할 고르기</h2>
       <p style="font-family:var(--story)">같은 역할을 골라도 돼요. 하지만 모두 같은 역할이면 막히는 사건이 생겨요.</p>
       <div class="roles">${Object.entries(ROLES).map(([k, r]) => `<button class="role ${p.role === k ? 'on' : ''}" data-role="${k}"><b>${r.icon} ${r.name}</b>주능력: ${STAT_NAME[r.stat]} +2<br>${esc(r.special)}${taken[k] ? `<div class="who">고른 친구: ${taken[k].map(esc).join(', ')}</div>` : ''}</button>`).join('')}</div>
       ${memberList(true)}</main>`;
-    app.querySelectorAll('[data-role]').forEach(b => b.onclick = async () => { S.ui.changeRole = false; S.ui.dice = null; await S.net.update(`${base()}/players/${S.pid}`, { role: b.dataset.role }); });
+    app.querySelectorAll('[data-role]').forEach(b => b.onclick = async () => { S.ui.changeRole = false; S.ui.dice = null; await S.net.update(`${base()}/players/${S.pid}`, { role: b.dataset.role, stats: null, dice: null, round: curRound() }); });
     return;
   }
   const d = S.ui.dice || (S.ui.dice = { rolls: [], assign: {}, pick: null });
@@ -209,14 +215,14 @@ function renderSetup(s) {
   app.querySelector('[data-a="role"]').onclick = () => { S.ui.changeRole = true; renderSetup(gs()); };
   $('#done').onclick = async () => {
     const assign = Object.fromEntries(Object.entries(d.assign).map(([k, i]) => [k, d.rolls[i]]));
-    await S.net.update(`${base()}/players/${S.pid}`, { stats: makeStats(p.role, assign), dice: d.rolls });
+    await S.net.update(`${base()}/players/${S.pid}`, { stats: makeStats(p.role, assign), dice: d.rolls, round: curRound() });
   };
 }
 function statGrid(st, role) {
   return `<div class="statgrid" style="margin:8px 0">${STATS.map(k => `<div class="stat ${ROLES[role]?.stat === k ? 'main' : ''}">${STAT_NAME[k]}<span class="v">${st[k]}</span></div>`).join('')}</div>`;
 }
 function memberList(showRole) {
-  return `<div class="members">${members().map(m => { const p = S.data.players[m]; return `<span class="member ${p.online === false ? 'off' : ''}">${esc(p.name)}${showRole && p.role ? ` ${ROLES[p.role].icon}` : ''}${p.stats ? ' ✔' : ''}</span>`; }).join('')}</div>`;
+  return `<div class="members">${members().map(m => { const p = S.data.players[m]; return `<span class="member ${p.online === false ? 'off' : ''}">${esc(p.name)}${showRole && fresh(p) && p.role ? ` ${ROLES[p.role].icon}` : ''}${hasStats(p) ? ' ✔' : ''}</span>`; }).join('')}</div>`;
 }
 
 /* ---------------- 프롤로그: 이야기 → 하는 법 → 탐사 시작 ---------------- */
@@ -618,6 +624,17 @@ function showSwap() {
 }
 
 /* ---------------- 결말 ---------------- */
+// 새 판이 시작되면 내 지난 역할·능력치·손전등 횟수·주머니를 비우고 화면 기억도 처음으로
+let uiRound = 1, clearedAt = 0;
+function newRound(s) {
+  if (uiRound !== (s.round || 1)) { uiRound = s.round || 1; S.ui = { floor: null, seen: {}, anim: {}, text: null, dice: null, pick: null, sharedAt: S.ui.sharedAt, dex: false }; }
+  if (Date.now() - clearedAt < 3000) return; clearedAt = Date.now(); // 지워지지 않았으면 3초 뒤에 다시
+  S.net.update(`${base()}/players/${S.pid}`, { role: null, stats: null, dice: null, looks: null, pocket: null, used: null, round: s.round || 1 });
+}
+async function pressAgain() {
+  const r = await gtx(c => F.pressAgain(c, S.pid));
+  if (r?.committed) await gtx(c => (c.phase === 'ending' && F.allAgain(c, online()) ? F.restartGroup(c, now()) : undefined));
+}
 function renderEnding(s) {
   const e = ENDINGS[s.ending];
   if (!S.ui.dex) { S.ui.dex = true; S.net.set(`${base()}/dex/${s.ending}/${gid()}`, true); }
@@ -632,7 +649,11 @@ function renderEnding(s) {
     <p class="score">${s.score}점</p>
     <p class="pen">결말 ${{ true: 100, happy: 80, secret: 70, esc: 50, narrow: 40, half: 40, fail: 20, weird: 10 }[e.type]} + 구한 사람 ${rescuedCount(s)}×10 + 규칙서 ${pageCount(s)}×5 + 남은 용기 ${s.res.heart}×3 + 비밀 ${secretCount(s)}×2</p>
     <p class="pen">결말 쪽지: ${esc(e.hint)}</p>
-  </div><p style="text-align:center;font-family:var(--story)">TV 화면에서 반 전체 순위를 확인해요.</p></main>`;
+  </div><p style="text-align:center;font-family:var(--story)">TV 화면에서 반 전체 순위를 확인해요.</p>
+  <div class="actions" style="justify-content:center">${(() => { const on = online(), n = on.filter(p => s.again?.[p]).length, mine = !!s.again?.[S.pid];
+    return `<button id="again" ${mine ? 'disabled' : ''}>${mine ? `친구들을 기다려요 (${n}/${on.length})` : `🔁 처음부터 다시 하기 (역할 고르기부터)${n ? ` ${n}/${on.length}` : ''}`}</button>`; })()}</div>
+  <p class="pen" style="text-align:center">모둠 친구가 모두 누르면 새 판이 시작돼요. 이번 점수는 기록으로 남아요.</p></main>`;
+  $('#again').onclick = pressAgain;
 }
 
 /* ---------------- 전체 화면 · 실수로 나가기 막기 ---------------- */
