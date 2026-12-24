@@ -1,7 +1,7 @@
-import * as E from './engine.js?10';
+import * as E from './engine.js?12';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, feast, installTiles, soakScene, creep } from './art.js?10';
-import { defeat } from './story.js?10';
+import { monster, feast, installTiles, soakScene, creep } from './art.js?12';
+import { defeat } from './story.js?12';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -247,21 +247,35 @@ function intro(g) {
   introT = [setTimeout(endIntro, 9100)];
 }
 function cover(g) { modal.innerHTML = `<div class="veil ${g.act ? 'late' : ''}"><div class="box"><h2>${esc(nameOf(g.turn))} 차례</h2><p>${lastLine(g)}</p><p>기기를 넘겨받았으면 눌러요.</p><button class="btn y" data-a="uncover">내 손패 보기</button></div></div>`; }
-function finish(g) {
-  const v = E.verdict(g), t = E.total(g.cells), lose = v.rank === 0, can = S.local || leader() === S.pid;
+function finish(g, t0 = g.end === 'over' ? 2.3 : g.end === 'stuck' ? .3 : 1.4) {
+  const v = E.verdict(g), t = E.total(g.cells), can = S.local || leader() === S.pid;
   const btns = `<div class="row">${can ? '<button class="btn y" data-a="again">한 번 더 붓기</button>' : '<p>방장이 다시 부으면 이어져요.</p>'}${S.local ? '' : can ? '<button class="btn w" data-a="tolobby">대기실로</button>' : ''}<button class="btn w" data-a="leave">나가기</button></div>`;
-  if (lose) {
+  const wrap = (cls, wait, art, body) => { modal.innerHTML = `<div class="veil fade" style="--t0:${t0}s;--say:${wait}s"><div class="fin ${cls}"><button class="film" data-a="film" aria-label="장면 건너뛰기 또는 다시 보기">${art}</button><div class="tale">${body}${btns}</div></div></div>`; };
+  if (v.rank === 0) {
     const d = defeat(g, S.local && g.n === 1 ? '내' : `${esc(nameOf(g.turn))} 님의`);
-    modal.innerHTML = `<div class="veil late ${g.end === 'over' ? 'slow' : ''}"><div class="fin lose">${d.art}<div class="tale"><h2>${d.title}</h2>
+    wrap('lose', { over: 2.7, stuck: 3, cards: 2.9 }[g.end], d.art, `<h2>${d.title}</h2>
       <div class="note ${d.kind}"><b>${d.head}</b>${d.kind === 'review' ? '<i role="img" aria-label="별점 1점">★<s>★★★★</s></i>' : ''}<p>${d.line}</p></div>
-      <p class="why">${d.why} <span>요리는 ${g.count}번 했어요.</span></p>${btns}</div></div></div>`;
-  } else modal.innerHTML = `<div class="veil late"><div class="fin">${feast(Math.min(4, t), v.rank >= 3)}
-    <h2>${v.title}</h2><p>${v.text}</p><p><b>남은 미역 ${t}인분, 요리 ${g.count}번</b></p>${btns}</div></div>`;
+      <p class="why">${d.why} <span>요리는 ${g.count}번 했어요.</span></p>`);
+  } else wrap('', 2.1, feast(t), `<h2>${v.title}</h2><p class="why big">${v.text}</p><p class="why"><b>남은 미역 ${t}인분, 요리 ${g.count}번</b></p>`);
+  filmSound(g, t0);
+}
+/* 장면 소리 */
+function filmSound(g, t0) {
+  if (g.end === 'over') { [.9, 1.15, 1.75, 2.3].forEach((d, i) => tone(150 + i * 30, t0 + d, .3, 420 + i * 50, 'triangle', .13)); tone(60, t0 + 1.6, .6, 34, 'sawtooth', .1); }
+  else if (g.end === 'stuck') { [0, 1, 2, 3].forEach(i => tone(620 - i * 90, t0 + .75 + i * .55, .1, 560 - i * 90, 'triangle', .12)); tone(210, t0 + 2.7, .5, 120, 'square', .05); }
+  else if (g.end === 'cards') { for (let i = 0; i < 6; i++) tone(1200, t0 + .2 + i * .22, .05, 500, 'triangle', .06); tone(95, t0 + 1.95, .3, 40, 'triangle', .3); tone(500, t0 + 2.6, 1.1, 1100, 'sine', .06); }
+  else [0, 1, 2, 3].forEach(i => tone(520 + i * 90, t0 + .5 + i * .32, .12, 480 + i * 90, 'triangle', .12));
+}
+/* 장면 누르기: 나오는 중이면 끝으로, 다 나왔으면 다시 보기 */
+function film() {
+  const f = $('.fin'); if (!f || !S.g || !S.g.end) return;
+  const live = $('.veil').getAnimations({ subtree: true }).filter(a => a.playState === 'running' && a.effect.getComputedTiming().iterations !== Infinity);
+  if (live.length) live.forEach(a => a.finish()); else finish(S.g, .15);
 }
 
 /* ---------- 누르기 ---------- */
 const ACT = {
-  skip: () => endIntro(),
+  skip: () => endIntro(), film,
   make, start, leave, rules, close, full, asklocal: askLocal,
   askjoin() { if (!takeName()) return; box(`<h2>방 들어가기</h2><label class="field">방 번호 네 자리<input id="cd" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="btn y" data-a="join">들어가기</button><button class="btn w" data-a="close">닫기</button>`); $('#cd').focus(); },
   join(e) { const c = e.dataset.r || $('#cd').value.replace(/\D/g, ''); if (c.length !== 4) return toast('방 번호는 숫자 네 자리예요'); return join(c); },

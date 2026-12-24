@@ -1,6 +1,6 @@
 /* 졌을 때의 사연. 모두의 화면에 같은 글이 나오도록 판 상태로 고른다 */
-import * as E from './engine.js?10';
-import { house, menuOut, worn } from './art.js?10';
+import * as E from './engine.js?12';
+import { house, menuOut, worn } from './art.js?12';
 
 export function defeat(g, whose) {
   const t = E.total(g.cells), seed = g.count + g.cells.reduce((a, v) => a + v, 0), pick = a => a[seed % a.length], hand = g.hands[g.turn];
