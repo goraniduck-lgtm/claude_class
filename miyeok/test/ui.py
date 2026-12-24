@@ -9,7 +9,7 @@ def turn(p):
     m=p.evaluate(BOT)
     if m.get('pass'): p.click('[data-a=pass]'); return
     p.click(f"[data-a=card][data-c='{m['card']}']")
-    for i in m['eat']+([m['drain']] if m['drain'] is not None else []): p.click(f"[data-a=tile][data-i='{i}']")
+    for i in m['eat']+m['drain']: p.click(f"[data-a=tile][data-i='{i}']")
     p.click('[data-a=play]')
 try:
   with sync_playwright() as pw:
@@ -53,7 +53,7 @@ try:
         print(nm,p.evaluate("()=>{const r=s=>{const b=document.querySelector(s).getBoundingClientRect();return [b.top,b.bottom,b.width].map(Math.round)};return {board:r('.board'),play:r('.act'),cards:r('.cards'),h:innerHeight,ow:document.documentElement.scrollWidth}}"))
         c.close()
     # 어두워지는 단계
-    c=b.new_context(viewport={'width':1280,'height':800}); p=c.new_page(); p.goto(U+'Z'); p.click('[data-a=asklocal]'); p.click('[data-a=local][data-n="1"]')
-    p.evaluate("()=>{const S=__S,g=S.g;for(const i of __E.front(g.cells).slice(0,10))g.cells[i]+=10;}"); p.click('[data-a=card]'); p.wait_for_timeout(1500); p.screenshot(path='/tmp/shots/dread.png'); print('미역',p.inner_text('.amt'))
+    c=b.new_context(viewport={'width':1280,'height':800}); p=c.new_page(); p.goto(U+'Z'); p.click('[data-a=asklocal]'); p.click('[data-a=level][data-k=hot]'); p.screenshot(path='/tmp/shots/seg.png'); p.click('[data-a=local][data-n="1"]')
+    p.evaluate("()=>{const S=__S,g=S.g;g.cells=g.cells.map(v=>v>10&&v<14?v+1:v);for(const i of __E.front(g.cells)){if(__E.total(g.cells)<g.limit-4)g.cells[i]+=10};let k=0;g.cells=g.cells.map(v=>v===14&&k++<2?15:v)}"); p.click('[data-a=card]'); p.wait_for_timeout(1500); p.screenshot(path='/tmp/shots/dread.png'); print('미역',p.inner_text('.amt'))
 finally: srv.kill()
 print('오류',errs)
