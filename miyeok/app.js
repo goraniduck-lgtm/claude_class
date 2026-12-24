@@ -1,6 +1,6 @@
 import * as E from './engine.js?4';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, house, feast, installTiles } from './art.js?4';
+import { monster, house, feast, installTiles, soakScene } from './art.js?5';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -87,7 +87,7 @@ function enter(code, pid) {
   ls.set('my-room', { code, pid });
   S.offs.push(S.net.on(base(), onRoom), S.net.presence(`${base()}/players/${pid}`));
 }
-const leaveSubs = () => { S.offs.forEach(f => { try { f && f(); } catch (e) {} }); S.offs = []; };
+const leaveSubs = () => { endIntro(); S.offs.forEach(f => { try { f && f(); } catch (e) {} }); S.offs = []; };
 async function leave() {
   leaveSubs(); close(); ls.del('my-room');
   if (!S.local && S.net) { try { if (S.g) await S.net.update(`${base()}/players/${S.pid}`, { online: false }); else await S.net.remove(`${base()}/players/${S.pid}`); } catch (e) {} }
@@ -134,7 +134,7 @@ function askLocal() {
   <h3>몇 명이 하나요?</h3><div class="row" style="margin-top:8px">${[1, 2, 3, 4].map(n => `<button class="btn y" style="flex:1 1 60px" data-a="local" data-n="${n}">${n}명</button>`).join('')}</div>
   ${sv && sv.g ? '<button class="btn" data-a="resume">하던 판 이어서 하기</button>' : ''}<button class="btn w" data-a="close">닫기</button>`);
 }
-function local(n) { close(); S.local = true; S.mode = 'local'; S.seen = null; S.names = n === 1 ? ['나'] : Array.from({ length: n }, (_, i) => `${i + 1}번 요리사`); S.g = E.newGame(n, S.level); S.sel = blank(); S.cover = n > 1; game(); }
+function local(n) { close(); S.gid = 'L' + Date.now(); S.local = true; S.mode = 'local'; S.seen = null; S.names = n === 1 ? ['나'] : Array.from({ length: n }, (_, i) => `${i + 1}번 요리사`); S.g = E.newGame(n, S.level); S.sel = blank(); S.cover = n > 1; game(); }
 
 /* ---------- 게임 화면 ---------- */
 const dread = d => { if (document.body.dataset.dread !== String(d)) document.body.dataset.dread = d; };
@@ -189,8 +189,23 @@ function game() {
     <section class="hand"><div class="msg">${msg}</div><div class="cards">${hand}</div><div class="act">${act}</div>
     ${S.local ? '' : `<div class="sig">${SIGS.map((s, i) => `<button data-a="sig" data-i="${i}">${s}</button>`).join('')}</div>`}</section></main>`;
   if ($('.sig')) $('.sig').scrollLeft = sc;
+  intro(g);
   if (fresh) { S.seen = `${S.key}/${g.count}/${g.turn}`; sound(g); if (g.end) finish(g); else if (S.cover) cover(g); }
   clearTimeout(S.sigT); const live = Object.values(sig).filter(m => m && now - m.at < 7000); if (live.length) S.sigT = setTimeout(() => S.g && S.mode === 'room' && game(), 7100 - (now - Math.min(...live.map(m => m.at))));
+}
+/* 새 판이 시작될 때 한 번만: 볼에 담긴 미역이 불어 넘치는 장면. 누르면 건너뜀 */
+let introT = [];
+function endIntro() { introT.forEach(clearTimeout); introT = []; const e = $('#intro'); if (!e.firstChild || e.classList.contains('bye')) return; e.classList.add('bye'); introT.push(setTimeout(() => { e.innerHTML = ''; e.className = ''; }, 380)); }
+function intro(g) {
+  const e = $('#intro'); if (g.count || g.end) return endIntro();
+  const id = S.local ? S.gid : `${S.code}/${S.key}`; if (ls.get('my-intro') === id) return;
+  ls.set('my-intro', id); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  introT.forEach(clearTimeout); e.className = 'on';
+  e.innerHTML = `<button data-a="skip" aria-label="시작 장면 건너뛰기">${soakScene()}<span class="cap"><b style="--d:.1s;--l:1.25s">미역을 조금만 넣고</b><b style="--d:1.35s;--l:1.5s">물에 불리면…</b><b class="big" style="--d:2.95s;--l:3s">어?</b></span><small>누르면 건너뛰어요</small></button>`;
+  for (let i = 0; i < 7; i++) tone(900 + i % 3 * 160, .75 + i * .07, .05, 500, 'triangle', .06);
+  for (let i = 0; i < 6; i++) tone(140 + i * 34, 1.5 + i * .22, .24, 240 + i * 60);
+  tone(90, 3.1, .7, 55, 'sawtooth', .08);
+  introT = [setTimeout(endIntro, 4600)];
 }
 function cover(g) { modal.innerHTML = `<div class="veil ${g.act ? 'late' : ''}"><div class="box"><h2>${esc(nameOf(g.turn))} 차례</h2><p>${lastLine(g)}</p><p>기기를 넘겨받았으면 눌러요.</p><button class="btn y" data-a="uncover">내 손패 보기</button></div></div>`; }
 function finish(g) {
@@ -202,12 +217,13 @@ function finish(g) {
 
 /* ---------- 누르기 ---------- */
 const ACT = {
+  skip: () => endIntro(),
   make, start, leave, rules, close, full, asklocal: askLocal,
   askjoin() { if (!takeName()) return; box(`<h2>방 들어가기</h2><label class="field">방 번호 네 자리<input id="cd" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="btn y" data-a="join">들어가기</button><button class="btn w" data-a="close">닫기</button>`); $('#cd').focus(); },
   join(e) { const c = e.dataset.r || $('#cd').value.replace(/\D/g, ''); if (c.length !== 4) return toast('방 번호는 숫자 네 자리예요'); return join(c); },
   async level(e) { S.level = e.dataset.k; ls.set('my-level', S.level); if (S.mode === 'room') await S.net.update(`${base()}/meta`, { level: S.level }); else e.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === e)); },
   local(e) { local(+e.dataset.n); },
-  resume() { const s = ls.get('my-local'); close(); S.local = true; S.mode = 'local'; S.g = s.g; S.names = s.names; S.level = s.level; S.sel = blank(); S.seen = null; S.cover = s.g.n > 1; game(); },
+  resume() { const s = ls.get('my-local'); close(); S.gid = 'R' + Date.now(); ls.set('my-intro', S.gid); S.local = true; S.mode = 'local'; S.g = s.g; S.names = s.names; S.level = s.level; S.sel = blank(); S.seen = null; S.cover = s.g.n > 1; game(); },
   uncover() { S.cover = false; close(); game(); },
   mute() { mute = !mute; ls.set('my-mute', mute); game(); },
   card(e) { const c = +e.dataset.c; if (!myTurn() || S.busy) return; S.sel = S.sel.card === c ? blank() : { ...blank(), card: c }; game(); },
