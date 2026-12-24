@@ -1,6 +1,7 @@
 import * as E from './engine.js?6';
 import { getNet, ls, esc, cleanName, QS, ROOT, LOCAL, NS } from './net.js?4';
-import { monster, house, feast, installTiles, soakScene, creep } from './art.js?8';
+import { monster, feast, installTiles, soakScene, creep } from './art.js?9';
+import { defeat } from './story.js?9';
 
 const $ = s => document.querySelector(s), app = $('#app'), modal = $('#modal');
 const SHORT = ['국', '무침', '볶음', '나눔'];
@@ -230,9 +231,14 @@ function intro(g) {
 function cover(g) { modal.innerHTML = `<div class="veil ${g.act ? 'late' : ''}"><div class="box"><h2>${esc(nameOf(g.turn))} 차례</h2><p>${lastLine(g)}</p><p>기기를 넘겨받았으면 눌러요.</p><button class="btn y" data-a="uncover">내 손패 보기</button></div></div>`; }
 function finish(g) {
   const v = E.verdict(g), t = E.total(g.cells), lose = v.rank === 0, can = S.local || leader() === S.pid;
-  modal.innerHTML = `<div class="veil late"><div class="fin ${lose ? 'lose' : ''}">${g.end === 'over' ? house() : lose ? monster(3) : feast(Math.min(4, t), v.rank >= 3)}
-    <h2>${v.title}</h2><p>${v.text}</p><p><b>남은 미역 ${t}${lose ? '' : '인분'}, 요리 ${g.count}번</b></p>
-    <div class="row">${can ? '<button class="btn y" data-a="again">한 번 더 붓기</button>' : '<p>방장이 다시 부으면 이어져요.</p>'}${S.local ? '' : can ? '<button class="btn w" data-a="tolobby">대기실로</button>' : ''}<button class="btn w" data-a="leave">나가기</button></div></div></div>`;
+  const btns = `<div class="row">${can ? '<button class="btn y" data-a="again">한 번 더 붓기</button>' : '<p>방장이 다시 부으면 이어져요.</p>'}${S.local ? '' : can ? '<button class="btn w" data-a="tolobby">대기실로</button>' : ''}<button class="btn w" data-a="leave">나가기</button></div>`;
+  if (lose) {
+    const d = defeat(g, S.local && g.n === 1 ? '내' : `${esc(nameOf(g.turn))} 님의`);
+    modal.innerHTML = `<div class="veil late"><div class="fin lose">${d.art}<div class="tale"><h2>${d.title}</h2>
+      <div class="note ${d.kind}"><b>${d.head}</b>${d.kind === 'review' ? '<i role="img" aria-label="별점 1점">★<s>★★★★</s></i>' : ''}<p>${d.line}</p></div>
+      <p class="why">${d.why} <span>요리는 ${g.count}번 했어요.</span></p>${btns}</div></div></div>`;
+  } else modal.innerHTML = `<div class="veil late"><div class="fin">${feast(Math.min(4, t), v.rank >= 3)}
+    <h2>${v.title}</h2><p>${v.text}</p><p><b>남은 미역 ${t}인분, 요리 ${g.count}번</b></p>${btns}</div></div>`;
 }
 
 /* ---------- 누르기 ---------- */

@@ -138,3 +138,32 @@ export function soakScene() {
 
 /* 한계에 가까워지면 화면 양옆에서 기어 나오는 미역 (오른쪽은 CSS로 뒤집음) */
 export const creep = () => `<svg viewBox="0 0 260 900" preserveAspectRatio="xMinYMax slice" aria-hidden="true">${DEFS}${[[[[-10, 900], [70, 760], [20, 640], [110, 520]], 34, 10], [[[-20, 700], [80, 560], [40, 430], [150, 330]], 32, 10], [[[-20, 480], [60, 360], [20, 250], [100, 150]], 30, 9], [[[-20, 260], [70, 180], [50, 90], [130, 20]], 28, 8], [[[30, 910], [140, 830], [130, 730], [230, 660]], 32, 9]].map(([p, w, r], i) => ribbon(p, { w, r, seed: i, sw: 4, fill: i % 2 ? 'kA' : 'kB' })).join('')}</svg>`;
+
+/* ---- 패배 그림: 한계 초과는 house(), 나머지는 아래 두 장 ---- */
+const bubble = (x, y, w, h, t, tail) => `<path d="${tail}" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="30" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="${tail}" fill="#fff"/><text x="${x + w / 2}" y="${y + h / 2 + 15}" text-anchor="middle" font-family="Bagel Fat One" font-size="42" fill="${INK}">${t}</text>`;
+/* 요리사. mood: 'sweat' 쩔쩔 / 'out' 기절 */
+const chef = (mood) => `<path d="M-62 40Q-70 -4 -40 -14H40Q70 -4 62 40V120H-62Z" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M-22 -14L0 16L22 -14" fill="#E2654A" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="-14" cy="50" r="5" fill="${INK}"/><circle cx="-14" cy="80" r="5" fill="${INK}"/><circle cx="14" cy="50" r="5" fill="${INK}"/><circle cx="14" cy="80" r="5" fill="${INK}"/>
+  <circle cx="0" cy="-64" r="56" fill="#FFD9B3" stroke="${INK}" stroke-width="6"/><ellipse cx="-32" cy="-48" rx="10" ry="6" fill="#F59C8A"/><ellipse cx="32" cy="-48" rx="10" ry="6" fill="#F59C8A"/>
+  ${mood === 'out' ? `<path d="M-32 -76l18 16m0-16l-18 16M14 -76l18 16m0-16l-18 16" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><ellipse cx="0" cy="-34" rx="12" ry="9" fill="#7A2A20" stroke="${INK}" stroke-width="5"/>` : `<circle cx="-21" cy="-66" r="6.5" fill="${INK}"/><circle cx="21" cy="-66" r="6.5" fill="${INK}"/><path d="M-34 -84l20 6M34 -84l-20 6" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M-18 -36q6-9 12 0t12 0t12 0" stroke="${INK}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M52 -100q-13 20 0 26q13-6 0-26ZM-60 -84q-10 16 0 20q10-4 0-20Z" fill="#7CC8E0" stroke="${INK}" stroke-width="4"/>`}
+  <path d="M-46 -100Q-84 -112 -72 -146Q-62 -174 -34 -164Q-20 -192 8 -186Q32 -190 40 -164Q70 -170 74 -142Q80 -112 46 -100Z" fill="#fff" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/><path d="M-46 -104H46V-84Q0 -96 -46 -84Z" fill="#E9EFEA" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>`;
+const blob = (open, y = 0) => `<g transform="translate(0 ${y})">${ribbon([[60, 420], [8, 340], [30, 240], [-10, 170]], { w: 22, r: 7, fill: 'kB' })}${ribbon([[250, 420], [306, 340], [280, 240], [322, 176]], { w: 22, r: 7, fill: 'kB', seed: 1 })}<path d="M36 440C20 300 66 150 156 142C246 150 292 300 276 440Z" fill="url(#kB)" stroke="${INK}" stroke-width="6"/>${ribbon([[154, 150], [92, 176], [56, 290], [48, 430]], { w: 27, r: 8 })}${ribbon([[158, 150], [222, 176], [258, 290], [264, 430]], { w: 27, r: 8, seed: 1 })}${ribbon([[156, 152], [142, 122], [158, 96], [186, 94]], { w: 11, r: 4, fill: 'kC' })}${eye(156, 270, 62, open, 6)}</g>`;
+/* 메뉴 고갈: 똑같은 요리만 내미는 요리사와 질린 미역 님 */
+export function menuOut(d, words) {
+  const pl = (x, y, w) => `<svg x="${x}" y="${y}" width="${w}" height="${w * 110 / 160}" viewBox="0 0 160 110">${PL[d]}</svg>`;
+  return `<svg class="mon" viewBox="0 0 760 560" role="img" aria-label="똑같은 요리만 늘어놓은 밥상 앞에서 질린 미역">${DEFS}<ellipse cx="380" cy="530" rx="340" ry="22" fill="#000" opacity=".3"/>
+  <g transform="translate(20 20)">${blob(1)}<path d="M84 196L228 226" stroke="${INK}" stroke-width="15" stroke-linecap="round"/><path d="M84 196L228 226" stroke="#8FD09A" stroke-width="6" stroke-linecap="round"/><path d="M118 368q38-26 76 0" stroke="${INK}" stroke-width="9" fill="none" stroke-linecap="round"/></g>
+  <g transform="translate(610 330) scale(1.05)">${chef('sweat')}</g>
+  <path d="M30 420H730L706 540H54Z" fill="#B97A3E" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/><path d="M14 392H746V430H14Z" fill="#D89A55" stroke="${INK}" stroke-width="7" stroke-linejoin="round"/>
+  ${pl(40, 292, 170)}${pl(212, 292, 170)}${pl(384, 292, 170)}${pl(560, 292, 170)}
+  ${bubble(262, 18, 330, 92, words, 'M300 100L252 168L352 104Z')}</svg>`;
+}
+/* 카드 소진: 뻗어 버린 요리사와 아직 쌩쌩한 미역 님 */
+export function worn() {
+  const soul = `<g class="soul"><path d="M0 0C-34 -20 -40 -84 0 -92C40 -84 36 -24 6 -2Q14 18 34 24Q8 34 0 0Z" fill="#fff" fill-opacity=".92" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="-11" cy="-56" r="4.5" fill="${INK}"/><circle cx="13" cy="-56" r="4.5" fill="${INK}"/><path d="M-7 -40q8 7 16 0" stroke="${INK}" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="0" cy="-110" rx="25" ry="7" fill="none" stroke="#F2C23E" stroke-width="6"/></g>`;
+  return `<svg class="mon" viewBox="0 0 760 560" role="img" aria-label="기절한 요리사 뒤에서 멀쩡한 미역이 내려다본다">${DEFS}<ellipse cx="380" cy="520" rx="350" ry="28" fill="#000" opacity=".3"/>
+  <g transform="translate(410 24) scale(1.06)">${blob(3)}</g>
+  <g transform="translate(250 462) rotate(-90)">${chef('out')}</g>
+  <path d="M352 398Q410 372 440 408M352 518Q420 540 452 512" stroke="${INK}" stroke-width="32" stroke-linecap="round" fill="none"/><path d="M352 398Q410 372 440 408M352 518Q420 540 452 512" stroke="#fff" stroke-width="21" stroke-linecap="round" fill="none"/><circle cx="444" cy="412" r="15" fill="#FFD9B3" stroke="${INK}" stroke-width="5"/><circle cx="456" cy="510" r="15" fill="#FFD9B3" stroke="${INK}" stroke-width="5"/>
+  <g transform="translate(226 398)">${soul}</g>
+  ${[[470, 496, 12, '#2C7F8A'], [520, 520, -14, '#C63A28'], [585, 500, 8, '#B06A0C'], [645, 522, -8, '#8A5BA8'], [60, 380, -20, '#C63A28'], [96, 330, 16, '#2C7F8A']].map(([x, y, a, c]) => `<g transform="translate(${x} ${y}) rotate(${a})"><rect x="-19" y="-26" width="38" height="52" rx="6" fill="#FBFCF7" stroke="${INK}" stroke-width="5"/><rect x="-16.5" y="10" width="33" height="13" fill="${c}"/><path d="M-9 -12h18M-9 -3h18" stroke="${c}" stroke-width="4"/></g>`).join('')}</svg>`;
+}
