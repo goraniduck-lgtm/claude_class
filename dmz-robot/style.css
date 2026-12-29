@@ -80,3 +80,6 @@ input{height:58px;border:2px solid var(--pine);border-radius:12px;background:#ff
 .all{overflow:auto;font-size:min(2.25vh,1.5vw);line-height:1.32;align-self:start;max-height:100%}.all div{display:grid;grid-template-columns:2em 1fr auto 2.4em;gap:.5em;border-bottom:2px solid #16352f22;padding:.08em 0;align-items:baseline}.all em{font-style:normal;font-size:.8em}.all b:last-child{text-align:right}.res .safe{grid-column:1/-1;font-size:2.8vh}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .tv .mid{color:#fff}
+.bot .n.sm{inset:-4% auto auto -2%;font-size:.42em;background:#fff;box-shadow:0 0 0 .06em var(--ink)}
+.code{font-size:min(13vh,8.6vw)}.spot,#rank{min-width:0}.ops header{min-width:0}.ops h1,.tn,#cnts,.ctl button,.mini{white-space:nowrap}
+@media (max-aspect-ratio:3/2){.ops h1{display:none}.ctl{font-size:1.7vh}.spot .ic{font-size:2.2vh}}

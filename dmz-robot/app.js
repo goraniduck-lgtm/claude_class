@@ -1,7 +1,7 @@
 import * as E from './engine.js';
 import { svg } from './art.js';
 import { scene } from './lines.js';
-import { Board } from './board.js';
+import { Board } from './board.js?2';
 import { getNet, ROOT, QS, ls, esc, cleanName } from './net.js';
 import { $, app, toast, full, ask, SAFE } from './common.js';
 
@@ -137,7 +137,7 @@ async function go(mv) {
   const D = before; $('.deal').classList.add('dim'); $('#tip').textContent = ''; $('#tip').className = 'tip';
   for (const e of after.last) {
     if (G !== g || g.view !== 'play') return;
-    if (e.t === 'step') { D.pos = e.c; D.seen[e.c] = 1; B.ov.innerHTML = ''; B.at(e.c); await wait(210); continue; }
+    if (e.t === 'step') { D.pos = e.c; D.seen[e.c] = 1; B.ov.innerHTML = ''; B.bot.firstChild.textContent = ''; B.at(e.c); await wait(210); continue; }
     if (e.t === 'spread') { after.weed.forEach((w, i) => { D.weed[i] = w; }); B.draw(D, { flags: g.flags }); toast('외래 식물이 옆으로 번졌어요!'); await wait(700); continue; }
     if (e.t === 'boom') D.item[e.c] = after.item[e.c]; else if (e.t === 'weed') D.weed[e.c] = false; else if (['animal', 'defuse', 'trash', 'nest', 'flower', 'solar'].includes(e.t)) D.item[e.c] = null;
     if (e.t === 'boom') D.fin = 'boom'; if (e.t === 'left') score = after.score; else score = Math.max(0, score + e.pts);

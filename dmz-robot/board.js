@@ -4,7 +4,7 @@ import { uri, itemArt } from './art.js';
 export class Board {
   constructor(el, { tap } = {}) {
     this.el = el; el.classList.add('board'); this.sig = [];
-    el.innerHTML = '<div class="cells">' + Array.from({ length: N * N }, (_, i) => `<div class="c${(i + ((i / N) | 0)) % 2 ? ' alt' : ''}" data-c="${i}"><i class="it"></i><i class="wd"></i><b class="n"></b></div>`).join('') + `</div><svg class="ov" viewBox="0 0 ${N} ${N}"></svg><div class="bot"></div>`;
+    el.innerHTML = '<div class="cells">' + Array.from({ length: N * N }, (_, i) => `<div class="c${(i + ((i / N) | 0)) % 2 ? ' alt' : ''}" data-c="${i}"><i class="it"></i><i class="wd"></i><b class="n"></b></div>`).join('') + `</div><svg class="ov" viewBox="0 0 ${N} ${N}"></svg><div class="bot"><b></b></div>`;
     this.cells = [...el.querySelectorAll('.c')]; this.ov = el.querySelector('.ov'); this.bot = el.querySelector('.bot');
     if (tap) el.addEventListener('click', e => { const c = e.target.closest('.c'); if (c) tap(+c.dataset.c); });
   }
@@ -25,7 +25,7 @@ export class Board {
       pts.slice(1, -1).forEach(q => { o += `<circle class="dot${bad ? ' bad' : ''}" cx="${q[0]}" cy="${q[1]}" r=".13"/>`; });
       if (pts.length > 1) { const q = pts[pts.length - 1]; o += `<rect class="stop${bad ? ' bad' : ''}" x="${q[0] - .44}" y="${q[1] - .44}" width=".88" height=".88" rx=".16"/>`; } }
     this.ov.innerHTML = o;
-    this.at(s.pos, s.fin);
+    this.at(s.pos, s.fin); const h = s.fin === 'boom' ? 0 : hint(s, s.pos), b = this.bot.firstChild; b.textContent = h || ''; b.className = 'n n' + Math.min(h, 4) + ' sm';
     this.el.classList.toggle('homing', canHome(s) && !s.fin);
   }
   at(c, fin) { this.bot.style.transform = `translate(${(c % N) * 100}%,${((c / N) | 0) * 100}%)`; const a = fin === 'boom' ? 'robotDead' : 'robot'; if (this.ba !== a) { this.ba = a; this.bot.style.backgroundImage = uri(a); } }

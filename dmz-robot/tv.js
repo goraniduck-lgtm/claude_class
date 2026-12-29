@@ -1,7 +1,7 @@
 import * as E from './engine.js';
 import { svg } from './art.js';
 import { newsOf } from './lines.js';
-import { Board } from './board.js';
+import { Board } from './board.js?2';
 import { getNet, ROOT, ls, esc } from './net.js';
 import { $, app, toast, full, ask, SAFE } from './common.js';
 
