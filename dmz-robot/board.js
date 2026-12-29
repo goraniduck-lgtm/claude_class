@@ -9,14 +9,15 @@ export class Board {
     if (tap) el.addEventListener('click', e => { const c = e.target.closest('.c'); if (c) tap(+c.dataset.c); });
   }
   draw(s, { plan = null, reveal = false, flags = {}, trail = false } = {}) {
+    const on = new Set(plan ? plan.cells : []);
     for (let c = 0; c < N * N; c++) {
       const it = s.item[c], hid = it && it.k === 'mine' && !it.open, art = c === s.base ? 'base' : it && (!hid || reveal) ? itemArt(it) : '';
-      const seen = !!s.seen[c], n = seen && !(it && it.blown) ? hint(s, c) : 0, w = s.weed[c], sig = `${art}|${seen}|${n}|${w}|${flags[c] && !seen ? 1 : 0}|${hid && reveal}`;
+      const seen = !!s.seen[c], n = seen && !(it && it.blown) ? hint(s, c) : 0, w = s.weed[c], sig = `${art}|${seen}|${n}|${w}|${flags[c] && !seen ? 1 : 0}|${hid && reveal}|${n && on.has(c)}`;
       if (this.sig[c] === sig) continue; this.sig[c] = sig;
       const el = this.cells[c], [a, b, t] = el.children;
       el.classList.toggle('seen', seen); el.classList.toggle('hid', !!(hid && reveal)); el.classList.toggle('flag', !!flags[c] && !seen);
       a.style.backgroundImage = art ? uri(art) : ''; b.style.backgroundImage = w ? uri('weed') : ''; b.className = 'wd' + (art ? ' sm' : '');
-      t.textContent = n || ''; t.className = 'n n' + Math.min(n, 4) + (art || w ? ' sm' : '');
+      t.textContent = n || ''; t.className = 'n n' + Math.min(n, 4) + (art || w || on.has(c) ? ' sm' : '');
     }
     const p = c => [(c % N) + .5, ((c / N) | 0) + .5]; let o = '';
     if (trail) o += `<polyline class="trail" points="${s.trail.map(c => p(c).join()).join(' ')}"/>`;
