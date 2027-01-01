@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>콩콩 두부탑</title>
-<meta name="claude:search" content="태블릿 한 대를 돌려 가며 하는 2~4인용 두부 쌓기 게임. 맷돌에서 두부가 된 친구들을 보고 놀란 대두콩이 탈출하려고 뛰어올라 옆에서 날아오는 두부를 밟아 탑을 쌓고, 탑을 무너뜨린 사람이 지고, 높은 창문에 먼저 닿은 사람이 탈출해 이긴다. 검은콩두부, 연두부, 두부조각 방해 카드가 있다. 세로 화면, 청록색 부엌에서 밤하늘까지 올라가는 그림. Tofu stacking tower game, pass and play, Jenga-like.">
+<meta name="claude:search" content="태블릿 한 대를 돌려 가며 하는 1~4인용 두부 쌓기 게임. 맷돌에서 두부가 된 친구들을 보고 놀란 대두콩이 탈출하려고 뛰어올라 옆에서 날아오는 두부를 밟아 탑을 쌓고, 탑을 무너뜨린 사람이 지고, 높은 창문에 먼저 닿은 사람이 탈출해 이긴다. 검은콩두부, 연두부, 두부조각 방해 카드가 있다. 세로 화면, 청록색 부엌에서 밤하늘까지 올라가는 그림. Tofu stacking tower game, pass and play, Jenga-like.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap">
 <style>
 :root{--bg:#14605c;--ink:#2b2320;--paper:#fffdf6;--red:#e8452c;--line:#e3dccb;--sub:#6b5f57}
@@ -80,6 +80,7 @@ body:has(#full[hidden]) #snd{right:10px}body:has(#full[hidden]) #chips{padding-r
 .card small{display:block;font-size:15px;color:var(--sub)}
 .warn{display:flex;align-items:center;gap:12px;background:#ffe3dc;border-radius:16px;padding:8px 12px;margin:8px 0;line-height:1.25}
 .warn img{flex:none;width:92px;height:52px;object-fit:contain}
+.score{display:grid;justify-items:center;background:#f1ead9;border-radius:20px;padding:14px;line-height:1.25}.score b{font-weight:400;font-size:60px;line-height:1.1}.score span{color:var(--sub)}.score em{font-style:normal;font-size:22px;margin-top:6px;border-radius:12px;padding:3px 14px}.score .new{background:#ffd23f}
 .rank{list-style:none;margin:10px 0 0;padding:0}
 .rank li{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:14px;margin-bottom:6px;background:#f1ead9;font-size:20px}
 .rank li.lose{background:#ffe3dc}
@@ -102,7 +103,9 @@ const CFG={
   speed:330, speedStep:7, speedMax:500,     // 두부 속도: 높아질수록 빨라짐
   perfect:13,                               // 가운데에서 이만큼 안이면 '완벽!'
   jump:210, gravity:3600,
-  maxCards:3
+  maxCards:3,
+  soloFrom:4, soloRate:.2, soloRateMax:.5,  // 혼자 하기: 몇 모째부터, 얼마나 자주 방해 두부가 나오는지
+  soloCombo:3, soloLife:3                   // 혼자 하기: 연속 완벽 몇 번에 봐주기 +1, 봐주기 최대 횟수
 };
 const KINDS={
   plain:{name:'두부'},
@@ -115,6 +118,8 @@ const COL=['#e8452c','#2f6fe0','#2f9e44','#9b45c9'];
 
 let W=720,H=1100,S=1,mode='setup',P=[],cur=0,blocks=[],fly=null,bean,cam=0,camX=0,T=0,left=0,chosen=0,attack=[],used=null,ratio=0,lean=0,sway=0,wait=0,after=null,topple=null,debris=null,hm=null,parts=[],opt={n:2,goal:20,mercy:true,names:['1번 콩','2번 콩','3번 콩','4번 콩']},sound=true,best=0,first=0;
 try{best=+localStorage.getItem('tofu-best')||0}catch(e){}
+const solo=()=>opt.n===1, soloKey=()=>'tofu-solo-'+opt.goal, soloBest=()=>{try{return +localStorage.getItem(soloKey())||0}catch(e){return 0}};
+let combo=0;
 const topY=()=>{const b=blocks[blocks.length-1];return b?b.y+b.h:0}, topX=()=>{const b=blocks[blocks.length-1];return b?b.x:0};
 const newBean=()=>({x:0,y:0,vy:0,air:false,sq:0,face:'idle',a:0,vx:0,va:0,out:false,col:COL[0]});
 bean=newBean();
@@ -147,7 +152,9 @@ function stability(){
 /* ===== 차례 진행 ===== */
 function start(){
   P=[...Array(opt.n)].map((_,i)=>({name:(opt.names[i]||'').trim()||(i+1)+'번 콩',col:COL[i],cards:[],life:opt.mercy?1:0,made:0,perf:0}));
-  blocks=[];parts=[];esc1=null;winY=opt.goal*CFG.height;debris=topple=fly=null;attack=[];ratio=lean=0;cam=camX=0;cur=first%opt.n;bean=newBean();$('#hud').hidden=false;ready();
+  blocks=[];parts=[];esc1=null;winY=opt.goal*CFG.height;debris=topple=fly=null;attack=[];ratio=lean=0;cam=camX=0;cur=first%opt.n;bean=newBean();$('#hud').hidden=false;combo=0;
+  if(solo()){sheet.hidden=true;bean.col=P[0].col;left=Infinity;chosen=0;mode='play';hud();say('준비~');return later(1.1,spawn)}
+  ready();
 }
 function ready(){
   mode='ready';const p=P[cur];bean.col=p.col;bean.face='idle';hud();
@@ -161,7 +168,7 @@ function ready(){
 }
 const later=(s,f)=>{wait=s;after=f};
 function spawn(){
-  const n=blocks.length,k=attack.shift()||'plain',K=KINDS[k];
+  const n=blocks.length,k=attack.shift()||(solo()&&n>=CFG.soloFrom-1&&Math.random()<Math.min(CFG.soloRateMax,CFG.soloRate+n*.01)?CARDS[Math.random()*3|0]:'plain'),K=KINDS[k];
   const w=Math.max(CFG.widthMin,CFG.width-CFG.widthStep*n)*(K.w||1),h=CFG.height*(K.h||1),side=Math.random()<.5?-1:1;
   const v=Math.min(CFG.speedMax,CFG.speed+CFG.speedStep*n)*rnd(.92,1.1);
   fly={k,w,h,side,x:topX()+side*(W/2+w/2+60),y:topY(),v:Math.min(570,v*(K.speed||1)),delay:rnd(.45,1),col:P[cur].col};
@@ -180,8 +187,10 @@ function land(){
     if(s.r>=1)return fall(s);
     p.made++;const off=Math.abs(b.x-px);
     if(opt.goal&&blocks.length>=opt.goal){if(off<=CFG.perfect)p.perf++;return escape()}
-    if(off<=CFG.perfect){p.perf++;SFX.perfect();spark(b.x,b.y+b.h);const c=give(p);say(c?'완벽! 카드 +1':'완벽!',true)}
-    else if(s.r>.72){say('휘청~');SFX.creak()}
+    if(off<=CFG.perfect){p.perf++;SFX.perfect();spark(b.x,b.y+b.h);
+      if(solo()){const up=++combo%CFG.soloCombo===0&&opt.mercy&&p.life<CFG.soloLife;if(up)p.life++;say(up?'봐주기 +1':combo>1?combo+'연속 완벽!':'완벽!',true)}
+      else{const c=give(p);say(c?'완벽! 카드 +1':'완벽!',true)}}
+    else{combo=0;if(s.r>.72){say('휘청~');SFX.creak()}}
     hud();left--;
     if(left>0)later(.55,spawn);
     else if(chosen===3){const c=give(p);later(off<=CFG.perfect?.9:.35,()=>{if(c)say('3모 성공! 카드 +1',true);hud();later(c?.9:.1,endTurn)})}
@@ -191,8 +200,8 @@ function land(){
 function give(p){if(p.cards.length>=CFG.maxCards)return false;p.cards.push(CARDS[Math.random()*3|0]);return true}
 function bump(){
   const p=P[cur],s=fly.side;SFX.hit();bean.out=true;bean.face='hit';bean.vx=-s*420;bean.vy=620;bean.va=-s*7;bean.air=false;
-  fly.gone=true;attack=[];
-  if(p.life>0){p.life--;say('쿵! 한 번은 봐줘요');hud();later(1.3,()=>{fly=null;const c=bean.col;bean=newBean();bean.col=c;bean.x=topX();bean.y=topY();endTurn()})}
+  fly.gone=true;attack=[];combo=0;
+  if(p.life>0){p.life--;say(solo()?'쿵! 봐주기 -1':'쿵! 한 번은 봐줘요');hud();later(1.3,()=>{fly=null;const c=bean.col;bean=newBean();bean.col=c;bean.x=topX();bean.y=topY();solo()?later(.5,spawn):endTurn()})}
   else{say('쿵!');mode='over';later(1.4,()=>{fly=null;result('두부에 부딪혔어요')})}
 }
 function endTurn(){
@@ -228,7 +237,15 @@ function escape(){ // 창문에 닿음: 콩이 창밖으로 뛰어나감
     later(1.25,()=>{say('탈출 성공!',true);[523,659,784,1047,1319].forEach((f,i)=>tone(f,.3,'triangle',.2,f,i*.11));for(let i=0;i<4;i++)spark(esc1.tx+rnd(-60,60),esc1.ty+rnd(20,130));later(1.6,win)})});
 }
 function rows(o,from){const sc=p=>p.made+p.perf;return o.map(p=>`<li style="--c:${p.col}"><i></i>${from+o.filter(q=>sc(q)>sc(p)).length}등 <b>${esc(p.name)}</b><span>두부 ${p.made} + 완벽 ${p.perf} = ${sc(p)}점</span></li>`).join('')}
+function soloEnd(head,msg){
+  mode='result';first=0;hud();const p=P[0],sc=p.made+p.perf,b=soloBest(),rec=sc>b;if(rec)try{localStorage.setItem(soloKey(),sc)}catch(e){}
+  sheet.innerHTML=`<h2>${head}</h2><p>${msg}</p>
+  <div class="score"><b>${sc}점</b><span>두부 ${p.made} + 완벽 ${p.perf}</span><em${rec?' class="new"':''}>${rec?(b?`최고 기록! 전보다 ${sc-b}점 더`:'첫 기록이에요!'):`최고 기록 ${b}점`}</em></div>
+  <button class="main">다시 도전</button><button class="sub">처음 화면으로</button>`;
+  sheet.hidden=false;sheet.querySelector('.main').onclick=start;sheet.querySelector('.sub').onclick=setup;
+}
 function win(){
+  if(solo())return soloEnd('탈출 성공!',`${opt.goal}모째 두부를 밟고 창밖으로 나갔어요. '완벽'을 더 모으면 점수가 올라가요.`);
   mode='result';hud();const w=P[cur],sc=p=>p.made+p.perf,o=P.filter(p=>p!==w).sort((a,b)=>sc(b)-sc(a));first=P.indexOf(o[o.length-1]);
   sheet.innerHTML=`<h2><span style="color:${w.col}">${esc(w.name)}</span>, 탈출 성공!</h2><p>${opt.goal}모째 두부를 밟고 창밖으로 나갔어요.</p>
   <ul class="rank"><li style="--c:${w.col};background:#ffd23f"><i></i>1등 <b>${esc(w.name)}</b><span style="color:var(--ink)">탈출!</span></li>${rows(o,2)}</ul>
@@ -236,6 +253,7 @@ function win(){
   sheet.hidden=false;sheet.querySelector('.main').onclick=start;sheet.querySelector('.sub').onclick=()=>{first=0;setup()};
 }
 function result(why){
+  if(solo())return soloEnd(why,opt.goal?`창문까지 ${opt.goal-P[0].made}모 남았었는데, 아까워요!`:`${P[0].made}모까지 쌓았어요.`);
   mode='result';const total=P.reduce((a,p)=>a+p.made,0),rec=!opt.goal&&total>best;if(rec){best=total;try{localStorage.setItem('tofu-best',best)}catch(e){}}
   const L=P[cur],sc=p=>p.made+p.perf,o=P.filter(p=>p!==L).sort((a,b)=>sc(b)-sc(a));first=cur;hud();
   const up=opt.goal?`창문까지 ${opt.goal-total}모 남았었는데, 아까워요!`:rec?'이 태블릿 최고 기록!':'최고 기록은 '+best+'모';
@@ -249,8 +267,8 @@ function setup(){
   mode='setup';esc1=null;winY=opt.goal*CFG.height;$('#hud').hidden=true;debris=topple=fly=null;attack=[];after=null;parts=[];bean=newBean();cam=camX=0;
   blocks=[0,14,-10].map((x,i)=>({x,y:i*92,w:236,h:92,k:['black','silk','plain'][i],col:COL[i],sq:0,slip:0}));ratio=.3;lean=1;bean.x=topX();bean.y=topY();
   const draw=()=>{
-    sheet.innerHTML=`<h1>콩콩 두부탑</h1><p>화면을 눌러 뛰어 두부를 밟아요. 탑을 무너뜨리면 지고, 창문에 먼저 닿으면 탈출!</p>
-    <div class="row">${[2,3,4].map(n=>`<button class="pick" data-n="${n}" aria-pressed="${n===opt.n}">${n}명</button>`).join('')}</div>
+    sheet.innerHTML=`<h1>콩콩 두부탑</h1><p>화면을 눌러 뛰어 두부를 밟아요. ${solo()?'혼자서 최고 기록에 도전! '+(opt.mercy?CFG.soloCombo+'번 연속 완벽하면 봐주기가 1번 늘어요.':''):'탑을 무너뜨리면 지고, 창문에 먼저 닿으면 탈출!'}</p>
+    <div class="row">${[1,2,3,4].map(n=>`<button class="pick" data-n="${n}" aria-pressed="${n===opt.n}">${n===1?'혼자':n+'명'}</button>`).join('')}</div>
     <div class="names">${[...Array(opt.n)].map((_,i)=>`<label style="--c:${COL[i]}"><i></i><input id="nm${i}" maxlength="8" value="${esc(opt.names[i])}" aria-label="${i+1}번 이름" autocomplete="off"></label>`).join('')}</div>
     <div class="row">${[[20,'20모'],[30,'30모'],[0,'끝없이']].map(([g,l])=>`<button class="pick" data-g="${g}" aria-pressed="${g===opt.goal}">${l}<small>${g?'창문으로 탈출':'무너질 때까지'}</small></button>`).join('')}</div>
     <div class="row"><button class="pick" id="mc" aria-pressed="${opt.mercy}">두부에 부딪히면<small>${opt.mercy?'한 번은 봐주기':'바로 지기'}</small></button></div>
@@ -264,7 +282,7 @@ function setup(){
   draw();sheet.hidden=false;
 }
 function hud(){
-  $('#chips').innerHTML=P.map((p,i)=>`<div class="chip${i===cur?' on':''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span>${p.made+p.perf}점 · 카드 ${p.cards.length}</span>${opt.mercy?`<span>${p.life?'봐주기 1번':'봐주기 끝'}</span>`:''}</div>`).join('');
+  $('#chips').innerHTML=P.map((p,i)=>`<div class="chip${i===cur?' on':''}" style="--c:${p.col}"><b>${esc(p.name)}</b><span>${p.made+p.perf}점 · ${solo()?'최고 '+soloBest()+'점':'카드 '+p.cards.length}</span>${opt.mercy?`<span>${p.life?'봐주기 '+p.life+'번':'봐주기 끝'}</span>`:''}</div>`).join('');
   $('#floor').textContent=blocks.length+(opt.goal?' / '+opt.goal:'')+'모';
   const r=clamp(ratio,0,1),b=$('#bar i');b.style.width=r*100+'%';b.style.background=r<.4?'#7ed957':r<.72?'#ffd23f':'#ff5a3c';
   $('#mood').textContent=r<.4?'튼튼해요':r<.72?'흔들흔들':r<1?'아슬아슬!':'와르르';
@@ -552,6 +570,7 @@ function draw(){
   if(fly){
     if(fly.delay>0){ // 어느 쪽에서 오는지 미리 알림
       const x=fly.side>0?W-46:46,y=Y(fly.y+fly.h/2),k=1+Math.sin(T*14)*.12;cx.save();cx.translate(x,y);cx.scale(k*fly.side,k);cx.fillStyle='#ffd23f';cx.strokeStyle='#2b2320';cx.lineWidth=5;cx.beginPath();cx.moveTo(-28,0);cx.lineTo(10,-32);cx.lineTo(10,32);cx.closePath();cx.stroke();cx.fill();cx.restore();
+      if(fly.k!=='plain'){cx.font='34px Jua,"Noto Sans KR",sans-serif';cx.textAlign=fly.side>0?'right':'left';cx.lineJoin='round';cx.lineWidth=8;cx.strokeStyle='#2b2320';cx.fillStyle='#ffd23f';const tx=fly.side>0?W-16:16;cx.strokeText(KINDS[fly.k].name,tx,y-58);cx.fillText(KINDS[fly.k].name,tx,y-58)}
     }else tofu(fly,X(fly.x)+o,Y(fly.y));
   }
   if(!topple&&!(esc1&&esc1.t>.85))drawBean(X(bean.x)+(bean.out?0:o+8),Y(bean.y)-(bean.out?0:7),bean,ratio>.55&&mode!=='setup');
