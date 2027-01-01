@@ -1,16 +1,17 @@
 /* 담벼락 화면. ctx = { seat, send(move) } */
-import * as E from './wall-engine.js?1';
-import { CAST, wallArt } from '../art.js?1';
+import * as E from './wall-engine.js?2';
+import { CAST, wallArt } from '../art.js?2';
 const P = 50, NS = 'http://www.w3.org/2000/svg';
 
 export default {
-  id: 'wall', name: '담벼락', lead: '한 칸 달릴까, 담을 쌓아 막을까. 건너편 끝줄에 먼저 닿으면 이겨요.',
+  id: 'wall', name: '담벼락', tag: '길 막기', lead: '한 칸 달릴까, 담을 쌓아 막을까. 건너편 끝줄에 먼저 닿으면 이겨요.',
   rules: `<li><b>내 차례엔 하나만</b> 한 칸 가거나, 담을 한 장 쌓아요. 말은 앞뒤와 양옆으로 가고 대각선으로는 못 가요.</li>
   <li><b>담은 10장씩</b> 두 칸 길이이고, 한 번 쌓으면 치울 수 없어요. 서로 겹치거나 엇갈리게는 못 쌓아요.</li>
   <li><b>길은 남겨 두기</b> 상대든 나든 끝줄까지 가는 길을 완전히 막을 수는 없어요. 막히는 자리는 앱이 알려 줘요.</li>
   <li><b>뛰어넘기</b> 바로 앞에 상대가 있으면 뛰어넘어요. 그 뒤가 담이나 판 끝이면 옆으로 비켜 가요.</li>
   <li><b>이기기</b> 상대가 출발한 끝줄에 먼저 닿으면 이겨요.</li>`,
   init: E.init, play: E.play,
+  done: s => `${CAST[s.end.win].name}가 먼저 건너왔어요.`,
   stock: (s, seat) => `<span class="stock" aria-label="남은 담 ${s.left[seat]}장">${Array.from({ length: E.WALLS }, (_, i) => `<i class="${i < s.left[seat] ? 'on' : ''}"></i>`).join('')}<b>${s.left[seat]}</b></span>`,
 
   mount(el, pad, ctx) {
